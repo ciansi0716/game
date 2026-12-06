@@ -1,0 +1,2526 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>步步抽卡 StepGacha</title>
+  <style>
+    :root {
+      --bg-dark: #0f1221;
+      --bg-card: #191e36;
+      --bg-panel: #222847;
+      --border: rgba(255, 255, 255, 0.1);
+      --text-main: #f4f6ff;
+      --text-sub: #9aa3c7;
+      --accent: #7c6cff;
+      --accent-glow: rgba(124, 108, 255, 0.45);
+      --gold: #ffd166;
+      --ssr: #ffcf56;
+      --sr: #c084fc;
+      --r: #60a5fa;
+      --green: #34d399;
+      --red: #fb7185;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #080a14;
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      overflow: hidden;
+    }
+
+    /* 手機直立框架 */
+    .app-shell {
+      width: 100%;
+      max-width: 460px;
+      height: 100%;
+      height: 100dvh;
+      margin: 0 auto;
+      background: radial-gradient(circle at 50% 0%, #232a4f 0%, var(--bg-dark) 60%);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 0 60px rgba(0, 0, 0, 0.7);
+    }
+
+    /* 頂部狀態列 */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: calc(12px + var(--safe-top)) 14px 10px;
+      gap: 8px;
+      z-index: 20;
+      flex-shrink: 0;
+    }
+
+    .sensor-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .sensor-pill:active {
+      transform: scale(0.96);
+    }
+
+    .sensor-pill.active {
+      background: rgba(52, 211, 153, 0.16);
+      border-color: rgba(52, 211, 153, 0.55);
+      color: #6ee7b7;
+    }
+
+    .sensor-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-sub);
+    }
+
+    .sensor-pill.active .sensor-dot {
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+      animation: pulseDot 1.4s infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.4); opacity: 0.55; }
+    }
+
+    .top-right-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-mini-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text-sub);
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .icon-mini-btn:active {
+      transform: scale(0.92);
+      color: var(--text-main);
+    }
+
+    /* 右上角儲存步數小數字 */
+    .bank-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: rgba(255, 209, 102, 0.13);
+      border: 1px solid rgba(255, 209, 102, 0.4);
+      color: var(--gold);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bank-pill:active {
+      transform: scale(0.96);
+    }
+
+    .bank-pill .bank-label {
+      font-size: 11px;
+      opacity: 0.85;
+      font-weight: 500;
+    }
+
+    /* 頁面容器 */
+    .views-container {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .view {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .view.active {
+      display: flex;
+    }
+
+    /* ========== 主頁抽卡 ========== */
+    #view-home {
+      overflow: hidden;
+      padding: 2px 14px 10px;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    /* 角色展示舞台 */
+    .stage-wrapper {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      padding: 4px 0;
+    }
+
+    .nav-arrow {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(15, 18, 33, 0.72);
+      backdrop-filter: blur(8px);
+      color: #fff;
+      font-size: 24px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 10;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    .nav-arrow:active {
+      transform: translateY(-50%) scale(0.9);
+      background: rgba(124, 108, 255, 0.6);
+    }
+
+    .nav-arrow.left { left: 2px; }
+    .nav-arrow.right { right: 2px; }
+
+    /* 中央角色卡 */
+    .char-card {
+      width: calc(100% - 54px);
+      height: 100%;
+      max-height: 490px;
+      border-radius: 24px;
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(165deg, #252c52 0%, #14182d 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .char-card.rarity-SSR {
+      border-color: rgba(255, 207, 86, 0.65);
+      box-shadow: 0 14px 42px rgba(255, 207, 86, 0.18);
+    }
+
+    .char-card.rarity-SR {
+      border-color: rgba(192, 132, 252, 0.55);
+      box-shadow: 0 14px 36px rgba(192, 132, 252, 0.16);
+    }
+
+    .char-card.rarity-R {
+      border-color: rgba(96, 165, 250, 0.45);
+    }
+
+    .char-card-top {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .char-card-top > * {
+      pointer-events: auto;
+    }
+
+    .rarity-badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      backdrop-filter: blur(6px);
+    }
+
+    .rarity-badge.SSR {
+      background: linear-gradient(135deg, #ffe07d, #f59e0b);
+      color: #2b1800;
+    }
+
+    .rarity-badge.SR {
+      background: linear-gradient(135deg, #d8b4fe, #9333ea);
+      color: #fff;
+    }
+
+    .rarity-badge.R {
+      background: linear-gradient(135deg, #93c5fd, #2563eb);
+      color: #fff;
+    }
+
+    .quick-img-btn {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(15, 18, 33, 0.62);
+      backdrop-filter: blur(6px);
+      color: #e8ecff;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .quick-img-btn:active {
+      transform: scale(0.95);
+    }
+
+    .char-image-area {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 45%, rgba(124, 108, 255, 0.18), transparent 70%);
+    }
+
+    .char-image-area img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      padding: 44px 14px 10px;
+      transition: transform 0.28s ease, filter 0.28s ease, opacity 0.28s ease;
+    }
+
+    .char-image-area.cover-mode img {
+      object-fit: cover;
+      padding: 0;
+    }
+
+    .char-card.locked .char-image-area img {
+      filter: brightness(0.18) contrast(1.1) blur(1px);
+      opacity: 0.78;
+    }
+
+    .lock-overlay {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .char-card.locked .lock-overlay {
+      display: flex;
+    }
+
+    .lock-chip {
+      background: rgba(15, 18, 33, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #d6dcf5;
+      backdrop-filter: blur(6px);
+    }
+
+    .char-info-bar {
+      padding: 12px 16px 14px;
+      background: linear-gradient(180deg, rgba(16, 20, 38, 0.2) 0%, rgba(15, 18, 33, 0.94) 36%);
+      z-index: 4;
+    }
+
+    .char-name-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .char-name {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .char-owned-tag {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--green);
+      background: rgba(52, 211, 153, 0.15);
+      padding: 2px 8px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .char-owned-tag.unowned {
+      color: var(--text-sub);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .char-desc {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--text-sub);
+      line-height: 1.4;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stage-dots {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .stage-counter {
+      font-size: 11px;
+      color: var(--text-sub);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 抽卡與今日步數操作區 */
+    .home-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .today-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      font-size: 12px;
+    }
+
+    .today-strip-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-sub);
+    }
+
+    .today-strip-val {
+      color: var(--text-main);
+      font-size: 15px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .test-btns {
+      display: flex;
+      gap: 6px;
+    }
+
+    .mini-add-btn {
+      padding: 4px 8px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: #cbd5f5;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .mini-add-btn:active {
+      background: rgba(124, 108, 255, 0.35);
+      transform: scale(0.95);
+    }
+
+    .gacha-btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .gacha-btn {
+      border: none;
+      border-radius: 16px;
+      padding: 12px 10px;
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      transition: transform 0.15s ease, opacity 0.2s ease;
+    }
+
+    .gacha-btn:active {
+      transform: scale(0.97);
+    }
+
+    .gacha-btn.single {
+      background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+      box-shadow: 0 6px 20px rgba(99, 102, 241, 0.35);
+    }
+
+    .gacha-btn.multi {
+      background: linear-gradient(135deg, #f59e0b 0%, #ef4444 100%);
+      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.32);
+    }
+
+    .gacha-btn.disabled {
+      opacity: 0.45;
+      box-shadow: none;
+    }
+
+    .gacha-btn-title {
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .gacha-btn-cost {
+      font-size: 11px;
+      opacity: 0.92;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ========== 日曆分頁 ========== */
+    #view-calendar {
+      padding: 8px 14px 18px;
+      gap: 12px;
+    }
+
+    .cal-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .stat-box {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+
+    .stat-box-label {
+      font-size: 11px;
+      color: var(--text-sub);
+      margin-bottom: 4px;
+    }
+
+    .stat-box-val {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cal-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 14px 12px;
+    }
+
+    .cal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .cal-month-title {
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .cal-nav-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06);
+      color: #fff;
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    .cal-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-sub);
+      margin-bottom: 8px;
+    }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
+    }
+
+    .cal-day {
+      aspect-ratio: 1 / 1.12;
+      border-radius: 11px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      padding: 2px;
+      transition: all 0.15s ease;
+    }
+
+    .cal-day.empty {
+      background: transparent;
+      cursor: default;
+    }
+
+    .cal-day.has-steps {
+      background: rgba(124, 108, 255, 0.16);
+      border-color: rgba(124, 108, 255, 0.35);
+    }
+
+    .cal-day.high-steps {
+      background: rgba(52, 211, 153, 0.2);
+      border-color: rgba(52, 211, 153, 0.45);
+    }
+
+    .cal-day.today {
+      border-color: var(--gold);
+      box-shadow: inset 0 0 0 1px rgba(255, 209, 102, 0.4);
+    }
+
+    .cal-day.selected {
+      background: var(--accent);
+      border-color: #fff;
+    }
+
+    .cal-day-num {
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .cal-day-steps {
+      font-size: 9px;
+      color: #cbd5f5;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .cal-day.selected .cal-day-steps {
+      color: #fff;
+    }
+
+    .cal-detail-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .cal-detail-date {
+      font-size: 13px;
+      color: var(--text-sub);
+    }
+
+    .cal-detail-steps {
+      font-size: 20px;
+      font-weight: 800;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cal-note {
+      font-size: 12px;
+      color: var(--text-sub);
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    /* ========== 角色管理分頁 ========== */
+    #view-roster {
+      padding: 8px 14px 20px;
+      gap: 12px;
+    }
+
+    .roster-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .roster-title {
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .roster-sub {
+      font-size: 12px;
+      color: var(--text-sub);
+      margin-top: 2px;
+    }
+
+    .primary-sm-btn {
+      padding: 8px 12px;
+      border-radius: 12px;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .roster-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .roster-item {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      transition: transform 0.15s ease;
+    }
+
+    .roster-item:active {
+      transform: scale(0.96);
+    }
+
+    .roster-thumb {
+      aspect-ratio: 3 / 4;
+      background: #14182d;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .roster-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      padding: 6px;
+    }
+
+    .roster-item.locked .roster-thumb img {
+      filter: brightness(0.42);
+    }
+
+    .roster-rarity-dot {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+
+    .roster-rarity-dot.SSR { background: var(--ssr); color: #2b1800; }
+    .roster-rarity-dot.SR { background: var(--sr); color: #fff; }
+    .roster-rarity-dot.R { background: var(--r); color: #fff; }
+
+    .roster-count {
+      position: absolute;
+      bottom: 5px;
+      right: 5px;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.65);
+      color: #fff;
+    }
+
+    .roster-name {
+      padding: 7px 6px;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .settings-box {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .settings-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    .outline-btn {
+      padding: 7px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .outline-btn.danger {
+      border-color: rgba(251, 113, 133, 0.45);
+      color: var(--red);
+    }
+
+    /* 底部導覽列 */
+    .bottom-nav {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 8px 10px calc(8px + var(--safe-bottom));
+      background: rgba(13, 16, 30, 0.96);
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    .nav-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 4px 0;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 600;
+      transition: color 0.15s ease;
+    }
+
+    .nav-tab .nav-icon {
+      font-size: 19px;
+      line-height: 1.1;
+    }
+
+    .nav-tab.active {
+      color: #a5b4fc;
+    }
+
+    /* ========== 彈窗 Modal ========== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 7, 15, 0.78);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 390px;
+      max-height: 86dvh;
+      overflow-y: auto;
+      background: #1b203a;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      animation: popIn 0.2s ease;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.92); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .modal-title {
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .modal-close {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    .field-group {
+      margin-bottom: 12px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-sub);
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+
+    .field-input, .field-select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(0, 0, 0, 0.28);
+      color: #fff;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .field-input:focus, .field-select:focus {
+      border-color: var(--accent);
+    }
+
+    .preset-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .preset-chip {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06);
+      color: #e2e8f0;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .btn-full {
+      flex: 1;
+      padding: 11px;
+      border-radius: 12px;
+      border: none;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+    }
+
+    .btn-danger {
+      background: rgba(251, 113, 133, 0.2);
+      color: var(--red);
+      border: 1px solid rgba(251, 113, 133, 0.35);
+    }
+
+    .upload-preview-box {
+      width: 100%;
+      height: 170px;
+      border-radius: 14px;
+      background: rgba(0, 0, 0, 0.28);
+      border: 1.5px dashed rgba(255, 255, 255, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      margin-bottom: 10px;
+      position: relative;
+      cursor: pointer;
+    }
+
+    .upload-preview-box img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    /* 抽卡結果彈窗 */
+    .gacha-results-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 10px 0 4px;
+    }
+
+    .gacha-results-grid.single-result {
+      grid-template-columns: 1fr;
+    }
+
+    .pull-card {
+      background: #13172b;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1.5px solid var(--border);
+      text-align: center;
+      padding-bottom: 8px;
+      position: relative;
+      animation: cardReveal 0.35s ease backwards;
+    }
+
+    .pull-card.SSR {
+      border-color: var(--ssr);
+      box-shadow: 0 0 20px rgba(255, 207, 86, 0.35);
+    }
+
+    .pull-card.SR {
+      border-color: var(--sr);
+      box-shadow: 0 0 16px rgba(192, 132, 252, 0.28);
+    }
+
+    .pull-card.R {
+      border-color: var(--r);
+    }
+
+    @keyframes cardReveal {
+      from { transform: translateY(14px) scale(0.88); opacity: 0; }
+      to { transform: translateY(0) scale(1); opacity: 1; }
+    }
+
+    .pull-card-img {
+      height: 120px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      background: radial-gradient(circle, rgba(255,255,255,0.08), transparent 72%);
+    }
+
+    .single-result .pull-card-img {
+      height: 230px;
+    }
+
+    .pull-card-img img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    .new-badge {
+      position: absolute;
+      top: 7px;
+      right: 7px;
+      background: #ef4444;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+
+    .pull-card-name {
+      font-size: 13px;
+      font-weight: 700;
+      padding: 0 6px;
+    }
+
+    /* 感測器診斷清單 */
+    .diag-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 12px;
+      background: rgba(0, 0, 0, 0.25);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .diag-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      padding-bottom: 5px;
+    }
+
+    .diag-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .diag-k { color: var(--text-sub); }
+    .diag-v { font-weight: 700; text-align: right; word-break: break-all; font-variant-numeric: tabular-nums; }
+    .diag-ok { color: var(--green); }
+    .diag-warn { color: var(--gold); }
+    .diag-err { color: var(--red); }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: calc(62px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: rgba(20, 25, 48, 0.95);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      max-width: 90%;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .toast.error {
+      border-color: rgba(251, 113, 133, 0.6);
+      color: #fecdd3;
+    }
+
+    .toast.success {
+      border-color: rgba(52, 211, 153, 0.6);
+      color: #a7f3d0;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 頂部狀態列 -->
+    <header class="top-bar">
+      <button id="btn-sensor-toggle" class="sensor-pill" type="button">
+        <span class="sensor-dot"></span>
+        <span id="sensor-btn-text">開始計步</span>
+      </button>
+
+      <div class="top-right-group">
+        <button id="btn-open-diag" class="icon-mini-btn" type="button" title="感測器診斷與靈敏度">📡</button>
+        <button id="btn-bank-pill" class="bank-pill" type="button" title="點擊設定每抽步數 N">
+          <span class="bank-label">抽獎步數</span>
+          <span id="bank-steps-display">2,000</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 頁面內容區 -->
+    <main class="views-container">
+      <!-- 1. 主頁抽卡 -->
+      <section id="view-home" class="view active">
+        <div class="stage-wrapper" id="stage-swipe-area">
+          <button id="btn-prev-char" class="nav-arrow left" type="button" aria-label="上一個角色">‹</button>
+
+          <div id="char-card" class="char-card rarity-SSR">
+            <div class="char-card-top">
+              <span id="stage-rarity" class="rarity-badge SSR">SSR</span>
+              <button id="btn-quick-edit-img" class="quick-img-btn" type="button">🖼️ 換圖</button>
+            </div>
+
+            <div id="stage-img-area" class="char-image-area">
+              <img id="stage-char-img" src="" alt="角色圖片" />
+              <div class="lock-overlay">
+                <div class="lock-chip">🔒 尚未獲得</div>
+              </div>
+            </div>
+
+            <div class="char-info-bar">
+              <div class="char-name-row">
+                <div id="stage-char-name" class="char-name">星光旅人</div>
+                <span id="stage-owned-tag" class="char-owned-tag">持有 ×1</span>
+              </div>
+              <div id="stage-char-desc" class="char-desc">在微風中前進的夥伴</div>
+            </div>
+          </div>
+
+          <button id="btn-next-char" class="nav-arrow right" type="button" aria-label="下一個角色">›</button>
+        </div>
+
+        <div class="stage-dots">
+          <span id="stage-counter" class="stage-counter">1 / 8 · 已收集 0 / 8</span>
+        </div>
+
+        <div class="home-controls">
+          <div class="today-strip">
+            <div class="today-strip-left">
+              <span>今日步數</span>
+              <span id="today-steps-display" class="today-strip-val">0</span>
+            </div>
+            <div class="test-btns">
+              <button id="btn-sim-100" class="mini-add-btn" type="button">+100</button>
+              <button id="btn-sim-1000" class="mini-add-btn" type="button">+1000</button>
+            </div>
+          </div>
+
+          <div class="gacha-btn-row">
+            <button id="btn-pull-1" class="gacha-btn single" type="button">
+              <span class="gacha-btn-title">抽 1 次</span>
+              <span id="pull-1-cost" class="gacha-btn-cost">消耗 1,000 步</span>
+            </button>
+            <button id="btn-pull-10" class="gacha-btn multi" type="button">
+              <span class="gacha-btn-title">10 連抽</span>
+              <span id="pull-10-cost" class="gacha-btn-cost">消耗 10,000 步</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. 步數日曆 -->
+      <section id="view-calendar" class="view">
+        <div class="cal-stats-grid">
+          <div class="stat-box">
+            <div class="stat-box-label">本月總步數</div>
+            <div id="cal-month-total" class="stat-box-val">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-box-label">有紀錄天數</div>
+            <div id="cal-active-days" class="stat-box-val">0 天</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-box-label">單日最高</div>
+            <div id="cal-best-day" class="stat-box-val">0</div>
+          </div>
+        </div>
+
+        <div class="cal-card">
+          <div class="cal-header">
+            <button id="btn-cal-prev" class="cal-nav-btn" type="button">‹</button>
+            <div id="cal-month-label" class="cal-month-title">2026年 12月</div>
+            <button id="btn-cal-next" class="cal-nav-btn" type="button">›</button>
+          </div>
+          <div class="cal-weekdays">
+            <span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
+          </div>
+          <div id="cal-grid" class="cal-grid"></div>
+        </div>
+
+        <div class="cal-detail-card">
+          <div>
+            <div id="cal-selected-date" class="cal-detail-date">2026-12-07</div>
+            <div id="cal-selected-steps" class="cal-detail-steps">0 步</div>
+          </div>
+          <button id="btn-edit-day-steps" class="outline-btn" type="button">補登步數</button>
+        </div>
+
+        <p class="cal-note">抽卡消耗右上角「抽獎步數」，完全不會減少日曆上的每日步數紀錄。</p>
+      </section>
+
+      <!-- 3. 角色管理與設定 -->
+      <section id="view-roster" class="view">
+        <div class="roster-header">
+          <div>
+            <div class="roster-title">角色圖鑑與換圖</div>
+            <div id="roster-progress" class="roster-sub">點擊任一角色即可上傳圖片或改名</div>
+          </div>
+          <button id="btn-add-char" class="primary-sm-btn" type="button">＋ 新增角色</button>
+        </div>
+
+        <div id="roster-grid" class="roster-grid"></div>
+
+        <div class="settings-box">
+          <div class="settings-row">
+            <span>每抽所需步數 (N)</span>
+            <button id="btn-open-cost-from-roster" class="outline-btn" type="button">1,000 步 · 修改</button>
+          </div>
+          <div class="settings-row">
+            <span>角色圖片顯示方式</span>
+            <button id="btn-toggle-fit" class="outline-btn" type="button">完整顯示 (contain)</button>
+          </div>
+          <div class="settings-row">
+            <span>機率說明</span>
+            <span style="font-size:12px; color:var(--text-sub);">SSR 5% · SR 25% · R 70%</span>
+          </div>
+          <div class="settings-row">
+            <span>重置遊戲進度</span>
+            <button id="btn-reset-all" class="outline-btn danger" type="button">清除重來</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 底部導覽列 -->
+    <nav class="bottom-nav">
+      <button class="nav-tab active" data-view="home" type="button">
+        <span class="nav-icon">✨</span>
+        <span>主頁抽卡</span>
+      </button>
+      <button class="nav-tab" data-view="calendar" type="button">
+        <span class="nav-icon">📅</span>
+        <span>步數日曆</span>
+      </button>
+      <button class="nav-tab" data-view="roster" type="button">
+        <span class="nav-icon">🖼️</span>
+        <span>角色管理</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Toast 通知 -->
+  <div id="toast" class="toast"></div>
+
+  <!-- 彈窗：設定每抽步數 N -->
+  <div id="modal-cost" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="modal-title">設定每抽步數 (N)</div>
+        <button class="modal-close" data-close="modal-cost" type="button">×</button>
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="input-cost-n">抽 1 次需要消耗多少儲存步數？</label>
+        <input id="input-cost-n" class="field-input" type="number" min="10" step="10" value="1000" />
+        <div class="preset-chips">
+          <button class="preset-chip" data-n="100" type="button">100 步</button>
+          <button class="preset-chip" data-n="500" type="button">500 步</button>
+          <button class="preset-chip" data-n="1000" type="button">1,000 步</button>
+          <button class="preset-chip" data-n="2000" type="button">2,000 步</button>
+          <button class="preset-chip" data-n="3000" type="button">3,000 步</button>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-full btn-secondary" data-close="modal-cost" type="button">取消</button>
+        <button id="btn-save-cost" class="btn-full btn-primary" type="button">儲存設定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 彈窗：編輯 / 新增角色 -->
+  <div id="modal-char" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div id="char-modal-title" class="modal-title">編輯角色</div>
+        <button class="modal-close" data-close="modal-char" type="button">×</button>
+      </div>
+
+      <input id="input-char-file" type="file" accept="image/*" style="display:none;" />
+      <div id="upload-preview-box" class="upload-preview-box" title="點擊選擇圖片">
+        <img id="edit-char-preview" src="" alt="預覽圖" />
+      </div>
+      <div style="text-align:center; font-size:12px; color:var(--text-sub); margin-bottom:12px;">
+        點擊上方圖片框即可從手機相簿選擇角色圖片（支援透明去背 PNG）
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="input-char-name">角色名稱</label>
+        <input id="input-char-name" class="field-input" type="text" maxlength="20" placeholder="輸入角色名字" />
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="input-char-rarity">稀有度</label>
+        <select id="input-char-rarity" class="field-select">
+          <option value="SSR">SSR（超稀有 · 5%）</option>
+          <option value="SR">SR（稀有 · 25%）</option>
+          <option value="R">R（一般 · 70%）</option>
+        </select>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="input-char-desc">一句話簡介</label>
+        <input id="input-char-desc" class="field-input" type="text" maxlength="40" placeholder="選填" />
+      </div>
+
+      <div class="modal-actions">
+        <button id="btn-delete-char" class="btn-full btn-danger" type="button">刪除</button>
+        <button id="btn-save-char" class="btn-full btn-primary" type="button">儲存變更</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 彈窗：抽卡結果 -->
+  <div id="modal-gacha" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div id="gacha-modal-title" class="modal-title">抽卡結果</div>
+        <button class="modal-close" data-close="modal-gacha" type="button">×</button>
+      </div>
+      <div id="gacha-results-grid" class="gacha-results-grid"></div>
+      <div class="modal-actions">
+        <button class="btn-full btn-primary" data-close="modal-gacha" type="button">收下角色</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 彈窗：感測器診斷與靈敏度 -->
+  <div id="modal-diag" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="modal-title">📡 動作感測器診斷</div>
+        <button class="modal-close" data-close="modal-diag" type="button">×</button>
+      </div>
+
+      <div class="diag-list">
+        <div class="diag-row"><span class="diag-k">網址協定</span><span id="diag-proto" class="diag-v">-</span></div>
+        <div class="diag-row"><span class="diag-k">是否在框架內 (iframe)</span><span id="diag-iframe" class="diag-v">-</span></div>
+        <div class="diag-row"><span class="diag-k">感測器 API</span><span id="diag-api" class="diag-v">-</span></div>
+        <div class="diag-row"><span class="diag-k">授權狀態</span><span id="diag-perm" class="diag-v">-</span></div>
+        <div class="diag-row"><span class="diag-k">即時加速度數值</span><span id="diag-accel" class="diag-v">尚未啟動</span></div>
+        <div class="diag-row"><span class="diag-k">收到訊號次數</span><span id="diag-events" class="diag-v">0</span></div>
+        <div class="diag-row"><span class="diag-k">螢幕防休眠</span><span id="diag-wakelock" class="diag-v">未啟動</span></div>
+        <div class="diag-row"><span class="diag-k">最後訊息</span><span id="diag-err" class="diag-v">無</span></div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="select-sensitivity">計步靈敏度（若晃動太容易加步數請調低）</label>
+        <select id="select-sensitivity" class="field-select">
+          <option value="high">高靈敏（輕步也容易感應）</option>
+          <option value="medium" selected>中靈敏（預設推薦）</option>
+          <option value="low">低靈敏（需要較明顯步伐）</option>
+        </select>
+      </div>
+
+      <p style="font-size:11px; color:var(--text-sub); line-height:1.55;">
+        iOS 提醒：必須在獨立 HTTPS 網址開啟（不可在預覽框或 LINE 內建瀏覽器）。若曾按過「取消」，請把瀏覽器 App 整個滑掉重開再點「開始計步」。
+      </p>
+
+      <div class="modal-actions">
+        <button id="btn-diag-start" class="btn-full btn-primary" type="button">重新請求並開始計步</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 彈窗：補登單日步數 -->
+  <div id="modal-day-edit" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div id="day-edit-title" class="modal-title">補登步數</div>
+        <button class="modal-close" data-close="modal-day-edit" type="button">×</button>
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="input-day-steps">設定該日紀錄步數（差額會同步加進抽獎步數池）</label>
+        <input id="input-day-steps" class="field-input" type="number" min="0" step="100" value="0" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn-full btn-secondary" data-close="modal-day-edit" type="button">取消</button>
+        <button id="btn-save-day-steps" class="btn-full btn-primary" type="button">確認更新</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ==========================================
+      // 1. 預設角色與 SVG 佔位圖生成
+      // ==========================================
+      function makePlaceholderSvg(emoji, bg1, bg2, label) {
+        const svg = `
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 480">
+            <defs>
+              <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="${bg1}"/>
+                <stop offset="100%" stop-color="${bg2}"/>
+              </linearGradient>
+              <radialGradient id="glow" cx="50%" cy="42%" r="45%">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.32"/>
+                <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <rect width="360" height="480" rx="28" fill="url(#g)"/>
+            <rect width="360" height="480" rx="28" fill="url(#glow)"/>
+            <circle cx="180" cy="205" r="105" fill="rgba(255,255,255,0.14)"/>
+            <circle cx="180" cy="205" r="82" fill="rgba(255,255,255,0.16)"/>
+            <text x="180" y="232" text-anchor="middle" font-size="96">${emoji}</text>
+            <rect x="65" y="348" width="230" height="44" rx="22" fill="rgba(15,18,33,0.45)"/>
+            <text x="180" y="376" text-anchor="middle" fill="#ffffff" font-size="18" font-family="sans-serif" font-weight="700">${label}</text>
+          </svg>
+        `.trim();
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      }
+
+      const DEFAULT_CHARS = [
+        { id: 'c1', name: '星塵劍士', rarity: 'SSR', desc: '踏出萬步才能遇見的金色身影', emoji: '⚔️', c1: '#f59e0b', c2: '#78350f' },
+        { id: 'c2', name: '月影狐仙', rarity: 'SSR', desc: '在夜色漫步時悄悄現身', emoji: '🦊', c1: '#ec4899', c2: '#4c1d95' },
+        { id: 'c3', name: '疾風旅人', rarity: 'SR', desc: '步伐輕盈，總能找到捷徑', emoji: '🍃', c1: '#10b981', c2: '#064e3b' },
+        { id: 'c4', name: '深海歌姬', rarity: 'SR', desc: '伴隨海浪節奏哼唱旋律', emoji: '🧜‍♀️', c1: '#06b6d4', c2: '#1e3a8a' },
+        { id: 'c5', name: '烈焰騎士', rarity: 'SR', desc: '越走越熱血的可靠夥伴', emoji: '🔥', c1: '#ef4444', c2: '#7f1d1d' },
+        { id: 'c6', name: '街角黑貓', rarity: 'R', desc: '喜歡跟在散步的人身後', emoji: '🐈‍⬛', c1: '#6366f1', c2: '#1e1b4b' },
+        { id: 'c7', name: '晨露精靈', rarity: 'R', desc: '清晨散步最常遇見的小傢伙', emoji: '💧', c1: '#3b82f6', c2: '#1e3a8a' },
+        { id: 'c8', name: '晴天小犬', rarity: 'R', desc: '每天都期待出門走走', emoji: '🐕', c1: '#eab308', c2: '#713f12' }
+      ];
+
+      // ==========================================
+      // 2. IndexedDB 圖片儲存（避免塞爆 localStorage）
+      // ==========================================
+      const DB_NAME = 'StepGachaImgDB';
+      const DB_STORE = 'images';
+      const imageCache = new Map();
+
+      function openImageDB() {
+        return new Promise((resolve, reject) => {
+          if (!window.indexedDB) {
+            resolve(null);
+            return;
+          }
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(DB_STORE)) {
+              db.createObjectStore(DB_STORE);
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(null);
+        });
+      }
+
+      async function saveCustomImage(charId, dataUrl) {
+        imageCache.set(charId, dataUrl);
+        const db = await openImageDB();
+        if (!db) return;
+        return new Promise((resolve) => {
+          const tx = db.transaction(DB_STORE, 'readwrite');
+          tx.objectStore(DB_STORE).put(dataUrl, charId);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        });
+      }
+
+      async function deleteCustomImage(charId) {
+        imageCache.delete(charId);
+        const db = await openImageDB();
+        if (!db) return;
+        return new Promise((resolve) => {
+          const tx = db.transaction(DB_STORE, 'readwrite');
+          tx.objectStore(DB_STORE).delete(charId);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        });
+      }
+
+      async function clearAllCustomImages() {
+        imageCache.clear();
+        const db = await openImageDB();
+        if (!db) return;
+        return new Promise((resolve) => {
+          const tx = db.transaction(DB_STORE, 'readwrite');
+          tx.objectStore(DB_STORE).clear();
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        });
+      }
+
+      async function loadAllCustomImages() {
+        const db = await openImageDB();
+        if (!db) return;
+        return new Promise((resolve) => {
+          const tx = db.transaction(DB_STORE, 'readonly');
+          const store = tx.objectStore(DB_STORE);
+          const req = store.openCursor();
+          req.onsuccess = (e) => {
+            const cursor = e.target.result;
+            if (cursor) {
+              imageCache.set(cursor.key, cursor.value);
+              cursor.continue();
+            } else {
+              resolve();
+            }
+          };
+          req.onerror = () => resolve();
+        });
+      }
+
+      // 圖片壓縮（保留 PNG/WebP 透明背景）
+      function compressImageFile(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const img = new Image();
+            img.onload = () => {
+              const maxDim = 760;
+              let w = img.width;
+              let h = img.height;
+              if (w > maxDim || h > maxDim) {
+                if (w >= h) {
+                  h = Math.round((h * maxDim) / w);
+                  w = maxDim;
+                } else {
+                  w = Math.round((w * maxDim) / h);
+                  h = maxDim;
+                }
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, w, h);
+              // 優先嘗試 WebP 保留透明度且體積小，不支援則退回 PNG/JPEG
+              let out = canvas.toDataURL('image/webp', 0.85);
+              if (!out.startsWith('data:image/webp')) {
+                out = file.type === 'image/png'
+                  ? canvas.toDataURL('image/png')
+                  : canvas.toDataURL('image/jpeg', 0.84);
+              }
+              resolve(out);
+            };
+            img.onerror = reject;
+            img.src = reader.result;
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
+
+      // ==========================================
+      // 3. 遊戲狀態管理
+      // ==========================================
+      const STORAGE_KEY = 'step_gacha_state_v1';
+
+      function getTodayKey() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function createInitialState() {
+        return {
+          bankSteps: 2000,         // 初始贈送 2000 可抽獎步數，方便立即體驗
+          costPerPull: 1000,       // 每抽所需步數 N
+          dailySteps: {},          // { 'YYYY-MM-DD': number } 獨立紀錄，不被抽獎影響
+          characters: DEFAULT_CHARS.map((c) => ({
+            id: c.id,
+            name: c.name,
+            rarity: c.rarity,
+            desc: c.desc,
+            emoji: c.emoji,
+            c1: c.c1,
+            c2: c.c2,
+            count: 0
+          })),
+          selectedIndex: 0,
+          imageFit: 'contain',     // 'contain' or 'cover'
+          sensitivity: 'medium'    // 'high' | 'medium' | 'low'
+        };
+      }
+
+      let state = loadState();
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return createInitialState();
+          const parsed = JSON.parse(raw);
+          const base = createInitialState();
+          return {
+            ...base,
+            ...parsed,
+            dailySteps: parsed.dailySteps && typeof parsed.dailySteps === 'object' ? parsed.dailySteps : {},
+            characters: Array.isArray(parsed.characters) && parsed.characters.length > 0 ? parsed.characters : base.characters
+          };
+        } catch (e) {
+          return createInitialState();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          showToast('儲存失敗：瀏覽器空間不足', 'error');
+        }
+      }
+
+      function getCharImageSrc(char) {
+        if (imageCache.has(char.id)) return imageCache.get(char.id);
+        return makePlaceholderSvg(
+          char.emoji || '✨',
+          char.c1 || '#6366f1',
+          char.c2 || '#1e1b4b',
+          char.name
+        );
+      }
+
+      function addWalkedSteps(amount) {
+        if (!amount || amount <= 0) return;
+        const today = getTodayKey();
+        state.dailySteps[today] = (state.dailySteps[today] || 0) + amount;
+        state.bankSteps += amount;
+        saveState();
+        renderTopBar();
+        renderHomeControls();
+        if (currentView === 'calendar') renderCalendar();
+      }
+
+      // ==========================================
+      // 4. DOM 參照與 UI 工具
+      // ==========================================
+      const $ = (id) => document.getElementById(id);
+      let currentView = 'home';
+      let calYear = new Date().getFullYear();
+      let calMonth = new Date().getMonth(); // 0-11
+      let selectedDateKey = getTodayKey();
+      let editingCharId = null;
+      let pendingUploadedDataUrl = null;
+      let toastTimer = null;
+
+      function showToast(msg, type = '') {
+        const el = $('toast');
+        el.textContent = msg;
+        el.className = 'toast show' + (type ? ' ' + type : '');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.remove('show');
+        }, 2600);
+      }
+
+      function openModal(id) {
+        $(id).classList.add('open');
+      }
+
+      function closeModal(id) {
+        $(id).classList.remove('open');
+      }
+
+      function formatStepsShort(num) {
+        if (num >= 10000) return (num / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
+        return num.toLocaleString();
+      }
+
+      // ==========================================
+      // 5. 畫面渲染
+      // ==========================================
+      function renderAll() {
+        renderTopBar();
+        renderStage();
+        renderHomeControls();
+        renderCalendar();
+        renderRoster();
+        updateDiagUI();
+      }
+
+      function renderTopBar() {
+        $('bank-steps-display').textContent = state.bankSteps.toLocaleString();
+        const btn = $('btn-sensor-toggle');
+        const txt = $('sensor-btn-text');
+        if (sensorActive) {
+          btn.classList.add('active');
+          txt.textContent = '計步中';
+        } else {
+          btn.classList.remove('active');
+          txt.textContent = '開始計步';
+        }
+      }
+
+      function renderStage() {
+        if (state.characters.length === 0) return;
+        if (state.selectedIndex >= state.characters.length) state.selectedIndex = 0;
+        if (state.selectedIndex < 0) state.selectedIndex = state.characters.length - 1;
+
+        const char = state.characters[state.selectedIndex];
+        const card = $('char-card');
+        const unlocked = char.count > 0;
+
+        card.className = `char-card rarity-${char.rarity}` + (unlocked ? '' : ' locked');
+
+        const badge = $('stage-rarity');
+        badge.textContent = char.rarity;
+        badge.className = `rarity-badge ${char.rarity}`;
+
+        const imgArea = $('stage-img-area');
+        imgArea.classList.toggle('cover-mode', state.imageFit === 'cover');
+        $('stage-char-img').src = getCharImageSrc(char);
+
+        $('stage-char-name').textContent = char.name;
+        $('stage-char-desc').textContent = char.desc || '點擊右上角「換圖」可自由替換角色圖片';
+
+        const ownedTag = $('stage-owned-tag');
+        if (unlocked) {
+          ownedTag.textContent = `持有 ×${char.count}`;
+          ownedTag.className = 'char-owned-tag';
+        } else {
+          ownedTag.textContent = '未獲得';
+          ownedTag.className = 'char-owned-tag unowned';
+        }
+
+        const collected = state.characters.filter((c) => c.count > 0).length;
+        $('stage-counter').textContent = `${state.selectedIndex + 1} / ${state.characters.length} · 圖鑑 ${collected} / ${state.characters.length}`;
+      }
+
+      function renderHomeControls() {
+        const todaySteps = state.dailySteps[getTodayKey()] || 0;
+        $('today-steps-display').textContent = todaySteps.toLocaleString() + ' 步';
+
+        const cost1 = state.costPerPull;
+        const cost10 = state.costPerPull * 10;
+
+        $('pull-1-cost').textContent = `消耗 ${cost1.toLocaleString()} 步`;
+        $('pull-10-cost').textContent = `消耗 ${cost10.toLocaleString()} 步`;
+
+        $('btn-pull-1').classList.toggle('disabled', state.bankSteps < cost1);
+        $('btn-pull-10').classList.toggle('disabled', state.bankSteps < cost10);
+      }
+
+      function renderCalendar() {
+        $('cal-month-label').textContent = `${calYear}年 ${calMonth + 1}月`;
+
+        const firstDay = new Date(calYear, calMonth, 1).getDay();
+        const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+        const todayKey = getTodayKey();
+        const grid = $('cal-grid');
+        grid.innerHTML = '';
+
+        let monthTotal = 0;
+        let activeDays = 0;
+        let bestDay = 0;
+
+        for (let i = 0; i < firstDay; i++) {
+          const empty = document.createElement('div');
+          empty.className = 'cal-day empty';
+          grid.appendChild(empty);
+        }
+
+        for (let d = 1; d <= daysInMonth; d++) {
+          const key = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+          const steps = state.dailySteps[key] || 0;
+          if (steps > 0) {
+            monthTotal += steps;
+            activeDays += 1;
+            if (steps > bestDay) bestDay = steps;
+          }
+
+          const cell = document.createElement('button');
+          cell.type = 'button';
+          cell.className = 'cal-day';
+          if (steps >= 5000) cell.classList.add('high-steps');
+          else if (steps > 0) cell.classList.add('has-steps');
+          if (key === todayKey) cell.classList.add('today');
+          if (key === selectedDateKey) cell.classList.add('selected');
+
+          cell.innerHTML = `
+            <span class="cal-day-num">${d}</span>
+            <span class="cal-day-steps">${steps > 0 ? formatStepsShort(steps) : ''}</span>
+          `;
+          cell.addEventListener('click', () => {
+            selectedDateKey = key;
+            renderCalendar();
+          });
+          grid.appendChild(cell);
+        }
+
+        $('cal-month-total').textContent = monthTotal.toLocaleString();
+        $('cal-active-days').textContent = `${activeDays} 天`;
+        $('cal-best-day').textContent = bestDay.toLocaleString();
+
+        const selSteps = state.dailySteps[selectedDateKey] || 0;
+        $('cal-selected-date').textContent = selectedDateKey + (selectedDateKey === todayKey ? '（今天）' : '');
+        $('cal-selected-steps').textContent = `${selSteps.toLocaleString()} 步`;
+      }
+
+      function renderRoster() {
+        const grid = $('roster-grid');
+        grid.innerHTML = '';
+        const collected = state.characters.filter((c) => c.count > 0).length;
+        $('roster-progress').textContent = `已收集 ${collected} / ${state.characters.length} · 點擊角色可換圖或改名`;
+
+        state.characters.forEach((char, idx) => {
+          const item = document.createElement('div');
+          item.className = 'roster-item' + (char.count > 0 ? '' : ' locked');
+          item.innerHTML = `
+            <div class="roster-thumb">
+              <img src="${getCharImageSrc(char)}" alt="${escapeHtml(char.name)}" />
+              <span class="roster-rarity-dot ${char.rarity}">${char.rarity}</span>
+              <span class="roster-count">${char.count > 0 ? '×' + char.count : '未獲得'}</span>
+            </div>
+            <div class="roster-name">${escapeHtml(char.name)}</div>
+          `;
+          item.addEventListener('click', () => {
+            state.selectedIndex = idx;
+            openCharEditModal(char.id);
+          });
+          grid.appendChild(item);
+        });
+
+        $('btn-open-cost-from-roster').textContent = `${state.costPerPull.toLocaleString()} 步 · 修改`;
+        $('btn-toggle-fit').textContent = state.imageFit === 'cover' ? '填滿裁切 (cover)' : '完整顯示 (contain)';
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // ==========================================
+      // 6. 抽卡邏輯
+      // ==========================================
+      function rollOneCharacter() {
+        const pool = state.characters;
+        const ssrPool = pool.filter((c) => c.rarity === 'SSR');
+        const srPool = pool.filter((c) => c.rarity === 'SR');
+        const rPool = pool.filter((c) => c.rarity === 'R');
+
+        const r = Math.random();
+        let chosenPool = pool;
+        if (r < 0.05 && ssrPool.length) chosenPool = ssrPool;
+        else if (r < 0.30 && srPool.length) chosenPool = srPool;
+        else if (rPool.length) chosenPool = rPool;
+
+        return chosenPool[Math.floor(Math.random() * chosenPool.length)];
+      }
+
+      function performGacha(times) {
+        if (state.characters.length === 0) {
+          showToast('請先新增至少一個角色', 'error');
+          return;
+        }
+        const totalCost = state.costPerPull * times;
+        if (state.bankSteps < totalCost) {
+          showToast(`抽獎步數不足，還差 ${(totalCost - state.bankSteps).toLocaleString()} 步`, 'error');
+          return;
+        }
+
+        // 只扣儲存的抽獎步數，不動 dailySteps
+        state.bankSteps -= totalCost;
+
+        const results = [];
+        for (let i = 0; i < times; i++) {
+          const picked = rollOneCharacter();
+          const isNew = picked.count === 0;
+          picked.count += 1;
+          results.push({ char: picked, isNew });
+        }
+
+        // 將主頁切換到抽出的最後一個高稀有度角色
+        const highlight = results.find((x) => x.char.rarity === 'SSR')
+          || results.find((x) => x.char.rarity === 'SR')
+          || results[results.length - 1];
+        const idx = state.characters.findIndex((c) => c.id === highlight.char.id);
+        if (idx >= 0) state.selectedIndex = idx;
+
+        saveState();
+        renderTopBar();
+        renderStage();
+        renderHomeControls();
+        renderRoster();
+
+        showGachaResultModal(results);
+      }
+
+      function showGachaResultModal(results) {
+        $('gacha-modal-title').textContent = results.length === 1 ? '✨ 單抽結果' : `✨ ${results.length} 連抽結果`;
+        const grid = $('gacha-results-grid');
+        grid.className = 'gacha-results-grid' + (results.length === 1 ? ' single-result' : '');
+        grid.innerHTML = '';
+
+        results.forEach((item, i) => {
+          const div = document.createElement('div');
+          div.className = `pull-card ${item.char.rarity}`;
+          div.style.animationDelay = `${i * 0.05}s`;
+          div.innerHTML = `
+            <span class="roster-rarity-dot ${item.char.rarity}">${item.char.rarity}</span>
+            ${item.isNew ? '<span class="new-badge">NEW</span>' : ''}
+            <div class="pull-card-img">
+              <img src="${getCharImageSrc(item.char)}" alt="${escapeHtml(item.char.name)}" />
+            </div>
+            <div class="pull-card-name">${escapeHtml(item.char.name)}</div>
+          `;
+          grid.appendChild(div);
+        });
+
+        openModal('modal-gacha');
+      }
+
+      // ==========================================
+      // 7. iOS / Android 動作感測器計步 + 診斷
+      // ==========================================
+      let sensorActive = false;
+      let wakeLockObj = null;
+      let avgMag = null;
+      let abovePeak = false;
+      let lastStepTs = 0;
+
+      const THRESHOLDS = {
+        high: 1.5,
+        medium: 2.1,
+        low: 2.8
+      };
+
+      const diag = {
+        permissionState: '尚未請求',
+        eventCount: 0,
+        lastAccelText: '尚未啟動',
+        wakeLockText: '未啟動',
+        lastError: '無'
+      };
+
+      function updateDiagUI() {
+        const isHttps = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+        const inIframe = window.self !== window.top;
+        const hasDM = typeof window.DeviceMotionEvent !== 'undefined';
+        const needsPerm = hasDM && typeof DeviceMotionEvent.requestPermission === 'function';
+
+        const elProto = $('diag-proto');
+        elProto.textContent = location.protocol + (isHttps ? ' (正常)' : ' (需 HTTPS)');
+        elProto.className = 'diag-v ' + (isHttps ? 'diag-ok' : 'diag-err');
+
+        const elIframe = $('diag-iframe');
+        elIframe.textContent = inIframe ? '是 (iOS 會封鎖感測器)' : '否 (獨立網頁)';
+        elIframe.className = 'diag-v ' + (inIframe ? 'diag-err' : 'diag-ok');
+
+        const elApi = $('diag-api');
+        elApi.textContent = !hasDM ? '不支援' : (needsPerm ? 'iOS 13+ (需授權彈窗)' : '支援 (免彈窗)');
+        elApi.className = 'diag-v ' + (hasDM ? 'diag-ok' : 'diag-err');
+
+        const elPerm = $('diag-perm');
+        elPerm.textContent = diag.permissionState;
+        elPerm.className = 'diag-v ' + (
+          diag.permissionState.includes('granted') || diag.permissionState.includes('免彈窗')
+            ? 'diag-ok'
+            : diag.permissionState === '尚未請求' ? '' : 'diag-err'
+        );
+
+        $('diag-accel').textContent = diag.lastAccelText;
+        $('diag-events').textContent = String(diag.eventCount);
+        $('diag-wakelock').textContent = diag.wakeLockText;
+        $('diag-err').textContent = diag.lastError;
+        $('select-sensitivity').value = state.sensitivity;
+      }
+
+      function onDeviceMotion(e) {
+        diag.eventCount += 1;
+        const accG = e.accelerationIncludingGravity;
+        const acc = e.acceleration;
+
+        let x = accG && accG.x !== null ? accG.x : (acc && acc.x !== null ? acc.x : null);
+        let y = accG && accG.y !== null ? accG.y : (acc && acc.y !== null ? acc.y : null);
+        let z = accG && accG.z !== null ? accG.z : (acc && acc.z !== null ? acc.z : null);
+
+        if (x === null || y === null || z === null) {
+          diag.lastAccelText = '數值為 null（電腦或無感測器）';
+          if (diag.eventCount % 15 === 1) updateDiagUI();
+          return;
+        }
+
+        const mag = Math.sqrt(x * x + y * y + z * z);
+        if (avgMag === null) avgMag = mag;
+        avgMag = avgMag * 0.9 + mag * 0.1;
+        const delta = mag - avgMag;
+
+        diag.lastAccelText = `合加速度 ${mag.toFixed(2)} (變化 ${delta >= 0 ? '+' : ''}${delta.toFixed(2)})`;
+        if (diag.eventCount % 8 === 1 && $('modal-diag').classList.contains('open')) {
+          updateDiagUI();
+        }
+
+        const threshold = THRESHOLDS[state.sensitivity] || 2.1;
+        const now = Date.now();
+
+        if (delta > threshold && !abovePeak) {
+          abovePeak = true;
+          if (now - lastStepTs > 330) {
+            lastStepTs = now;
+            addWalkedSteps(1);
+          }
+        } else if (delta < threshold * 0.35) {
+          abovePeak = false;
+        }
+      }
+
+      async function requestWakeLock() {
+        if (!('wakeLock' in navigator)) {
+          diag.wakeLockText = '瀏覽器不支援';
+          return;
+        }
+        try {
+          wakeLockObj = await navigator.wakeLock.request('screen');
+          diag.wakeLockText = '已開啟（防螢幕休眠）';
+          wakeLockObj.addEventListener('release', () => {
+            diag.wakeLockText = '已釋放';
+          });
+        } catch (err) {
+          diag.wakeLockText = '無法開啟';
+        }
+        updateDiagUI();
+      }
+
+      function startSensorListener() {
+        if (sensorActive) return;
+        avgMag = null;
+        abovePeak = false;
+        sensorActive = true;
+        window.addEventListener('devicemotion', onDeviceMotion);
+        diag.lastError = '計步運作中';
+        renderTopBar();
+        updateDiagUI();
+        requestWakeLock();
+        showToast('計步已開始，拿著手機走動即可記錄步數', 'success');
+      }
+
+      function stopSensor() {
+        sensorActive = false;
+        window.removeEventListener('devicemotion', onDeviceMotion);
+        if (wakeLockObj) {
+          wakeLockObj.release().catch(() => {});
+          wakeLockObj = null;
+        }
+        diag.wakeLockText = '未啟動';
+        diag.lastAccelText = '已停止';
+        renderTopBar();
+        updateDiagUI();
+        showToast('已暫停計步');
+      }
+
+      // 關鍵：iOS 嚴格要求在 click 事件當下「同步第一行」呼叫 DeviceMotionEvent.requestPermission()
+      function handleToggleSensorClick() {
+        if (sensorActive) {
+          stopSensor();
+          return;
+        }
+
+        if (typeof window.DeviceMotionEvent === 'undefined') {
+          diag.permissionState = '不支援';
+          diag.lastError = '此瀏覽器無 DeviceMotionEvent';
+          updateDiagUI();
+          showToast('此瀏覽器不支援動作感測器', 'error');
+          openModal('modal-diag');
+          return;
+        }
+
+        if (typeof DeviceMotionEvent.requestPermission === 'function') {
+          try {
+            // 必須直接同步呼叫，前面不能有任何 await
+            const p = DeviceMotionEvent.requestPermission();
+            p.then((res) => {
+              diag.permissionState = res;
+              if (res === 'granted') {
+                startSensorListener();
+              } else {
+                diag.lastError = '權限被拒絕（請滑掉瀏覽器重開再試）';
+                updateDiagUI();
+                showToast('未允許動作感測器權限', 'error');
+                openModal('modal-diag');
+              }
+            }).catch((err) => {
+              diag.permissionState = '失敗';
+              diag.lastError = err ? `${err.name}: ${err.message}` : String(err);
+              updateDiagUI();
+              showToast('感測器授權失敗，請看診斷訊息', 'error');
+              openModal('modal-diag');
+            });
+          } catch (err) {
+            diag.permissionState = '例外錯誤';
+            diag.lastError = err ? `${err.name}: ${err.message}` : String(err);
+            updateDiagUI();
+            openModal('modal-diag');
+          }
+        } else {
+          diag.permissionState = '自動允許 (免彈窗)';
+          startSensorListener();
+        }
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && sensorActive) {
+          requestWakeLock();
+        }
+      });
+
+      // ==========================================
+      // 8. 角色編輯彈窗
+      // ==========================================
+      function openCharEditModal(charId) {
+        pendingUploadedDataUrl = null;
+        if (charId) {
+          editingCharId = charId;
+          const char = state.characters.find((c) => c.id === charId);
+          if (!char) return;
+          $('char-modal-title').textContent = '編輯角色 / 更換圖片';
+          $('edit-char-preview').src = getCharImageSrc(char);
+          $('input-char-name').value = char.name;
+          $('input-char-rarity').value = char.rarity;
+          $('input-char-desc').value = char.desc || '';
+          $('btn-delete-char').style.display = state.characters.length > 1 ? 'block' : 'none';
+        } else {
+          editingCharId = null;
+          $('char-modal-title').textContent = '新增自訂角色';
+          $('edit-char-preview').src = makePlaceholderSvg('⭐', '#8b5cf6', '#312e81', '點擊上傳圖片');
+          $('input-char-name').value = '';
+          $('input-char-rarity').value = 'SR';
+          $('input-char-desc').value = '';
+          $('btn-delete-char').style.display = 'none';
+        }
+        openModal('modal-char');
+      }
+
+      // ==========================================
+      // 9. 事件綁定
+      // ==========================================
+      function bindEvents() {
+        // 感測器按鈕（同步呼叫，不包 async）
+        $('btn-sensor-toggle').addEventListener('click', handleToggleSensorClick);
+        $('btn-diag-start').addEventListener('click', () => {
+          closeModal('modal-diag');
+          if (sensorActive) stopSensor();
+          handleToggleSensorClick();
+        });
+
+        $('btn-open-diag').addEventListener('click', () => {
+          updateDiagUI();
+          openModal('modal-diag');
+        });
+
+        $('select-sensitivity').addEventListener('change', (e) => {
+          state.sensitivity = e.target.value;
+          saveState();
+          showToast('已更新計步靈敏度');
+        });
+
+        // 切換底部頁籤
+        document.querySelectorAll('.nav-tab').forEach((tab) => {
+          tab.addEventListener('click', () => {
+            const target = tab.dataset.view;
+            currentView = target;
+            document.querySelectorAll('.nav-tab').forEach((t) => t.classList.toggle('active', t === tab));
+            document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === 'view-' + target));
+            if (target === 'calendar') renderCalendar();
+            if (target === 'roster') renderRoster();
+            if (target === 'home') {
+              renderStage();
+              renderHomeControls();
+            }
+          });
+        });
+
+        // 左右切換角色
+        $('btn-prev-char').addEventListener('click', () => {
+          state.selectedIndex = (state.selectedIndex - 1 + state.characters.length) % state.characters.length;
+          saveState();
+          renderStage();
+        });
+
+        $('btn-next-char').addEventListener('click', () => {
+          state.selectedIndex = (state.selectedIndex + 1) % state.characters.length;
+          saveState();
+          renderStage();
+        });
+
+        // 鍵盤方向鍵切換
+        document.addEventListener('keydown', (e) => {
+          if (currentView !== 'home') return;
+          if (document.querySelector('.modal-backdrop.open')) return;
+          if (e.key === 'ArrowLeft') $('btn-prev-char').click();
+          if (e.key === 'ArrowRight') $('btn-next-char').click();
+        });
+
+        // 手勢左右滑動切換角色
+        let touchStartX = 0;
+        let touchStartY = 0;
+        const swipeArea = $('stage-swipe-area');
+        swipeArea.addEventListener('touchstart', (e) => {
+          touchStartX = e.changedTouches[0].clientX;
+          touchStartY = e.changedTouches[0].clientY;
+        }, { passive: true });
+
+        swipeArea.addEventListener('touchend', (e) => {
+          const dx = e.changedTouches[0].clientX - touchStartX;
+          const dy = e.changedTouches[0].clientY - touchStartY;
+          if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+            if (dx < 0) $('btn-next-char').click();
+            else $('btn-prev-char').click();
+          }
+        }, { passive: true });
+
+        // 主頁快速換圖
+        $('btn-quick-edit-img').addEventListener('click', () => {
+          const char = state.characters[state.selectedIndex];
+          if (char) openCharEditModal(char.id);
+        });
+
+        // 模擬加步數（電腦測試用）
+        $('btn-sim-100').addEventListener('click', () => addWalkedSteps(100));
+        $('btn-sim-1000').addEventListener('click', () => addWalkedSteps(1000));
+
+        // 抽卡按鈕
+        $('btn-pull-1').addEventListener('click', () => performGacha(1));
+        $('btn-pull-10').addEventListener('click', () => performGacha(10));
+
+        // 設定 N 值
+        const openCost = () => {
+          $('input-cost-n').value = state.costPerPull;
+          openModal('modal-cost');
+        };
+        $('btn-bank-pill').addEventListener('click', openCost);
+        $('btn-open-cost-from-roster').addEventListener('click', openCost);
+
+        document.querySelectorAll('.preset-chip').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            $('input-cost-n').value = chip.dataset.n;
+          });
+        });
+
+        $('btn-save-cost').addEventListener('click', () => {
+          const val = parseInt($('input-cost-n').value, 10);
+          if (!val || val < 10) {
+            showToast('每抽步數最少為 10 步', 'error');
+            return;
+          }
+          state.costPerPull = val;
+          saveState();
+          renderHomeControls();
+          renderRoster();
+          closeModal('modal-cost');
+          showToast(`已設定為每 ${val.toLocaleString()} 步抽 1 次`, 'success');
+        });
+
+        // 日曆切換與補登
+        $('btn-cal-prev').addEventListener('click', () => {
+          calMonth -= 1;
+          if (calMonth < 0) { calMonth = 11; calYear -= 1; }
+          renderCalendar();
+        });
+
+        $('btn-cal-next').addEventListener('click', () => {
+          calMonth += 1;
+          if (calMonth > 11) { calMonth = 0; calYear += 1; }
+          renderCalendar();
+        });
+
+        $('btn-edit-day-steps').addEventListener('click', () => {
+          $('day-edit-title').textContent = `補登步數 · ${selectedDateKey}`;
+          $('input-day-steps').value = state.dailySteps[selectedDateKey] || 0;
+          openModal('modal-day-edit');
+        });
+
+        $('btn-save-day-steps').addEventListener('click', () => {
+          const newVal = Math.max(0, parseInt($('input-day-steps').value, 10) || 0);
+          const oldVal = state.dailySteps[selectedDateKey] || 0;
+          const diff = newVal - oldVal;
+          state.dailySteps[selectedDateKey] = newVal;
+          if (diff > 0) state.bankSteps += diff;
+          saveState();
+          renderTopBar();
+          renderHomeControls();
+          renderCalendar();
+          closeModal('modal-day-edit');
+          showToast('已更新該日步數紀錄', 'success');
+        });
+
+        // 角色管理：新增、上傳圖片、儲存、刪除
+        $('btn-add-char').addEventListener('click', () => openCharEditModal(null));
+
+        $('upload-preview-box').addEventListener('click', () => {
+          $('input-char-file').value = '';
+          $('input-char-file').click();
+        });
+
+        $('input-char-file').addEventListener('change', async (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          try {
+            const compressed = await compressImageFile(file);
+            pendingUploadedDataUrl = compressed;
+            $('edit-char-preview').src = compressed;
+          } catch (err) {
+            showToast('圖片讀取失敗，請換一張試試', 'error');
+          }
+        });
+
+        $('btn-save-char').addEventListener('click', async () => {
+          const name = $('input-char-name').value.trim();
+          const rarity = $('input-char-rarity').value;
+          const desc = $('input-char-desc').value.trim();
+
+          if (!name) {
+            showToast('請輸入角色名稱', 'error');
+            return;
+          }
+
+          if (editingCharId) {
+            const char = state.characters.find((c) => c.id === editingCharId);
+            if (char) {
+              char.name = name;
+              char.rarity = rarity;
+              char.desc = desc;
+              if (pendingUploadedDataUrl) {
+                await saveCustomImage(char.id, pendingUploadedDataUrl);
+              }
+            }
+          } else {
+            const newId = 'c_' + Date.now();
+            state.characters.push({
+              id: newId,
+              name,
+              rarity,
+              desc,
+              emoji: '✨',
+              c1: '#8b5cf6',
+              c2: '#1e1b4b',
+              count: 0
+            });
+            if (pendingUploadedDataUrl) {
+              await saveCustomImage(newId, pendingUploadedDataUrl);
+            }
+            state.selectedIndex = state.characters.length - 1;
+          }
+
+          saveState();
+          renderStage();
+          renderRoster();
+          closeModal('modal-char');
+          showToast('角色已儲存', 'success');
+        });
+
+        $('btn-delete-char').addEventListener('click', async () => {
+          if (!editingCharId || state.characters.length <= 1) return;
+          if (!confirm('確定要刪除這個角色嗎？')) return;
+          state.characters = state.characters.filter((c) => c.id !== editingCharId);
+          await deleteCustomImage(editingCharId);
+          if (state.selectedIndex >= state.characters.length) {
+            state.selectedIndex = Math.max(0, state.characters.length - 1);
+          }
+          saveState();
+          renderStage();
+          renderRoster();
+          closeModal('modal-char');
+          showToast('已刪除角色');
+        });
+
+        // 圖片顯示模式切換
+        $('btn-toggle-fit').addEventListener('click', () => {
+          state.imageFit = state.imageFit === 'contain' ? 'cover' : 'contain';
+          saveState();
+          renderStage();
+          renderRoster();
+        });
+
+        // 重置全部資料
+        $('btn-reset-all').addEventListener('click', async () => {
+          if (!confirm('確定要清除所有步數紀錄、抽卡紀錄與自訂角色圖片嗎？')) return;
+          localStorage.removeItem(STORAGE_KEY);
+          await clearAllCustomImages();
+          state = createInitialState();
+          renderAll();
+          showToast('已重置遊戲資料');
+        });
+
+        // 關閉彈窗（按鈕與點擊背景）
+        document.querySelectorAll('[data-close]').forEach((btn) => {
+          btn.addEventListener('click', () => closeModal(btn.dataset.close));
+        });
+
+        document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
+          backdrop.addEventListener('click', (e) => {
+            if (e.target === backdrop) backdrop.classList.remove('open');
+          });
+        });
+      }
+
+      // ==========================================
+      // 10. 初始化啟動
+      // ==========================================
+      async function init() {
+        await loadAllCustomImages();
+        bindEvents();
+        renderAll();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
