@@ -2254,7 +2254,7 @@
       </div>
 
       <p style="font-size:12px; color:var(--text-sub); line-height:1.6; margin-bottom:10px;">
-        透過 iPhone 內建「捷徑」做成桌面圖示，每次點開就會自動抓 Apple 健康今天步數並以<strong style="color:var(--pink-soft);">差額入帳</strong>（同天開再多次也不會重複領取）。
+        透過 iPhone 內建「捷徑」做成桌面圖示，每次點開就會自動抓 Apple 健康今天步數並以<strong style="color:var(--pink-soft);">差額同步</strong>（變多會加步數、變少也會自動校正扣除，相同步數不重複計算）。
       </p>
 
       <div class="field-group">
@@ -2837,11 +2837,15 @@
 
         const today = getTodayKey();
         const prev = state.dailySteps[today] || 0;
-        const added = Math.max(0, val - prev);
+        const diff = val - prev;
 
-        if (val > prev) {
-          state.dailySteps[today] = val;
-          state.bankSteps += added;
+        if (diff !== 0) {
+          if (val === 0) {
+            delete state.dailySteps[today];
+          } else {
+            state.dailySteps[today] = val;
+          }
+          state.bankSteps = Math.max(0, state.bankSteps + diff);
         }
 
         const now = new Date();
@@ -2850,18 +2854,20 @@
         state.lastHealthSync = {
           timeStr: `${today} ${hh}:${mm}`,
           steps: val,
-          added
+          added: diff
         };
 
         saveState();
         renderAll();
 
-        if (added > 0) {
-          showToast(`🍎 ${sourceLabel}同步成功！今日 ${val.toLocaleString()} 步（+${added.toLocaleString()} 抽獎步數）`, 'success');
+        if (diff > 0) {
+          showToast(`🍎 ${sourceLabel}同步成功！今日 ${val.toLocaleString()} 步（+${diff.toLocaleString()} 抽獎步數）`, 'success');
+        } else if (diff < 0) {
+          showToast(`🍎 ${sourceLabel}已校正！今日更新為 ${val.toLocaleString()} 步（抽獎步數 ${diff.toLocaleString()}）`);
         } else {
-          showToast(`🍎 ${sourceLabel}已是最新（今日 ${Math.max(val, prev).toLocaleString()} 步，無重複入帳）`);
+          showToast(`🍎 ${sourceLabel}已是最新（今日 ${val.toLocaleString()} 步，無變動）`);
         }
-        return { val, added };
+        return { val, diff };
       }
 
       function checkUrlHealthSyncOnLoad() {
@@ -2869,7 +2875,8 @@
           const params = new URLSearchParams(window.location.search);
           const raw = params.get('health_steps') ?? params.get('daily_steps');
           if (raw !== null && raw !== '') {
-            const parsed = parseInt(raw, 10);
+            const cleaned = raw.replace(/,/g, '').trim();
+            const parsed = parseInt(cleaned, 10);
             if (!isNaN(parsed) && parsed >= 0) {
               syncHealthSteps(parsed, 'iOS 健康自動');
             }
