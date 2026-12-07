@@ -320,9 +320,11 @@ outline-offset: -8px;
 }
 .char-image-area.adjusting:active { cursor: grabbing; }
 .char-image-area img {
+display: block;
 width: 100%;
 height: 100%;
-object-fit: contain;
+object-fit: cover;
+object-position: center top;
 will-change: transform;
 pointer-events: none;
 transform-origin: center center;
@@ -344,6 +346,23 @@ white-space: nowrap;
 z-index: 12;
 }
 .char-image-area.adjusting .adjust-hint-pill { display: block; }
+/* 角色名稱浮在首頁圖片上，不佔用圖片高度 */
+.stage-char-name {
+position: absolute; left: 12px; right: 12px; bottom: 9px; z-index: 9;
+padding: 8px 10px; text-align: center; color: #fff2f8; font-size: 16px;
+font-weight: 800; text-shadow: 0 2px 6px #130b18;
+background: linear-gradient(0deg, rgba(13,7,17,.65), transparent);
+border-radius: 0 0 13px 13px; overflow: hidden; text-overflow: ellipsis;
+white-space: nowrap; pointer-events: none;
+}
+.char-image-area.adjusting .stage-char-name { display: none; }
+.character-name-label { padding: 6px 5px; font-size: 12px; font-weight: 800;
+color: var(--pink-soft); text-align: center; overflow: hidden; white-space: nowrap;
+text-overflow: ellipsis; background: rgba(255,133,192,.07); }
+.character-name-row { display: flex; align-items: center; gap: 8px; }
+.character-name-row input { flex: 1; min-width: 0; }
+.character-name-row button { flex-shrink: 0; }
+
 .empty-stage-card {
 width: 100%;
 height: 100%;
@@ -1248,6 +1267,9 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 [data-theme="day"] .toast.error { border-color: rgba(225, 29, 99, 0.7); color: #be123c; }
 .field-input, .field-select { font-size: 16px; }
 .duplicate-energy { padding: 5px 4px 8px; font-size: 11px; font-weight: 800; color: var(--pink-soft); }
+
+/* 角色編輯只允許從設定圖鑑進入 */
+#modal-char-outfits [hidden] { display: none !important; }
 </style>
 </head>
 <body>
@@ -1306,11 +1328,12 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 <div class="card-top-actions">
 <button id="btn-home-switch-outfit" class="quick-action-btn" type="button" style="display:none;">👗 換裝</button>
 <button id="btn-toggle-adjust" class="quick-action-btn" type="button">🔍 調整</button>
-<button id="btn-quick-edit-img" class="quick-action-btn" type="button">🖼️ 服飾</button>
+<button id="btn-quick-edit-img" class="quick-action-btn" type="button">👗 服飾</button>
 </div>
 </div>
 <div id="stage-img-area" class="char-image-area">
 <img id="stage-char-img" src="" alt="角色圖片" />
+<div id="stage-char-name" class="stage-char-name"></div>
 <div class="adjust-hint-pill">拖曳圖片調整位置 · 下方滑桿縮放</div>
 </div>
 </div>
@@ -1624,13 +1647,14 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 </div>
 <!-- Toast 通知 -->
 <div id="toast" class="toast"></div>
-<!-- 彈窗：角色與服飾兌換解鎖（無名字無簡介） -->
+<!-- 彈窗：角色名稱、服飾與兌換解鎖 -->
 <div id="modal-char-outfits" class="modal-backdrop">
 <div class="modal-card">
 <div class="modal-head">
 <div style="display:flex; align-items:center; gap:7px;">
 <span id="co-rarity-badge" class="rarity-badge SSR">SSR</span>
 <span id="co-owned-badge" class="char-owned-tag">持有 ×1</span>
+<span id="co-display-name" style="font-size:14px;font-weight:800;overflow-wrap:anywhere;"></span>
 </div>
 <button class="modal-close" data-close="modal-char-outfits" type="button">×</button>
 </div>
@@ -1638,7 +1662,7 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 <div id="co-preview-box" class="outfit-modal-preview">
 <div class="outfit-preview-top">
 <span id="co-outfit-tag" class="char-owned-tag">初始服飾</span>
-<label id="btn-co-upload-img" class="quick-action-btn" for="input-outfit-file">🖼️ 換圖</label>
+<label id="btn-co-upload-img" class="quick-action-btn" for="input-outfit-file" hidden>🖼️ 換圖</label>
 </div>
 <img id="co-preview-img" src="" alt="服飾預覽" />
 <div class="outfit-lock-overlay">
@@ -1647,6 +1671,13 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 </div>
 </div>
 <div id="co-outfit-strip" class="outfit-strip-wrap"></div>
+<div id="co-name-edit-group" class="field-group" hidden>
+<label class="field-label" for="co-name-input">角色名稱</label>
+<div class="character-name-row">
+<input id="co-name-input" class="field-input" type="text" maxlength="40" placeholder="輸入角色名稱" autocomplete="off" />
+<button id="btn-co-save-name" class="primary-sm-btn" type="button">儲存名稱</button>
+</div>
+</div>
 <!-- 未解鎖服飾：顯示能量條與一鍵兌換按鈕 -->
 <div id="co-energy-box" class="energy-box" style="display:none;">
 <div class="energy-head">
@@ -1658,7 +1689,7 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 </div>
 <button id="btn-co-redeem" class="btn-full btn-gold" type="button" disabled>尚缺 1,000 能量</button>
 </div>
-<div class="outfit-manage-row">
+<div id="co-manage-row" class="outfit-manage-row" hidden>
 <div style="display:flex; align-items:center; gap:8px;">
 <span style="color:var(--text-sub); font-weight:700;">稀有度</span>
 <select id="co-rarity-select" class="field-select">
@@ -1678,7 +1709,7 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 </div>
 </div>
 </div>
-<!-- 彈窗：新增角色（只上傳圖片與選稀有度，無名字無簡介） -->
+<!-- 彈窗：新增角色（名稱、圖片與稀有度） -->
 <div id="modal-add-char" class="modal-backdrop">
 <div class="modal-card">
 <div class="modal-head">
@@ -1691,6 +1722,10 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 </label>
 <div style="text-align:center; font-size:12px; color:var(--text-sub); margin-bottom:12px;">
 點擊上方圖片框上傳初始服飾圖片（建立後可再新增多套解鎖服飾）
+</div>
+<div class="field-group">
+<label class="field-label" for="input-new-char-name">角色名稱</label>
+<input id="input-new-char-name" class="field-input" type="text" maxlength="40" placeholder="輸入角色名稱" autocomplete="off" />
 </div>
 <div class="field-group">
 <label class="field-label" for="input-new-char-rarity">稀有度</label>
@@ -1946,6 +1981,7 @@ function createInitialState() {
 const dailySteps = {};
 const characters = DEFAULT_CHARS.map((c) => ({
 ...c,
+name: '',
 count: 0,
 activeOutfitId: 'o_base',
 outfits: [
@@ -2004,6 +2040,12 @@ function driveId(v){return typeof v==='string'&&/^[A-Za-z0-9_-]+$/.test(v)?v:'';
 function driveURL(id){return 'https://lh3.googleusercontent.com/d/'+id;}
 function safeImage(v){return typeof v==='string'&&(/^(https:\/\/[^\s"'<>]+|data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+)$/i.test(v))?v:'';}
 function imageRecord(o){const id=driveId(o.driveFileId||o.fileId);return {...o,driveFileId:id,imageUrl:id?driveURL(id):safeImage(o.imageUrl||o.url)};}
+function cleanCharacterName(value){return typeof value==='string'?value.trim().slice(0,40):'';}
+function getCharacterName(char){return cleanCharacterName(char?.name)||'未命名角色';}
+function appendCharacterName(parent,char){
+ const el=document.createElement('div');el.className='character-name-label';
+ el.textContent=getCharacterName(char);el.title=el.textContent;parent.appendChild(el);
+}
 function normalizeSave(raw){
  const base=createInitialState(), p=raw&&typeof raw==='object'?raw:{};
  const list=Array.isArray(p.characters)?p.characters.filter(Boolean):base.characters;
@@ -2017,7 +2059,7 @@ function normalizeSave(raw){
   let first=outfits.find(o=>o.isDefault)||outfits[0];first.isDefault=true;first.unlocked=true;
   if(!first.imageUrl&&!first.driveFileId){first.imageUrl=old.imageUrl;first.driveFileId=old.driveFileId;}
   if(out.imageTransforms[id]&&!out.imageTransforms[id+'__'+first.id])out.imageTransforms[id+'__'+first.id]=out.imageTransforms[id];
-  const next={...c,id,rarity:['SSR','SR','R'].includes(c.rarity)?c.rarity:'R',count:Math.max(0,Math.floor(Number(c.count)||0)),outfits,activeOutfitId:outfits.some(o=>o.id===c.activeOutfitId&&(o.unlocked||o.isDefault))?c.activeOutfitId:first.id};
+  const next={...c,id,name:cleanCharacterName(c.name??c.charName??c.characterName),rarity:['SSR','SR','R'].includes(c.rarity)?c.rarity:'R',count:Math.max(0,Math.floor(Number(c.count)||0)),outfits,activeOutfitId:outfits.some(o=>o.id===c.activeOutfitId&&(o.unlocked||o.isDefault))?c.activeOutfitId:first.id};
   delete next.imageUrl;delete next.driveFileId;delete next.fileId;delete next.url;return next;
  });
  return out;
@@ -2272,6 +2314,10 @@ let isAdjustingImage = false;
 let isRosterExpanded = false;
 let viewingCharId = null;
 let viewingOutfitId = null;
+let characterEditMode = false;
+function canEditCharacter() {
+  return characterEditMode && currentView === 'settings' && isRosterExpanded;
+}
 let pendingNewCharDataUrl = '';
 let confirmCallback = null;
 let toastTimer = null;
@@ -2288,6 +2334,7 @@ const el = $(id);
 if (el) el.classList.add('open');
 }
 function closeModal(id) {
+if (id === 'modal-char-outfits') characterEditMode = false;
 const el = $(id);
 if (el) el.classList.remove('open');
 }
@@ -2298,6 +2345,7 @@ confirmCallback = cb;
 openModal('modal-confirm');
 }
 function switchView(target) {
+if (target !== currentView && $('modal-char-outfits').classList.contains('open')) closeModal('modal-char-outfits');
 if (isAdjustingImage) setAdjustMode(false);
 currentView = target;
 document.querySelectorAll('.nav-tab').forEach((t) => {
@@ -2632,8 +2680,9 @@ rarityBadge.textContent = char.rarity;
 rarityBadge.className = `rarity-badge ${char.rarity}`;
 }
 setText('stage-owned-tag', `×${char.count}`);
+setText('stage-char-name', getCharacterName(char));
 const img = $('stage-char-img');
-if (img) img.src = getCharImageSrc(char);
+if (img) { img.src = getCharImageSrc(char); img.alt = getCharacterName(char); }
 applyStageImageTransform(char);
 const switchBtn = $('btn-home-switch-outfit');
 if (switchBtn) {
@@ -2714,6 +2763,7 @@ entries
 const tile = document.createElement('div');
 tile.className = `day-pull-tile ${entry.rarity}`;
 tile.innerHTML = `<div class="day-pull-thumb"><img src="${getCharImageSrc(entry.char)}" alt="角色圖片" /></div>${entry.cnt > 1 ? `<span class="day-pull-count">×${entry.cnt}</span>` : ''}`;
+appendCharacterName(tile,entry.char);
 tile.addEventListener('click', () => openCharOutfitsModal(entry.char.id));
 pGrid.appendChild(tile);
 });
@@ -2825,6 +2875,7 @@ owned.forEach((char) => {
 const item = document.createElement('div');
 item.className = `roster-item ${char.rarity}`;
 item.innerHTML = `<div class="roster-thumb"><img src="${getCharImageSrc(char)}" alt="角色圖片" /><span class="roster-rarity-dot ${char.rarity}">${char.rarity}</span><span class="roster-outfit-badge">👗 ${getUnlockedOutfits(char).length}/${char.outfits.length}</span><span class="roster-count">×${char.count}</span></div>`;
+appendCharacterName(item,char);
 item.addEventListener('click', () => openCharOutfitsModal(char.id));
 grid.appendChild(item);
 });
@@ -2847,7 +2898,8 @@ const unlocked = char.count > 0;
 const item = document.createElement('div');
 item.className = `roster-item ${char.rarity}` + (unlocked ? '' : ' locked');
 item.innerHTML = `<div class="roster-thumb"><img src="${getCharImageSrc(char)}" alt="角色圖片" /><span class="roster-rarity-dot ${char.rarity}">${char.rarity}</span><span class="roster-outfit-badge">👗 ${getUnlockedOutfits(char).length}/${char.outfits.length}</span><span class="roster-count">${unlocked ? '×' + char.count : '未獲得'}</span></div>`;
-item.addEventListener('click', () => openCharOutfitsModal(char.id));
+appendCharacterName(item,char);
+item.addEventListener('click', () => openCharOutfitsModal(char.id, null, true));
 grid.appendChild(item);
 });
 }
@@ -2966,6 +3018,7 @@ div.style.animationDelay = `${i * 0.05}s`;
 if (entry.kind === 'char') {
 div.className = `pull-card ${entry.char.rarity}`;
 div.innerHTML = `<span class="roster-rarity-dot ${entry.char.rarity}">${entry.char.rarity}</span>${entry.isNew ? '<span class="new-badge">NEW</span>' : ''}<div class="pull-card-img"><img src="${getCharImageSrc(entry.char)}" alt="角色圖片" /></div>${entry.duplicateEnergy ? `<div class="duplicate-energy">♻️ 已分解 · +${entry.duplicateEnergy} 能量</div>` : ''}`;
+appendCharacterName(div,entry.char);
 } else {
 const it = entry.item;
 div.className = 'pull-card R';
@@ -2979,9 +3032,10 @@ openModal('modal-gacha');
 // ==========================================
 // 10. 角色服飾與共用能量兌換彈窗
 // ==========================================
-function openCharOutfitsModal(charId, preferredOutfitId = null) {
+function openCharOutfitsModal(charId, preferredOutfitId = null, edit = false) {
 const char = state.characters.find((c) => c.id === charId);
 if (!char) return;
+characterEditMode = edit === true && currentView === 'settings' && isRosterExpanded;
 viewingCharId = char.id;
 const target = (preferredOutfitId && char.outfits.find((o) => o.id === preferredOutfitId))
 || getActiveOutfit(char)
@@ -2997,12 +3051,18 @@ const outfit = char.outfits.find((o) => o.id === viewingOutfitId) || char.outfit
 viewingOutfitId = outfit.id;
 const isUnlocked = outfit.isDefault || outfit.unlocked;
 const isEquipped = char.activeOutfitId === outfit.id;
+const editable = canEditCharacter();
+setText('co-display-name', getCharacterName(char));
+['btn-co-upload-img','co-name-edit-group','co-manage-row'].forEach(id => { $(id).hidden = !editable; });
+['input-outfit-file','co-name-input','btn-co-save-name','co-rarity-select','btn-co-del-outfit','btn-co-del-char'].forEach(id => { $(id).disabled = !editable; });
 const rBadge = $('co-rarity-badge');
 if (rBadge) {
 rBadge.textContent = char.rarity;
 rBadge.className = `rarity-badge ${char.rarity}`;
 }
 setText('co-owned-badge', char.count > 0 ? `持有 ×${char.count}` : '未獲得');
+const nameInput = $('co-name-input');
+if(nameInput && (nameInput.dataset.charId!==char.id || document.activeElement!==nameInput)){nameInput.value=cleanCharacterName(char.name);nameInput.dataset.charId=char.id;}
 const rSel = $('co-rarity-select');
 if (rSel) rSel.value = char.rarity;
 const previewBox = $('co-preview-box');
@@ -3025,11 +3085,13 @@ btn.innerHTML = `<div class="outfit-thumb-img"><img src="${getOutfitImageSrc(cha
 btn.addEventListener('click', () => { viewingOutfitId = o.id; renderCharOutfitsModal(); });
 strip.appendChild(btn);
 });
+if (editable) {
 const addBtn = document.createElement('button');
 addBtn.type = 'button';
 addBtn.className = 'outfit-add-btn';
 addBtn.innerHTML = '<span style="font-size:18px; line-height:1;">＋</span><span>新增服飾</span>';
 addBtn.addEventListener('click', () => {
+if (!canEditCharacter()) return;
 const o = { id: 'o_' + Date.now(), isDefault: false, imageUrl: '', unlocked: false };
 char.outfits.push(o);
 viewingOutfitId = o.id;
@@ -3038,6 +3100,7 @@ renderAll();
 showToast('已新增待解鎖服飾欄位♡', 'success');
 });
 strip.appendChild(addBtn);
+}
 }
 // 未解鎖服飾：顯示共用能量條與一鍵兌換按鈕
 const energyBox = $('co-energy-box');
@@ -3242,7 +3305,20 @@ saveState();
 renderAll();
 showToast(`✨ 兌換成功！已解鎖【${getOutfitLabel(c, o)}】♡`, 'success');
 });
+function saveEditedCharacterName(){
+if (!canEditCharacter()) return;
+const c=state.characters.find(x=>x.id===viewingCharId), input=$('co-name-input');
+if(!c||!input||input.dataset.charId!==c.id)return;
+if(cloudBusy||imageBusy){showToast('正在同步或處理圖片，請稍後再儲存名稱','error');return;}
+const name=cleanCharacterName(input.value);
+if(!name){showToast('請輸入角色名稱','error');return;}
+c.name=name;input.value=name;saveState();renderAll();
+showToast('已儲存角色名稱♡','success');
+}
+on('btn-co-save-name','click',saveEditedCharacterName);
+on('co-name-input','keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveEditedCharacterName();e.target.blur();}});
 on('co-rarity-select', 'change', (e) => {
+if (!canEditCharacter()) return;
 const c = state.characters.find((x) => x.id === viewingCharId);
 if (!c) return;
 c.rarity = e.target.value;
@@ -3271,6 +3347,7 @@ switchView('home');
 showToast('已設為首頁展示角色♡', 'success');
 });
 on('input-outfit-file', 'change', async (e) => {
+if (!canEditCharacter()) { e.target.value = ''; return; }
 const file = e.target.files && e.target.files[0];
 if (!file) return;
 const c = state.characters.find((x) => x.id === viewingCharId);
@@ -3291,10 +3368,12 @@ showToast('圖片更新失敗：'+err.message, 'error');
 e.target.value = '';
 });
 on('btn-co-del-outfit', 'click', () => {
+if (!canEditCharacter()) return;
 const c = state.characters.find((x) => x.id === viewingCharId);
 const o = c && c.outfits.find((x) => x.id === viewingOutfitId);
 if (!c || !o || o.isDefault) return;
 openConfirm('刪除服飾', `確定要刪除【${getOutfitLabel(c, o)}】嗎？`, () => {
+if (!canEditCharacter()) return;
 c.outfits = c.outfits.filter((x) => x.id !== o.id);
 if (c.activeOutfitId === o.id) c.activeOutfitId = c.outfits[0].id;
 viewingOutfitId = c.outfits[0].id;
@@ -3304,8 +3383,10 @@ showToast('已刪除服飾');
 });
 });
 on('btn-co-del-char', 'click', () => {
+if (!canEditCharacter()) return;
 if (!viewingCharId || state.characters.length <= 1) return;
 openConfirm('刪除角色', '確定要刪除這個角色與所有服飾嗎？', () => {
+if (!canEditCharacter()) return;
 state.characters = state.characters.filter((x) => x.id !== viewingCharId);
 if (state.selectedOwnedId === viewingCharId) state.selectedOwnedId = null;
 viewingCharId = null;
@@ -3316,9 +3397,10 @@ closeModal('modal-char-outfits');
 showToast('已刪除角色');
 });
 });
-// 新增角色（無名字無簡介）
+// 新增角色（名稱、圖片、稀有度）
 on('btn-add-char', 'click', () => {
 pendingNewCharDataUrl = '';
+$('input-new-char-name').value='';
 const preview = $('new-char-preview');
 if (preview) preview.src = makeStylizedSvg({ emoji: '🎀', c1: '#ff5ca8', c2: '#2d0c24' }, 0);
 const sel = $('input-new-char-rarity');
@@ -3342,6 +3424,7 @@ if(cloudBusy||imageBusy)return;imageBusy=true;try{
 const sel = $('input-new-char-rarity');
 const newChar = {
 id: 'c_' + Date.now(),
+name: cleanCharacterName($('input-new-char-name').value),
 rarity: sel ? sel.value : 'SR',
 emoji: '🎀', c1: '#ff5ca8', c2: '#2d0c24', alt1: '#ffe08a', alt2: '#3d1538',
 count: 0, activeOutfitId: 'o_base',
