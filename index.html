@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="步步抽卡" />
-<title>步步抽卡 StepGacha（正式版）</title>
+<title>步步抽卡 StepGacha（正式版・同步修正）</title>
 <style>
 :root {
 --bg-outer: #09060b;
@@ -1837,7 +1837,7 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 </div>
 </div>
 </div>
-<div id="modal-cloud" class="modal-backdrop"><div class="modal-card"><div class="modal-head"><div class="modal-title">☁️ 雲端同步連線設定</div><button class="modal-close" data-close="modal-cloud" type="button">×</button></div><div class="field-group"><label class="field-label" for="input-firebase-url">Firebase Realtime Database 網址</label><input id="input-firebase-url" class="field-input" type="url"></div><div class="field-group"><label class="field-label" for="input-sync-key">個人同步代碼</label><input id="input-sync-key" class="field-input" type="text"></div><div class="field-group"><label class="field-label" for="input-gas-url">Google Apps Script /exec 網址</label><input id="input-gas-url" class="field-input" type="url"></div><p id="cloud-sync-info" style="font-size:12px;overflow-wrap:anywhere">尚未同步</p><div class="modal-actions"><button id="btn-cloud-pull" class="btn-full btn-secondary" type="button">⬇ 雲端蓋本機</button><button id="btn-cloud-push" class="btn-full btn-secondary" type="button">⬆ 本機蓋雲端</button></div><div class="modal-actions"><button id="btn-cloud-sync" class="btn-full btn-primary" type="button">儲存並同步</button></div><p style="font-size:11px;margin-top:10px;color:var(--text-sub)">兩台手機使用相同的 Firebase 網址與同步代碼。若兩台同時修改，請選擇保留哪份進度。</p></div></div>
+<div id="modal-cloud" class="modal-backdrop"><div class="modal-card"><div class="modal-head"><div class="modal-title">☁️ 雲端同步連線設定</div><button class="modal-close" data-close="modal-cloud" type="button">×</button></div><div class="field-group"><label class="field-label" for="input-firebase-url">Firebase Realtime Database 網址</label><input id="input-firebase-url" class="field-input" type="url"></div><div class="field-group"><label class="field-label" for="input-sync-key">個人同步代碼</label><input id="input-sync-key" class="field-input" type="text"></div><div class="field-group"><label class="field-label" for="input-gas-url">Google Apps Script /exec 網址</label><input id="input-gas-url" class="field-input" type="url"></div><p id="cloud-sync-info" style="font-size:12px;overflow-wrap:anywhere">尚未同步</p><div class="modal-actions"><button id="btn-cloud-pull" class="btn-full btn-secondary" type="button">⬇ 雲端蓋本機</button><button id="btn-cloud-push" class="btn-full btn-secondary" type="button">⬆ 本機蓋雲端</button></div><div class="modal-actions"><button id="btn-cloud-test" class="btn-full btn-secondary" type="button">測試連線（不修改資料）</button></div><div class="modal-actions"><button id="btn-cloud-sync" class="btn-full btn-primary" type="button">儲存並同步</button></div><p style="font-size:11px;margin-top:10px;color:var(--text-sub)">兩台手機使用相同的 Firebase 網址與同步代碼。若兩台同時修改，請選擇保留哪份進度。</p></div></div>
 <script>
 (function () {
 'use strict';
@@ -2024,12 +2024,48 @@ function normalizeSave(raw){
 }
 function syncPayload(){const p=JSON.parse(JSON.stringify(state));p.characters.forEach(c=>{const b=c.outfits.find(o=>o.isDefault)||c.outfits[0];c.imageUrl=b?.imageUrl||'';c.driveFileId=b?.driveFileId||'';});return p;}
 async function timedFetch(url,opts={},ms=18000){const c=new AbortController(), t=setTimeout(()=>c.abort(),ms);try{return await fetch(url,{...opts,signal:c.signal});}finally{clearTimeout(t);}}
-async function readRemote(url){const res=await timedFetch(url,{cache:'no-store',headers:{'X-Firebase-ETag':'true'}});if(!res.ok)throw Error('Firebase HTTP '+res.status);return {data:await res.json(),etag:res.headers.get('ETag')};}
+// Firebase SDK 的交易寫入，不依賴瀏覽器讀取跨網域 ETag。
+let firebaseModules;
+function withDeadline(p,ms,msg){let t;return Promise.race([p,new Promise((_,reject)=>{t=setTimeout(()=>reject(Error(msg)),ms);})]).finally(()=>clearTimeout(t));}
+function networkMessage(e){return e?.name==='AbortError'?'連線逾時':(e?.message||String(e));}
+async function firebaseSDK(){
+ if(!firebaseModules)firebaseModules=Promise.all([import('https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/12.19.0/firebase-database.js')]).catch(e=>{firebaseModules=null;throw Error('Firebase SDK 載入失敗：'+networkMessage(e));});
+ return withDeadline(firebaseModules,15000,'Firebase SDK 載入逾時');
+}
+async function withFirebaseRef(url,action){
+ const [a,d]=await firebaseSDK();const u=new URL(url);const app=a.initializeApp({databaseURL:u.origin},'stepgacha_'+Date.now()+'_'+Math.random().toString(36).slice(2));
+ let db,unsub;
+ try{
+  db=d.getDatabase(app);const r=d.ref(db,u.pathname.replace(/^\//,'').replace(/\.json$/,''));
+  // 使用全新 SDK 連線，等待伺服器的初始資料並保持監聽直到操作完成。
+  const initial=await withDeadline(new Promise((resolve,reject)=>{unsub=d.onValue(r,snap=>resolve(snap.val()),reject);}),18000,'Firebase 讀取逾時：請確認資料庫網址、規則及網路');
+  return await action(d,r,initial);
+ }finally{if(unsub)unsub();if(db)d.goOffline(db);await a.deleteApp(app).catch(()=>{});}
+}
+async function readRemote(url){
+ try{
+  // 一般 GET 不附加自訂標頭，避免 ETag 的跨網域預檢。
+  const res=await timedFetch(url,{cache:'no-store'});if(!res.ok)throw Error('Firebase 讀取 HTTP '+res.status);
+  return {data:await res.json()};
+ }catch(e){
+  if(e?.name!=='TypeError'&&e?.name!=='AbortError')throw e;
+  try{return {data:await withFirebaseRef(url,async(d,r,initial)=>initial)};}
+  catch(f){throw Error('Firebase 讀取失敗：'+networkMessage(e)+'；SDK：'+networkMessage(f));}
+ }
+}
+function sameRemoteVersion(current,expected){return (current==null)===(expected==null)&&Number(current?.updatedAt||0)===Number(expected?.updatedAt||0);}
+async function writeRemote(url,expected,payload){
+ return withFirebaseRef(url,async(d,r,initial)=>{
+  if(!sameRemoteVersion(initial,expected))throw Error('其他手機剛更新資料，已阻止覆蓋');
+  const result=await withDeadline(d.runTransaction(r,current=>sameRemoteVersion(current,expected)?payload:undefined,{applyLocally:false}),25000,'Firebase 寫入逾時（結果未確認，請先讀取雲端再重試）');
+  if(!result.committed)throw Error('雲端資料已變更，已阻止覆蓋');
+ });
+}
 async function uploadDataURL(src,key){
  if(!cloudCfg.gasUploadUrl)throw Error('請設定 Apps Script 網址');
  if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(cloudCfg.gasUploadUrl))throw Error('Apps Script 必須是 /exec 網址');
  const m=/^data:(image\/(?:png|jpeg|webp|gif));base64,([A-Za-z0-9+/=]+)$/.exec(src);if(!m)throw Error('圖片格式不支援');
- const res=await timedFetch(cloudCfg.gasUploadUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({filename:'stepgacha_'+key.replace(/[^\w-]/g,'_')+'_'+Date.now()+'.'+(m[1]==='image/jpeg'?'jpg':m[1].split('/')[1]),mimeType:m[1],base64:m[2],oldFileId:''})},60000);
+ let res;try{res=await timedFetch(cloudCfg.gasUploadUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({filename:'stepgacha_'+key.replace(/[^\w-]/g,'_')+'_'+Date.now()+'.'+(m[1]==='image/jpeg'?'jpg':m[1].split('/')[1]),mimeType:m[1],base64:m[2],oldFileId:''})},60000);}catch(e){throw Error('Apps Script 圖片上傳連線失敗：'+networkMessage(e));}
  if(!res.ok)throw Error('GAS HTTP '+res.status);const r=await res.json();if(!r.ok||!driveId(r.fileId))throw Error(r.error||'GAS 未回傳圖片 ID');return {driveFileId:r.fileId,imageUrl:driveURL(r.fileId)};
 }
 function probeImage(src){return new Promise(resolve=>{const im=new Image(),timer=setTimeout(()=>resolve(false),12000);im.onload=()=>{clearTimeout(timer);resolve(true);};im.onerror=()=>{clearTimeout(timer);resolve(false);};im.src=src;});}
@@ -2038,19 +2074,18 @@ function scheduleCloudPush(){clearTimeout(cloudTimer);if(cloudReady&&!cloudBusy&
 async function pushCloud(force=false,silent=false){
  if(cloudBusy||imageBusy)return false;
  clearTimeout(cloudTimer);let url;try{url=endpoint();if(!url)throw Error('尚未設定 Firebase');}catch(e){cloudStatus(e.message);return false;}
- cloudBusy=true;let changedDuring=false;const start=revision;
+ cloudBusy=true;let changedDuring=false;const start=revision;let phase='Firebase 讀取';
  try{
   cloudStatus('正在儲存雲端…');const remote=await readRemote(url);
   if(!force&&remote.data&&(!metaMatches()||!cloudReady||cloudMeta.remoteStamp!==Number(remote.data.updatedAt||0)))throw Error('雲端已有其他版本，請先同步或確認覆蓋');
-  if(!force&&!remote.etag)throw Error('無法驗證雲端版本，請使用手動本機蓋雲端');
+  phase='Google Drive 舊圖片補傳';
   for(const c of state.characters)for(const o of c.outfits){if(o.imageUrl?.startsWith('data:image/')){const old=o.imageUrl;const result=await uploadDataURL(old,c.id+'_'+o.id);if(o.imageUrl===old)Object.assign(o,result);localPersist();}}
   const sentRevision=revision;state.updatedAt=Math.max(Date.now(),Number(remote.data?.updatedAt||0)+1);const payload=syncPayload();
-  const headers={'Content-Type':'application/json'};if(remote.etag)headers['if-match']=remote.etag;
-  const res=await timedFetch(url,{method:'PUT',headers,body:JSON.stringify(payload)});if(res.status===412)throw Error('其他手機剛更新資料，已阻止覆蓋');if(!res.ok)throw Error('Firebase HTTP '+res.status);
+  phase='Firebase 寫入';cloudStatus('正在寫入 Firebase…');await writeRemote(url,remote.data,payload);
   changedDuring=revision!==sentRevision;setMeta({remoteStamp:payload.updatedAt,dirty:changedDuring});cloudReady=true;localPersist();renderAll();
   cloudStatus('已儲存 Firebase · '+new Date().toLocaleTimeString());
   if(!silent){const v=await verifyImages();showToast(v.failed?`資料已儲存，${v.failed} 張圖片無法載入，請檢查 Drive 權限`:`☁️ 雲端已儲存（${v.total} 張圖片）`,v.failed?'error':'success');}return true;
- }catch(e){setMeta({dirty:true});cloudStatus('未同步：'+e.message);if(!silent)showToast('雲端儲存失敗：'+e.message,'error');return false;}
+ }catch(e){if(phase==='Firebase 寫入')cloudReady=false;setMeta({dirty:true});const msg=phase+'失敗：'+networkMessage(e);cloudStatus('未同步：'+msg);if(!silent)showToast(msg,'error');return false;}
  finally{cloudBusy=false;if(changedDuring||revision!==start)scheduleCloudPush();}
 }
 function hasUniqueLocalImages(remote){const m=new Map((remote.characters||[]).map(c=>[c.id,c]));return state.characters.some(c=>c.outfits.some(o=>o.imageUrl&&!m.get(c.id)?.outfits?.some(r=>r.id===o.id&&r.imageUrl===o.imageUrl)));}
@@ -2077,6 +2112,13 @@ function syncHealthFromURL(){try{const u=new URL(location.href),raw=u.searchPara
 function bindCloud(){
  on('btn-open-cloud','click',()=>{$('input-firebase-url').value=cloudCfg.firebaseDbUrl||'';$('input-sync-key').value=cloudCfg.syncKey||'main';$('input-gas-url').value=cloudCfg.gasUploadUrl||'';openModal('modal-cloud');});
  function config(){if(cloudBusy||imageBusy){showToast('同步或圖片處理中，請稍後再操作');return false;}const next={firebaseDbUrl:$('input-firebase-url').value.trim(),syncKey:$('input-sync-key').value.trim(),gasUploadUrl:$('input-gas-url').value.trim()};if(!/^[\w-]+$/.test(next.syncKey)){showToast('同步代碼僅限英數字、底線、連字號','error');return false;}const prev=safeEndpoint(),old=cloudCfg;cloudCfg=next;try{endpoint();}catch(e){cloudCfg=old;showToast(e.message,'error');return false;}if(prev!==safeEndpoint()){clearTimeout(cloudTimer);cloudReady=false;}storeJSON(CLOUD_CFG_KEY,cloudCfg);return true;}
+ on('btn-cloud-test','click',async()=>{
+ if(!config())return;cloudBusy=true;clearTimeout(cloudTimer);let fb='',gas='';
+ try{cloudStatus('正在測試 Firebase…');const r=await readRemote(endpoint());fb='Firebase 讀取正常（'+(r.data?'有存檔':'尚無存檔')+'）';}catch(e){fb='Firebase：'+networkMessage(e);}
+ cloudStatus(fb+'；正在測試 Apps Script…');
+ try{const r=await timedFetch(cloudCfg.gasUploadUrl,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const v=await r.json();if(!v.ok)throw Error(v.error||'API 回應異常');gas='Apps Script 正常 v'+(v.version||'?');}catch(e){gas='Apps Script：'+networkMessage(e);}
+ cloudStatus(fb+'；'+gas);cloudBusy=false;
+ });
  on('btn-cloud-sync','click',async()=>{if(!config())return;if(metaMatches()&&cloudMeta.dirty&&cloudReady){await pushCloud(false,false);}else await pullCloud(false,false);});
  on('btn-cloud-pull','click',()=>{if(config())openConfirm('下載雲端','將覆蓋本機進度，並保留一份本機備份。',()=>pullCloud(true,false));});
  on('btn-cloud-push','click',()=>{if(config())openConfirm('上傳本機','將以此手機的完整存檔覆蓋雲端，請確定這台資料正確。',()=>pushCloud(true,false));});
@@ -3241,7 +3283,7 @@ if(cloudCfg.gasUploadUrl&&safeEndpoint()){
  const result=await uploadDataURL(src,c.id+'_'+o.id);Object.assign(o,result);
 }else{ o.imageUrl=src;o.driveFileId=''; }
 saveState();renderAll();imageBusy=false;
-if(safeEndpoint()){if(!await pushCloud(false,false))showToast('圖片已保留，Firebase 未同步，請到設定重試','error');}
+if(safeEndpoint()){await pushCloud(false,false);}
 else showToast('圖片已存本機，尚未設定雲端','success');
 } catch (err) {
 showToast('圖片更新失敗：'+err.message, 'error');
@@ -3310,7 +3352,7 @@ outfits: [
 };
 if(pendingNewCharDataUrl&&safeEndpoint()&&cloudCfg.gasUploadUrl){Object.assign(newChar.outfits[0],await uploadDataURL(pendingNewCharDataUrl,newChar.id+'_o_base'));}
 state.characters.push(newChar);pendingNewCharDataUrl='';saveState();renderAll();closeModal('modal-add-char');imageBusy=false;
-if(safeEndpoint()){if(!await pushCloud(false,false))showToast('角色已新增，但尚未同步雲端','error');}else showToast('已新增本機角色♡','success');
+if(safeEndpoint()){await pushCloud(false,false);}else showToast('已新增本機角色♡','success');
 }catch(e){showToast('新增角色失敗：'+e.message,'error');}finally{imageBusy=false;}
 });
 // 每日步數目標設定
