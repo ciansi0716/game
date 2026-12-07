@@ -1280,6 +1280,17 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 
 /* 角色編輯只允許從設定圖鑑進入 */
 #modal-char-outfits [hidden] { display: none !important; }
+/* 道具設定：三行橫向數字欄位 */
+#modal-item-settings .modal-card { padding: 14px; }
+#item-settings-fields { display: grid; gap: 10px; }
+.item-number-row { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.item-number-title { flex: 0 0 24px; text-align: center; font-size: 19px; line-height: 1; font-weight: 800; color: var(--pink-soft); white-space: nowrap; }
+.item-number-fields { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(var(--item-columns), minmax(0, 1fr)); gap: 3px; }
+.item-number-cell { display: flex; align-items: center; gap: 1px; min-width: 0; }
+.item-number-sign { flex-shrink: 0; font-size: 12px; font-weight: 800; color: var(--pink-soft); }
+.item-number-row[data-type="bomb"] .item-number-sign { color: var(--red); }
+.item-number-cell .field-input { width: 100%; min-width: 0; padding: 7px 1px; border-radius: 7px; font-size: 16px; text-align: center; font-variant-numeric: tabular-nums; appearance: textfield; -moz-appearance: textfield; }
+.item-number-cell input::-webkit-inner-spin-button, .item-number-cell input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 </style>
 </head>
 <body>
@@ -1631,6 +1642,11 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 <span style="font-size:12px; color:var(--text-sub); text-align:right;">SSR +100 · SR +50 · R +20</span>
 </div>
 </div>
+<div class="jirai-card settings-box">
+<div class="section-head"><div class="section-title">🎁 道具數值設定</div><button id="btn-open-item-settings" class="outline-btn" type="button">修改</button></div>
+<div id="item-settings-summary" style="font-size:12px;line-height:1.8;color:var(--text-sub)"></div>
+<div class="cal-note">13 種 R 級道具可分別設定數值；不改變抽卡機率或划船版設定。</div>
+</div>
 </div>
 </section>
 </main>
@@ -1883,6 +1899,13 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 </div>
 </div>
 <div id="modal-cloud" class="modal-backdrop"><div class="modal-card"><div class="modal-head"><div class="modal-title">☁️ 雲端同步連線設定</div><button class="modal-close" data-close="modal-cloud" type="button">×</button></div><div class="field-group"><label class="field-label" for="input-firebase-url">Firebase Realtime Database 網址</label><input id="input-firebase-url" class="field-input" type="url"></div><div class="field-group"><label class="field-label" for="input-sync-key">個人同步代碼</label><input id="input-sync-key" class="field-input" type="text"></div><div class="field-group"><label class="field-label" for="input-gas-url">Google Apps Script /exec 網址</label><input id="input-gas-url" class="field-input" type="url"></div><p id="cloud-sync-info" style="font-size:12px;overflow-wrap:anywhere">尚未同步</p><div class="modal-actions"><button id="btn-cloud-pull" class="btn-full btn-secondary" type="button">⬇ 雲端蓋本機</button><button id="btn-cloud-push" class="btn-full btn-secondary" type="button">⬆ 本機蓋雲端</button></div><div class="modal-actions"><button id="btn-cloud-test" class="btn-full btn-secondary" type="button">測試連線（不修改資料）</button></div><div class="modal-actions"><button id="btn-cloud-sync" class="btn-full btn-primary" type="button">儲存並同步</button></div><p style="font-size:11px;margin-top:10px;color:var(--text-sub)">兩台手機使用相同的 Firebase 網址與同步代碼。若兩台同時修改，請選擇保留哪份進度。</p></div></div>
+<div id="modal-item-settings" class="modal-backdrop">
+<div class="modal-card">
+<div class="modal-head"><div class="modal-title">🎁 道具數值設定</div><button class="modal-close" data-close="modal-item-settings" type="button">×</button></div>
+<p style="font-size:12px;color:var(--text-sub);line-height:1.6;margin-bottom:12px">🎁／💣：能量　👟：步數　填 0 則無效果。</p>
+<div id="item-settings-fields"></div>
+<div class="modal-actions"><button class="btn-full btn-secondary" data-close="modal-item-settings" type="button">取消</button><button id="btn-save-item-settings" class="btn-full btn-primary" type="button">儲存設定</button></div>
+</div></div>
 <script>
 (function () {
 'use strict';
@@ -1927,6 +1950,55 @@ const ITEM_DEFS = [
 { id: 'steps_250', type: 'steps', emoji: '👟', delta: 250, rarity: 'R', shortVal: '+250', label: '步數 +250' }
 ];
 const ITEM_MAP = Object.fromEntries(ITEM_DEFS.map((it) => [it.id, it]));
+const MAX_ITEM_VALUE = 1000000;
+function normalizeItemValues(raw) {
+ const values = {};
+ for (const item of ITEM_DEFS) {
+  const n = raw && Object.prototype.hasOwnProperty.call(raw,item.id) ? raw[item.id] : undefined;
+  values[item.id] = Number.isSafeInteger(n) && n >= 0 && n <= MAX_ITEM_VALUE ? n : Math.abs(item.delta);
+ }
+ return values;
+}
+function configuredItem(item, values) {
+ const n = values?.[item.id] ?? Math.abs(item.delta);
+ const delta = item.type === 'bomb' ? -n : n;
+ const shortVal = (item.type === 'bomb' ? '−' : '+') + n.toLocaleString();
+ return {...item, delta, shortVal, label: item.type === 'steps' ? '步數 ' + shortVal + ' 步' : shortVal + ' 能量'};
+}
+function renderItemSettingsSummary() {
+ const lines = [['gift','🎁'],['bomb','💣'],['steps','👟']].map(([type,label]) => {
+  const vals=ITEM_DEFS.filter(i=>i.type===type).map(i=>configuredItem(i,state.itemValues).shortVal).join('、');
+  return label+'：'+vals+(type==='steps'?' 步':' 能量');
+ });
+ const el=$('item-settings-summary');if(el){el.textContent=lines.join('\n');el.style.whiteSpace='pre-line';}
+}
+function openItemSettings() {
+ const host=$('item-settings-fields');host.replaceChildren();
+ for(const [type,title,unit] of [['gift','禮物','能量'],['bomb','炸彈','能量'],['steps','步數','步']]) {
+  const items=ITEM_DEFS.filter(i=>i.type===type);
+  const row=document.createElement('div');row.className='item-number-row';row.dataset.type=type;
+  const heading=document.createElement('span');heading.className='item-number-title';heading.textContent=items[0].emoji;heading.setAttribute('role','img');heading.setAttribute('aria-label',title);heading.title=title;
+  const fields=document.createElement('div');fields.className='item-number-fields';fields.style.setProperty('--item-columns',String(items.length));
+  items.forEach((item,index)=>{
+   const field=document.createElement('label');field.className='item-number-cell';
+   const sign=document.createElement('span');sign.className='item-number-sign';sign.textContent=type==='bomb'?'−':'+';sign.setAttribute('aria-hidden','true');
+   const input=document.createElement('input');input.id='item-value-'+item.id;input.className='field-input';input.type='number';input.inputMode='numeric';input.min='0';input.max=String(MAX_ITEM_VALUE);input.step='1';input.value=String(state.itemValues[item.id]);
+   input.setAttribute('aria-label',title+' '+(index+1)+' '+unit);
+   field.append(sign,input);fields.append(field);
+  });row.append(heading,fields);host.append(row);
+ }
+ openModal('modal-item-settings');
+}
+function saveItemSettings() {
+ if(cloudBusy||imageBusy){showToast('正在同步，請稍後儲存','error');return;}
+ const next={};
+ for(const item of ITEM_DEFS){const input=$('item-value-'+item.id);const n=Number(input.value);
+  if(!input.value.trim()||!Number.isSafeInteger(n)||n<0||n>MAX_ITEM_VALUE){showToast('請輸入 0～1,000,000 的整數','error');input.focus();return;}
+  next[item.id]=n;
+ }
+ state.itemValues=next;saveState();renderItemSettingsSummary();closeModal('modal-item-settings');showToast('已儲存道具數值設定','success');
+}
+
 // 8 位預設地雷系角色（2 SSR、3 SR、3 R，無名字、無簡介）
 const DEFAULT_CHARS = [
 { id: 'c1', rarity: 'SSR', emoji: '🖤', c1: '#ff5ca8', c2: '#2d0c24', alt1: '#ffe08a', alt2: '#42163c' },
@@ -2003,6 +2075,7 @@ return {
 bankSteps: 0,
 costPerPull: FIXED_COST_PER_PULL,
 dailyGoal: 8000,
+itemValues: normalizeItemValues(null),
 strideCm: 70,
 weightKg: 60,
 avgMode: 'active',
@@ -2062,6 +2135,7 @@ function normalizeSave(raw){
  const out={...base,...p,costPerPull:FIXED_COST_PER_PULL,bankSteps:Math.max(0,Math.floor(Number(p.bankSteps)||0)),sharedEnergy:Math.max(0,Math.floor(Number(p.sharedEnergy)||0)),theme:p.theme==='day'?'day':'night'};
  for(const k of ['dailySteps','dailyPulls','imageTransforms']) out[k]=p[k]&&typeof p[k]==='object'?p[k]:{};
  out.imageTransforms={...out.imageTransforms};
+ out.itemValues=normalizeItemValues(p.itemValues);
  out.characters=list.map((c,i)=>{
   const id=String(c.id||'legacy_'+i), old=imageRecord(c);
   let outfits=Array.isArray(c.outfits)?c.outfits.filter(Boolean).map((o,j)=>imageRecord({...o,id:String(o.id||'o_'+j),isDefault:!!o.isDefault,unlocked:!!o.unlocked})):[];
@@ -2932,6 +3006,7 @@ grid.appendChild(item);
 }
 setText('btn-open-goal-from-roster', `${state.dailyGoal.toLocaleString()} 步 · 修改`);
 setText('btn-open-body-settings', `步幅 ${state.strideCm}cm / ${state.weightKg}kg`);
+renderItemSettingsSummary();
 }
 // ==========================================
 // 9. 抽獎機核心（道具抽到立刻生效：🎁/💣 調整能量條，👟 增加抽獎步數）
@@ -2941,7 +3016,7 @@ const ssrPool = state.characters.filter((c) => c.rarity === 'SSR').map((char) =>
 const srPool = state.characters.filter((c) => c.rarity === 'SR').map((char) => ({ kind: 'char', char }));
 const rPool = [
 ...state.characters.filter((c) => c.rarity === 'R').map((char) => ({ kind: 'char', char })),
-...ITEM_DEFS.map((item) => ({ kind: 'item', item }))
+...ITEM_DEFS.map((item) => ({ kind: 'item', item: configuredItem(item,state.itemValues) }))
 ];
 const r = Math.random();
 const pool = r < RARITY_RATES.SSR ? ssrPool
@@ -3165,6 +3240,8 @@ if (showHomeBtn) showHomeBtn.style.display = (char.count > 0 && isUnlocked) ? 'b
 // 11. 綁定全部事件監聽
 // ==========================================
 function bindEvents() {
+on('btn-open-item-settings','click',openItemSettings);
+on('btn-save-item-settings','click',saveItemSettings);
 // 禁止瀏覽器雙擊縮放；保留正常點擊、滑動及角色立繪手動調整。
 document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
 // 底部 4 分頁導覽
