@@ -1975,13 +1975,19 @@ characters
 const DEFAULT_CLOUD_CONFIG = {
  firebaseDbUrl: 'https://game-cf310-default-rtdb.asia-southeast1.firebasedatabase.app/',
  syncKey: 'main',
- gasUploadUrl: 'https://script.google.com/macros/s/AKfycbzkbRV32W6upB3gEMRJIKX9qShqMExvmdNbTD-TdVMevwt9bXYiaIuKK0-Ub32O6RtZUQ/exec'
+ gasUploadUrl: 'https://script.google.com/macros/s/AKfycbw-qkqeUwK_mCfhX7qi3h3Jsz2yiGb759-mRg_ZzDXwYFZWv2y2GZR8WYcdnWEitlOsKA/exec'
 };
 const CLOUD_CFG_KEY = 'step_gacha_cloud_cfg_v1';
 const META_KEY = 'step_gacha_cloud_release_meta_v1';
 function readJSON(k) { try { return JSON.parse(localStorage.getItem(k)||'null'); } catch { return null; } }
 function storeJSON(k,v) { try {localStorage.setItem(k,JSON.stringify(v)); return true;} catch {return false;} }
 let cloudCfg = {...DEFAULT_CLOUD_CONFIG,...(readJSON(CLOUD_CFG_KEY)||{})};
+// 舊部署網址遷移：避免手機先前儲存的設定覆蓋新版預設網址。
+const LEGACY_GAS_UPLOAD_URL = 'https://script.google.com/macros/s/AKfycbzkbRV32W6upB3gEMRJIKX9qShqMExvmdNbTD-TdVMevwt9bXYiaIuKK0-Ub32O6RtZUQ/exec';
+if (!cloudCfg.gasUploadUrl || cloudCfg.gasUploadUrl.trim().replace(/\/+$/, '') === LEGACY_GAS_UPLOAD_URL) {
+ cloudCfg.gasUploadUrl = DEFAULT_CLOUD_CONFIG.gasUploadUrl;
+ storeJSON(CLOUD_CFG_KEY, cloudCfg);
+}
 function endpoint() {
  const base=String(cloudCfg.firebaseDbUrl||'').trim().replace(/\/+$/,'');
  if(!base) return '';
