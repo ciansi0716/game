@@ -373,12 +373,28 @@
     .char-image-area.adjusting:active { cursor: grabbing; }
 
     .char-image-area img {
-      max-width: 92%;
-      max-height: 92%;
+      width: 100%;
+      height: 100%;
       object-fit: contain;
       will-change: transform;
       pointer-events: none;
       transform-origin: center center;
+    }
+
+    .card-top-left-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .home-controls-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .home-controls-panel.hidden {
+      display: none;
     }
 
     .adjust-hint-pill {
@@ -400,15 +416,18 @@
 
     .char-image-area.adjusting .adjust-hint-pill { display: block; }
 
-    /* 圖片縮放調整列 */
+    /* 圖片縮放調整列（置於卡片下方，不遮擋圖片） */
     .zoom-toolbar {
       display: none;
       flex-direction: column;
-      gap: 7px;
-      padding: 10px 12px;
-      background: rgba(16, 9, 20, 0.94);
-      border-top: 1px solid rgba(255, 133, 192, 0.45);
-      z-index: 14;
+      justify-content: center;
+      gap: 10px;
+      padding: 13px 14px;
+      min-height: 148px;
+      border-radius: 18px;
+      background: linear-gradient(145deg, rgba(255, 92, 168, 0.18), rgba(20, 12, 25, 0.96));
+      border: 1.5px solid rgba(255, 133, 192, 0.55);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
     }
 
     .zoom-toolbar.open { display: flex; }
@@ -1821,7 +1840,6 @@
       </div>
 
       <div class="top-right-group">
-        <button id="btn-open-health" class="icon-mini-btn" type="button" title="iOS 健康自動同步">🍎</button>
         <button id="btn-open-diag" class="icon-mini-btn" type="button" title="感測器診斷與靈敏度">📡</button>
         <button id="btn-bank-pill" class="bank-pill" type="button" title="點擊設定每抽步數 N">
           <span class="bank-label">抽獎步數</span>
@@ -1861,7 +1879,10 @@
             </div>
 
             <div class="char-card-top">
-              <span id="stage-rarity" class="rarity-badge SSR">SSR</span>
+              <div class="card-top-left-badges">
+                <span id="stage-rarity" class="rarity-badge SSR">SSR</span>
+                <span id="stage-owned-tag" class="char-owned-tag">×1</span>
+              </div>
               <div class="card-top-actions">
                 <button id="btn-toggle-adjust" class="quick-action-btn" type="button">🔍 調整</button>
                 <button id="btn-quick-edit-img" class="quick-action-btn" type="button">🖼️ 換圖</button>
@@ -1870,29 +1891,7 @@
 
             <div id="stage-img-area" class="char-image-area">
               <img id="stage-char-img" src="" alt="角色圖片" />
-              <div class="adjust-hint-pill">拖曳圖片調整位置 · 滑桿縮放大小</div>
-            </div>
-
-            <!-- 縮放與位置調整列 -->
-            <div id="zoom-toolbar" class="zoom-toolbar">
-              <div class="zoom-row">
-                <button id="btn-zoom-out" class="zoom-step-btn" type="button">－</button>
-                <input id="input-zoom-slider" class="zoom-slider" type="range" min="50" max="250" step="5" value="100" />
-                <button id="btn-zoom-in" class="zoom-step-btn" type="button">＋</button>
-                <span id="zoom-pct-label" class="zoom-pct">100%</span>
-              </div>
-              <div class="zoom-actions">
-                <button id="btn-zoom-reset" class="zoom-mini-btn" type="button">↺ 重設大小與位置</button>
-                <button id="btn-zoom-done" class="zoom-mini-btn done" type="button">✓ 完成</button>
-              </div>
-            </div>
-
-            <div class="char-info-bar">
-              <div class="char-name-row">
-                <div id="stage-char-name" class="char-name">星塵劍士</div>
-                <span id="stage-owned-tag" class="char-owned-tag">持有 ×1</span>
-              </div>
-              <div id="stage-char-desc" class="char-desc">踏出萬步才能遇見的身影</div>
+              <div class="adjust-hint-pill">拖曳圖片調整位置 · 下方滑桿縮放</div>
             </div>
           </div>
 
@@ -1903,8 +1902,9 @@
           <span id="stage-counter" class="stage-counter">已獲得 0 / 8</span>
         </div>
 
-        <!-- 首頁底部：今日計步圓環卡（純顯示）+ 開始計步按鈕 -->
+        <!-- 首頁底部：正常模式（今日步數+計步鈕）與 調整模式（縮放滑桿，不遮擋圖片）切換 -->
         <div class="home-controls">
+          <div id="home-normal-controls" class="home-controls-panel">
           <div class="hero-ring-card">
             <div class="ring-wrap">
               <svg class="ring-svg" viewBox="0 0 100 100">
@@ -1950,6 +1950,24 @@
             <span class="sensor-dot"></span>
             <span id="sensor-btn-text">開始計步（開啟網頁即時感測）</span>
           </button>
+          </div>
+
+          <!-- 縮放與位置調整列（移至卡片外部下方，完全不擋圖） -->
+          <div id="zoom-toolbar" class="zoom-toolbar">
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--pink-soft); font-weight:800;">
+              <span>🔍 調整圖片大小與位置（上方可直接拖曳）</span>
+              <span id="zoom-pct-label" class="zoom-pct">100%</span>
+            </div>
+            <div class="zoom-row">
+              <button id="btn-zoom-out" class="zoom-step-btn" type="button">－</button>
+              <input id="input-zoom-slider" class="zoom-slider" type="range" min="50" max="250" step="5" value="100" />
+              <button id="btn-zoom-in" class="zoom-step-btn" type="button">＋</button>
+            </div>
+            <div class="zoom-actions">
+              <button id="btn-zoom-reset" class="zoom-mini-btn" type="button">↺ 重設大小與位置</button>
+              <button id="btn-zoom-done" class="zoom-mini-btn done" type="button">✓ 完成調整</button>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -2194,6 +2212,13 @@
             <div class="section-title">⚙️ 計步與遊戲設定</div>
             <div class="settings-row">
               <div>
+                <div>☁️ 雲端同步與圖庫 (Firebase + GAS)</div>
+                <div id="settings-cloud-status" style="font-size:11px; color:var(--text-sub); margin-top:2px;">未設定（僅本機存檔）</div>
+              </div>
+              <button id="btn-open-cloud-from-settings" class="outline-btn" type="button">連線設定</button>
+            </div>
+            <div class="settings-row">
+              <div>
                 <div>🍎 iOS 健康自動同步</div>
                 <div id="settings-health-status" style="font-size:11px; color:var(--text-sub); margin-top:2px;">尚未透過捷徑同步</div>
               </div>
@@ -2244,6 +2269,49 @@
 
   <!-- Toast 通知 -->
   <div id="toast" class="toast"></div>
+
+  <!-- 彈窗：Firebase 雲端同步 ＋ GAS Google 雲端圖庫設定 -->
+  <div id="modal-cloud" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="modal-title">☁️ 雲端同步與 Google 雲端圖庫</div>
+        <button class="modal-close" data-close="modal-cloud" type="button">×</button>
+      </div>
+
+      <p style="font-size:12px; color:var(--text-sub); line-height:1.6; margin-bottom:10px;">
+        使用 <strong style="color:var(--pink-soft);">Firebase Realtime Database</strong> 跨裝置同步步數與抽卡進度（採單次讀取＋延遲寫入，不爆額度），並透過 <strong style="color:var(--pink-soft);">Google Apps Script</strong> 直接把相簿圖片存進你的 Google 雲端資料夾。
+      </p>
+
+      <div class="field-group">
+        <label class="field-label" for="input-firebase-url">1. Firebase Realtime Database 網址</label>
+        <input id="input-firebase-url" class="field-input" type="url" placeholder="https://你的專案-default-rtdb.asia-southeast1.firebasedatabase.app" />
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="input-sync-key">2. 個人同步代碼（手機與電腦填同一個即可互通）</label>
+        <input id="input-sync-key" class="field-input" type="text" maxlength="32" placeholder="例如：my_stepgacha" />
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="input-gas-url">3. Google Apps Script 網頁應用程式網址 (/exec)</label>
+        <input id="input-gas-url" class="field-input" type="url" placeholder="https://script.google.com/macros/s/xxxxx/exec" />
+      </div>
+
+      <div id="cloud-sync-info" style="font-size:11px; color:var(--pink-soft); background:rgba(10,6,13,0.55); border:1px solid var(--border); border-radius:10px; padding:8px 10px; margin-bottom:10px;">
+        狀態：尚未連線
+      </div>
+
+      <div class="modal-actions" style="margin-top:8px;">
+        <button id="btn-cloud-pull" class="btn-full btn-secondary" type="button">⬇️ 雲端蓋本機</button>
+        <button id="btn-cloud-push" class="btn-full btn-secondary" type="button">⬆️ 本機蓋雲端</button>
+      </div>
+
+      <div class="modal-actions" style="margin-top:8px;">
+        <button class="btn-full btn-secondary" data-close="modal-cloud" type="button">關閉</button>
+        <button id="btn-save-cloud" class="btn-full btn-primary" type="button">☁️ 儲存並同步</button>
+      </div>
+    </div>
+  </div>
 
   <!-- 彈窗：iOS 健康自動同步（捷徑整合） -->
   <div id="modal-health" class="modal-backdrop">
@@ -2421,10 +2489,10 @@
         <button class="modal-close" data-close="modal-char" type="button">×</button>
       </div>
 
-      <input id="input-char-file" type="file" accept="image/*" style="display:none;" />
-      <div id="upload-preview-box" class="upload-preview-box" title="點擊選擇圖片">
+      <input id="input-char-file" type="file" accept="image/*" style="position:fixed; left:-9999px; width:1px; height:1px; opacity:0;" />
+      <label id="upload-preview-box" class="upload-preview-box" for="input-char-file" title="點擊選擇圖片">
         <img id="edit-char-preview" src="" alt="預覽圖" />
-      </div>
+      </label>
       <div style="text-align:center; font-size:12px; color:var(--text-sub); margin-bottom:12px;">
         點擊上方圖片框即可從相簿選擇角色圖片（支援透明去背 PNG）
       </div>
@@ -2499,7 +2567,7 @@
       </div>
 
       <p style="font-size:11px; color:var(--text-sub); line-height:1.55;">
-        iOS 提醒：必須在獨立 HTTPS 網址開啟（不可在預覽框或 LINE 內建瀏覽器）。若曾按過「取消」，請把瀏覽器 App 整個滑掉重開再點「開始計步」；平時也推薦改用右上角 🍎「iOS 健康自動同步」。
+        iOS 提醒：必須在獨立 HTTPS 網址開啟（不可在預覽框或 LINE 內建瀏覽器）。若曾按過「取消」，請把瀏覽器 App 整個滑掉重開再點「開始計步」；平時也推薦改用「圖鑑抽獎 → 設定」裡的 🍎「iOS 健康自動同步」。
       </p>
 
       <div class="modal-actions">
@@ -2511,6 +2579,204 @@
   <script>
     (function () {
       'use strict';
+
+      // ==========================================
+      // 0. 雲端預設連線（可選：直接填在這裡，換裝置開啟免手動輸入）
+      // ==========================================
+      const DEFAULT_CLOUD_CONFIG = {
+        firebaseDbUrl: 'https://game-cf310-default-rtdb.asia-southeast1.firebasedatabase.app/', // 例：'https://game-cf310-default-rtdb.asia-southeast1.firebasedatabase.app/'
+        syncKey: 'main',   // 個人同步代碼（英數字）
+        gasUploadUrl: 'https://script.google.com/macros/s/AKfycbzkbRV32W6upB3gEMRJIKX9qShqMExvmdNbTD-TdVMevwt9bXYiaIuKK0-Ub32O6RtZUQ/exec'   // 例：'https://script.google.com/macros/s/xxxxx/exec'
+      };
+
+      const CLOUD_CFG_KEY = 'step_gacha_cloud_cfg_v1';
+
+      function loadCloudConfig() {
+        try {
+          const raw = localStorage.getItem(CLOUD_CFG_KEY);
+          const parsed = raw ? JSON.parse(raw) : {};
+          return {
+            firebaseDbUrl: (parsed.firebaseDbUrl || DEFAULT_CLOUD_CONFIG.firebaseDbUrl || '').trim().replace(/\/+$/, ''),
+            syncKey: (parsed.syncKey || DEFAULT_CLOUD_CONFIG.syncKey || 'main').trim().replace(/[^a-zA-Z0-9_-]/g, '') || 'main',
+            gasUploadUrl: (parsed.gasUploadUrl || DEFAULT_CLOUD_CONFIG.gasUploadUrl || '').trim()
+          };
+        } catch (e) {
+          return { ...DEFAULT_CLOUD_CONFIG };
+        }
+      }
+
+      let cloudCfg = loadCloudConfig();
+      let cloudSyncTimer = null;
+      let lastCloudStatus = '尚未連線';
+
+      function saveCloudConfig() {
+        try {
+          localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cloudCfg));
+        } catch (e) {}
+      }
+
+      function getFirebaseEndpoint() {
+        if (!cloudCfg.firebaseDbUrl) return '';
+        const base = cloudCfg.firebaseDbUrl.replace(/\/+$/, '');
+        return `${base}/stepgacha/${encodeURIComponent(cloudCfg.syncKey)}.json`;
+      }
+
+      function updateCloudStatusUI() {
+        const elSettings = $('settings-cloud-status');
+        const elModal = $('cloud-sync-info');
+        const hasFb = Boolean(cloudCfg.firebaseDbUrl);
+        const hasGas = Boolean(cloudCfg.gasUploadUrl);
+        let summary = '';
+        if (!hasFb && !hasGas) {
+          summary = '未設定（僅本機存檔）';
+        } else {
+          const parts = [];
+          if (hasFb) parts.push('Firebase 已設定');
+          if (hasGas) parts.push('GAS 圖庫已設定');
+          summary = parts.join(' · ') + (lastCloudStatus && lastCloudStatus !== '尚未連線' ? `（${lastCloudStatus}）` : '');
+        }
+        if (elSettings) elSettings.textContent = summary;
+        if (elModal) elModal.textContent = `狀態：${summary}`;
+      }
+
+      // 延遲寫入 Firebase（防爆額度：1.5 秒內多次操作只寫入一次）
+      function scheduleCloudPush() {
+        if (!getFirebaseEndpoint()) return;
+        clearTimeout(cloudSyncTimer);
+        cloudSyncTimer = setTimeout(() => {
+          pushStateToFirebase(true);
+        }, 1500);
+      }
+
+      async function pushStateToFirebase(silent = false) {
+        const url = getFirebaseEndpoint();
+        if (!url) {
+          if (!silent) showToast('請先填寫 Firebase Realtime Database 網址', 'error');
+          return false;
+        }
+        try {
+          state.updatedAt = Date.now();
+          const res = await fetch(url, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(state)
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const now = new Date();
+          lastCloudStatus = `已上傳 ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+          updateCloudStatusUI();
+          if (!silent) showToast('☁️ 已將本機進度上傳至 Firebase♡', 'success');
+          return true;
+        } catch (err) {
+          lastCloudStatus = '上傳失敗';
+          updateCloudStatusUI();
+          if (!silent) showToast(`Firebase 上傳失敗：${err.message}`, 'error');
+          return false;
+        }
+      }
+
+      async function pullStateFromFirebase(forceOverwrite = false, silent = false) {
+        const url = getFirebaseEndpoint();
+        if (!url) {
+          if (!silent) showToast('請先填寫 Firebase Realtime Database 網址', 'error');
+          return false;
+        }
+        try {
+          const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          const timeoutId = controller ? setTimeout(() => controller.abort(), 5000) : null;
+          let res;
+          try {
+            res = await fetch(url, { method: 'GET', cache: 'no-store', signal: controller ? controller.signal : undefined });
+          } finally {
+            if (timeoutId) clearTimeout(timeoutId);
+          }
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const remote = await res.json();
+          if (!remote || typeof remote !== 'object') {
+            // 雲端尚無資料，自動把本機資料推上去建立初始檔
+            if (!forceOverwrite) {
+              await pushStateToFirebase(true);
+            }
+            if (!silent) showToast('雲端尚無紀錄，已將本機進度備份至雲端♡', 'success');
+            return true;
+          }
+
+          const localUpdated = Number(state.updatedAt) || 0;
+          const remoteUpdated = Number(remote.updatedAt) || 0;
+          const localHasData = Object.keys(state.dailySteps || {}).length > 0 || getOwnedCharacters().length > 0;
+
+          if (forceOverwrite || !localHasData || remoteUpdated > localUpdated) {
+            const base = createInitialState();
+            state = {
+              ...base,
+              ...remote,
+              bankSteps: Math.max(0, Number(remote.bankSteps) || 0),
+              costPerPull: Number(remote.costPerPull) >= 10 ? Number(remote.costPerPull) : base.costPerPull,
+              dailyGoal: Number(remote.dailyGoal) >= 500 ? Number(remote.dailyGoal) : base.dailyGoal,
+              strideCm: Number(remote.strideCm) >= 30 ? Number(remote.strideCm) : base.strideCm,
+              weightKg: Number(remote.weightKg) >= 25 ? Number(remote.weightKg) : base.weightKg,
+              dailySteps: remote.dailySteps && typeof remote.dailySteps === 'object' ? remote.dailySteps : {},
+              dailyPulls: remote.dailyPulls && typeof remote.dailyPulls === 'object' ? remote.dailyPulls : {},
+              imageTransforms: remote.imageTransforms && typeof remote.imageTransforms === 'object' ? remote.imageTransforms : {},
+              characters: normalizeCharacters(remote.characters)
+            };
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            renderAll();
+            const now = new Date();
+            lastCloudStatus = `已同步 ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+            updateCloudStatusUI();
+            if (!silent) showToast('☁️ 已從雲端同步最新進度♡', 'success');
+          } else {
+            const now = new Date();
+            lastCloudStatus = `已是最新 ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+            updateCloudStatusUI();
+            if (!silent) showToast('本機進度已是最新，無需覆蓋');
+          }
+          return true;
+        } catch (err) {
+          lastCloudStatus = '讀取失敗';
+          updateCloudStatusUI();
+          if (!silent) showToast(`Firebase 讀取失敗：${err.message}`, 'error');
+          return false;
+        }
+      }
+
+      function blobToBase64(blob) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const res = String(reader.result || '');
+            const idx = res.indexOf(',');
+            resolve(idx >= 0 ? res.slice(idx + 1) : res);
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        });
+      }
+
+      async function uploadBlobToGAS(blob, charId, oldFileId) {
+        if (!cloudCfg.gasUploadUrl) return null;
+        const base64 = await blobToBase64(blob);
+        const ext = blob.type === 'image/png' ? 'png' : (blob.type === 'image/webp' ? 'webp' : 'jpg');
+        const payload = {
+          filename: `stepgacha_${charId}_${Date.now()}.${ext}`,
+          mimeType: blob.type || 'image/jpeg',
+          base64,
+          oldFileId: oldFileId || ''
+        };
+        // 使用 text/plain 避開瀏覽器 CORS preflight (OPTIONS)，GAS doPost 可直接 JSON.parse
+        const res = await fetch(cloudCfg.gasUploadUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error(`GAS HTTP ${res.status}`);
+        const data = await res.json();
+        if (!data || !data.ok || !data.url) {
+          throw new Error((data && data.error) || 'GAS 回傳格式異常');
+        }
+        return { url: data.url, fileId: data.fileId || '' };
+      }
 
       // ==========================================
       // 0. 安全 DOM 工具
@@ -2563,16 +2829,41 @@
       const RARITY_ORDER = { SSR: 0, SR: 1, R: 2 };
 
       // ==========================================
-      // 2. IndexedDB 圖片儲存
+      // 2. IndexedDB 圖片儲存（單一連線 + Blob 輕量化 + iOS 防爆記憶體）
       // ==========================================
       const DB_NAME = 'StepGachaImgDB';
       const DB_STORE = 'images';
-      const imageCache = new Map();
+      const imageCache = new Map(); // charId -> displayUrl (blob: 或舊版 data:)
+      let cachedDB = null;
+
+      function setCachedImageUrl(charId, newUrl) {
+        const oldUrl = imageCache.get(charId);
+        if (oldUrl && oldUrl !== newUrl && oldUrl.startsWith('blob:')) {
+          try { URL.revokeObjectURL(oldUrl); } catch (e) {}
+        }
+        imageCache.set(charId, newUrl);
+      }
+
+      function removeCachedImageUrl(charId) {
+        const oldUrl = imageCache.get(charId);
+        if (oldUrl && oldUrl.startsWith('blob:')) {
+          try { URL.revokeObjectURL(oldUrl); } catch (e) {}
+        }
+        imageCache.delete(charId);
+      }
 
       function openImageDB() {
+        if (cachedDB) return Promise.resolve(cachedDB);
         return new Promise((resolve) => {
+          let settled = false;
+          const finish = (db) => {
+            if (settled) return;
+            settled = true;
+            resolve(db);
+          };
+          const timer = setTimeout(() => finish(null), 3500);
           try {
-            if (!window.indexedDB) { resolve(null); return; }
+            if (!window.indexedDB) { clearTimeout(timer); finish(null); return; }
             const req = indexedDB.open(DB_NAME, 1);
             req.onupgradeneeded = (e) => {
               const db = e.target.result;
@@ -2580,42 +2871,74 @@
                 db.createObjectStore(DB_STORE);
               }
             };
-            req.onsuccess = () => resolve(req.result);
-            req.onerror = () => resolve(null);
+            req.onsuccess = () => {
+              clearTimeout(timer);
+              const db = req.result;
+              cachedDB = db;
+              db.onclose = () => { if (cachedDB === db) cachedDB = null; };
+              db.onversionchange = () => { try { db.close(); } catch (e) {} if (cachedDB === db) cachedDB = null; };
+              finish(db);
+            };
+            req.onerror = () => { clearTimeout(timer); finish(null); };
+            req.onblocked = () => { clearTimeout(timer); finish(null); };
           } catch (e) {
-            resolve(null);
+            clearTimeout(timer);
+            finish(null);
           }
         });
       }
 
-      async function saveCustomImage(charId, dataUrl) {
-        imageCache.set(charId, dataUrl);
+      async function saveCustomImage(charId, payload) {
+        // payload 可為 Blob 或 dataURL 字串
+        const displayUrl = (payload instanceof Blob) ? URL.createObjectURL(payload) : payload;
+        setCachedImageUrl(charId, displayUrl);
         const db = await openImageDB();
-        if (!db) return;
+        if (!db) return { ok: false, error: '無法開啟本機圖片資料庫' };
         return new Promise((resolve) => {
+          let settled = false;
+          const finish = (res) => {
+            if (settled) return;
+            settled = true;
+            resolve(res);
+          };
+          const timer = setTimeout(() => finish({ ok: false, error: '圖片儲存逾時' }), 5000);
           try {
             const tx = db.transaction(DB_STORE, 'readwrite');
-            tx.objectStore(DB_STORE).put(dataUrl, charId);
-            tx.oncomplete = () => resolve();
-            tx.onerror = () => resolve();
+            tx.objectStore(DB_STORE).put(payload, charId);
+            tx.oncomplete = () => { clearTimeout(timer); finish({ ok: true }); };
+            tx.onerror = () => {
+              clearTimeout(timer);
+              finish({ ok: false, error: (tx.error && tx.error.name) || '寫入失敗' });
+            };
+            tx.onabort = () => {
+              clearTimeout(timer);
+              finish({ ok: false, error: (tx.error && tx.error.name) || '空間不足或寫入中斷' });
+            };
           } catch (e) {
-            resolve();
+            clearTimeout(timer);
+            cachedDB = null;
+            finish({ ok: false, error: e && e.message ? e.message : '儲存例外錯誤' });
           }
         });
       }
 
       async function deleteCustomImage(charId) {
-        imageCache.delete(charId);
+        removeCachedImageUrl(charId);
         const db = await openImageDB();
         if (!db) return;
         return new Promise((resolve) => {
+          let settled = false;
+          const finish = () => { if (!settled) { settled = true; resolve(); } };
+          const timer = setTimeout(finish, 3000);
           try {
             const tx = db.transaction(DB_STORE, 'readwrite');
             tx.objectStore(DB_STORE).delete(charId);
-            tx.oncomplete = () => resolve();
-            tx.onerror = () => resolve();
+            tx.oncomplete = () => { clearTimeout(timer); finish(); };
+            tx.onerror = () => { clearTimeout(timer); finish(); };
+            tx.onabort = () => { clearTimeout(timer); finish(); };
           } catch (e) {
-            resolve();
+            clearTimeout(timer);
+            finish();
           }
         });
       }
@@ -2624,55 +2947,118 @@
         const db = await openImageDB();
         if (!db) return;
         return new Promise((resolve) => {
+          let settled = false;
+          const finish = () => { if (!settled) { settled = true; resolve(); } };
+          const timer = setTimeout(finish, 4000);
           try {
             const tx = db.transaction(DB_STORE, 'readonly');
             const req = tx.objectStore(DB_STORE).openCursor();
             req.onsuccess = (e) => {
               const cursor = e.target.result;
               if (cursor) {
-                imageCache.set(cursor.key, cursor.value);
+                const val = cursor.value;
+                if (val instanceof Blob) {
+                  setCachedImageUrl(cursor.key, URL.createObjectURL(val));
+                } else if (typeof val === 'string') {
+                  setCachedImageUrl(cursor.key, val);
+                }
                 cursor.continue();
               } else {
-                resolve();
+                clearTimeout(timer);
+                finish();
               }
             };
-            req.onerror = () => resolve();
+            req.onerror = () => { clearTimeout(timer); finish(); };
+            tx.onabort = () => { clearTimeout(timer); finish(); };
           } catch (e) {
-            resolve();
+            clearTimeout(timer);
+            finish();
+          }
+        });
+      }
+
+      function canvasHasTransparency(ctx, w, h) {
+        try {
+          const data = ctx.getImageData(0, 0, w, h).data;
+          // 抽樣檢查 alpha 通道，快速判斷是否為真正去背圖
+          for (let i = 3; i < data.length; i += 16) {
+            if (data[i] < 250) return true;
+          }
+          return false;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function canvasToBlobAsync(canvas, mime, quality) {
+        return new Promise((resolve) => {
+          if (canvas.toBlob) {
+            canvas.toBlob((blob) => resolve(blob || null), mime, quality);
+          } else {
+            resolve(null);
           }
         });
       }
 
       function compressImageFile(file) {
         return new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => {
-            const img = new Image();
-            img.onload = () => {
-              const maxDim = 800;
-              let w = img.width;
-              let h = img.height;
+          const objUrl = URL.createObjectURL(file);
+          const img = new Image();
+          img.onload = async () => {
+            try { URL.revokeObjectURL(objUrl); } catch (e) {}
+            const canvas = document.createElement('canvas');
+            try {
+              const maxDim = 600;
+              let w = img.naturalWidth || img.width;
+              let h = img.naturalHeight || img.height;
               if (w > maxDim || h > maxDim) {
                 if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
                 else { w = Math.round((w * maxDim) / h); h = maxDim; }
               }
-              const canvas = document.createElement('canvas');
               canvas.width = w;
               canvas.height = h;
-              canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-              let out = canvas.toDataURL('image/webp', 0.86);
-              if (!out.startsWith('data:image/webp')) {
-                out = file.type === 'image/png'
-                  ? canvas.toDataURL('image/png')
-                  : canvas.toDataURL('image/jpeg', 0.85);
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, w, h);
+
+              // 偵測是否真的有透明像素：不透明一律壓為輕量 JPEG，有去背才保留透明格式
+              const isTransparent = (file.type === 'image/png' || file.type === 'image/webp') && canvasHasTransparency(ctx, w, h);
+              let blob = null;
+
+              if (isTransparent) {
+                const webpBlob = await canvasToBlobAsync(canvas, 'image/webp', 0.84);
+                if (webpBlob && webpBlob.type === 'image/webp') {
+                  blob = webpBlob;
+                } else {
+                  blob = await canvasToBlobAsync(canvas, 'image/png');
+                }
+              } else {
+                // 不透明圖片先填暗底避免黑邊，再輸出輕量 JPEG（約 40~90KB）
+                ctx.globalCompositeOperation = 'destination-over';
+                ctx.fillStyle = '#140d18';
+                ctx.fillRect(0, 0, w, h);
+                blob = await canvasToBlobAsync(canvas, 'image/jpeg', 0.82);
               }
-              resolve(out);
-            };
-            img.onerror = reject;
-            img.src = reader.result;
+
+              // 立即釋放 iOS WebKit canvas 記憶體
+              canvas.width = 0;
+              canvas.height = 0;
+
+              if (blob) {
+                resolve(blob);
+              } else {
+                reject(new Error('圖片壓縮失敗'));
+              }
+            } catch (err) {
+              canvas.width = 0;
+              canvas.height = 0;
+              reject(err);
+            }
           };
-          reader.onerror = reject;
-          reader.readAsDataURL(file);
+          img.onerror = (err) => {
+            try { URL.revokeObjectURL(objUrl); } catch (e) {}
+            reject(err);
+          };
+          img.src = objUrl;
         });
       }
 
@@ -2723,7 +3109,9 @@
           emoji: c.emoji || '🎀',
           c1: c.c1 || '#ff5ca8',
           c2: c.c2 || '#2d0c24',
-          count: Math.max(0, Number(c.count) || 0)
+          count: Math.max(0, Number(c.count) || 0),
+          imageUrl: typeof c.imageUrl === 'string' ? c.imageUrl : '',
+          driveFileId: typeof c.driveFileId === 'string' ? c.driveFileId : ''
         }));
       }
 
@@ -2754,9 +3142,11 @@
 
       let state = loadState();
 
-      function saveState() {
+      function saveState(skipCloud = false) {
         try {
+          state.updatedAt = Date.now();
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          if (!skipCloud) scheduleCloudPush();
         } catch (e) {
           showToast('儲存失敗：瀏覽器空間不足', 'error');
         }
@@ -2778,8 +3168,9 @@
       }
 
       function getCharImageSrc(char) {
-        if (imageCache.has(char.id)) return imageCache.get(char.id);
-        return makePlaceholderSvg(char.emoji || '🎀', char.c1 || '#ff5ca8', char.c2 || '#2d0c24', char.name);
+        if (char && char.imageUrl) return char.imageUrl;
+        if (char && imageCache.has(char.id)) return imageCache.get(char.id);
+        return makePlaceholderSvg((char && char.emoji) || '🎀', (char && char.c1) || '#ff5ca8', (char && char.c2) || '#2d0c24', (char && char.name) || '角色');
       }
 
       function getCharTransform(charId) {
@@ -2928,8 +3319,18 @@
       let isAdjustingImage = false;
       let editingCharId = null;
       let viewingBagCharId = null;
-      let pendingUploadedDataUrl = null;
+      let pendingUploadedBlob = null;
+      let pendingPreviewUrl = null;
+      let isSavingChar = false;
       let toastTimer = null;
+
+      function clearPendingUpload() {
+        pendingUploadedBlob = null;
+        if (pendingPreviewUrl) {
+          try { URL.revokeObjectURL(pendingPreviewUrl); } catch (e) {}
+          pendingPreviewUrl = null;
+        }
+      }
 
       function showToast(msg, type = '') {
         const el = $('toast');
@@ -3162,9 +3563,11 @@
         isAdjustingImage = Boolean(flag);
         const area = $('stage-img-area');
         const bar = $('zoom-toolbar');
+        const normalCtrl = $('home-normal-controls');
         const btn = $('btn-toggle-adjust');
         if (area) area.classList.toggle('adjusting', isAdjustingImage);
         if (bar) bar.classList.toggle('open', isAdjustingImage);
+        if (normalCtrl) normalCtrl.classList.toggle('hidden', isAdjustingImage);
         if (btn) {
           btn.classList.toggle('active', isAdjustingImage);
           btn.textContent = isAdjustingImage ? '✓ 調整中' : '🔍 調整';
@@ -3205,9 +3608,7 @@
         $('stage-char-img').src = getCharImageSrc(char);
         applyStageImageTransform(char.id);
 
-        $('stage-char-name').textContent = char.name;
-        $('stage-owned-tag').textContent = `持有 ×${char.count}`;
-        $('stage-char-desc').textContent = char.desc || '點擊右上角「調整」可自由縮放圖片大小與位置♡';
+        $('stage-owned-tag').textContent = `×${char.count}`;
         $('stage-counter').textContent = `${ownedIdx + 1} / ${owned.length} · 圖鑑收錄 ${owned.length} / ${state.characters.length}`;
       }
 
@@ -3826,7 +4227,7 @@
       }
 
       function openCharEditModal(charId) {
-        pendingUploadedDataUrl = null;
+        clearPendingUpload();
         if (charId) {
           editingCharId = charId;
           const char = state.characters.find((c) => c.id === charId);
@@ -3879,8 +4280,47 @@
           showToast('已更新計步靈敏度');
         });
 
+        // 雲端同步與 Google 雲端圖庫彈窗
+        const openCloudModal = () => {
+          if ($('input-firebase-url')) $('input-firebase-url').value = cloudCfg.firebaseDbUrl || '';
+          if ($('input-sync-key')) $('input-sync-key').value = cloudCfg.syncKey || 'main';
+          if ($('input-gas-url')) $('input-gas-url').value = cloudCfg.gasUploadUrl || '';
+          updateCloudStatusUI();
+          openModal('modal-cloud');
+        };
+        on('btn-open-cloud-from-settings', 'click', openCloudModal);
+
+        on('btn-save-cloud', 'click', async () => {
+          cloudCfg.firebaseDbUrl = ($('input-firebase-url').value || '').trim().replace(/\/+$/, '');
+          cloudCfg.syncKey = ($('input-sync-key').value || 'main').trim().replace(/[^a-zA-Z0-9_-]/g, '') || 'main';
+          cloudCfg.gasUploadUrl = ($('input-gas-url').value || '').trim();
+          saveCloudConfig();
+          updateCloudStatusUI();
+          if (cloudCfg.firebaseDbUrl) {
+            await pullStateFromFirebase(false, false);
+          } else {
+            showToast('已儲存雲端圖庫設定♡', 'success');
+          }
+          closeModal('modal-cloud');
+        });
+
+        on('btn-cloud-pull', 'click', async () => {
+          cloudCfg.firebaseDbUrl = ($('input-firebase-url').value || '').trim().replace(/\/+$/, '');
+          cloudCfg.syncKey = ($('input-sync-key').value || 'main').trim().replace(/[^a-zA-Z0-9_-]/g, '') || 'main';
+          saveCloudConfig();
+          if (!confirm('確定要用 Firebase 雲端的資料覆蓋這台裝置的進度嗎？')) return;
+          await pullStateFromFirebase(true, false);
+        });
+
+        on('btn-cloud-push', 'click', async () => {
+          cloudCfg.firebaseDbUrl = ($('input-firebase-url').value || '').trim().replace(/\/+$/, '');
+          cloudCfg.syncKey = ($('input-sync-key').value || 'main').trim().replace(/[^a-zA-Z0-9_-]/g, '') || 'main';
+          saveCloudConfig();
+          if (!confirm('確定要把這台裝置的進度強制覆蓋到 Firebase 雲端嗎？')) return;
+          await pushStateToFirebase(false);
+        });
+
         // iOS 健康自動同步彈窗
-        on('btn-open-health', 'click', openHealthModal);
         on('btn-open-health-from-settings', 'click', openHealthModal);
 
         on('input-base-url', 'input', (e) => {
@@ -4243,51 +4683,95 @@
         // 角色管理（新增 / 上傳圖片 / 儲存 / 刪除）
         on('btn-add-char', 'click', () => openCharEditModal(null));
 
-        on('upload-preview-box', 'click', () => {
-          const fi = $('input-char-file');
-          if (fi) { fi.value = ''; fi.click(); }
-        });
-
         on('input-char-file', 'change', async (e) => {
-          const file = e.target.files && e.target.files[0];
+          const inputEl = e.target;
+          const file = inputEl.files && inputEl.files[0];
           if (!file) return;
+          const saveBtn = $('btn-save-char');
+          if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = '圖片處理中...'; }
           try {
-            const compressed = await compressImageFile(file);
-            pendingUploadedDataUrl = compressed;
-            $('edit-char-preview').src = compressed;
+            const compressedBlob = await compressImageFile(file);
+            clearPendingUpload();
+            pendingUploadedBlob = compressedBlob;
+            pendingPreviewUrl = URL.createObjectURL(compressedBlob);
+            $('edit-char-preview').src = pendingPreviewUrl;
           } catch (err) {
-            showToast('圖片讀取失敗，請換一張試試', 'error');
+            showToast('圖片讀取失敗，請確認格式或換一張試試', 'error');
+          } finally {
+            inputEl.value = '';
+            if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = '儲存變更'; }
           }
         });
 
         on('btn-save-char', 'click', async () => {
+          if (isSavingChar) return;
           const name = $('input-char-name').value.trim();
           const rarity = $('input-char-rarity').value;
           const desc = $('input-char-desc').value.trim();
 
           if (!name) { showToast('請輸入角色名稱', 'error'); return; }
 
-          if (editingCharId) {
-            const char = state.characters.find((c) => c.id === editingCharId);
-            if (char) {
-              char.name = name;
-              char.rarity = rarity;
-              char.desc = desc;
-              if (pendingUploadedDataUrl) await saveCustomImage(char.id, pendingUploadedDataUrl);
-            }
-          } else {
-            const newId = 'c_' + Date.now();
-            state.characters.push({
-              id: newId, name, rarity, desc,
-              emoji: '🎀', c1: '#ff5ca8', c2: '#2d0c24', count: 0
-            });
-            if (pendingUploadedDataUrl) await saveCustomImage(newId, pendingUploadedDataUrl);
-          }
+          isSavingChar = true;
+          const saveBtn = $('btn-save-char');
+          if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = '儲存中...'; }
 
-          saveState();
-          renderAll();
-          closeModal('modal-char');
-          showToast('角色已儲存♡', 'success');
+          let imgSaveRes = { ok: true };
+          let uploadedToCloud = false;
+          try {
+            let targetChar = null;
+            if (editingCharId) {
+              targetChar = state.characters.find((c) => c.id === editingCharId);
+              if (targetChar) {
+                targetChar.name = name;
+                targetChar.rarity = rarity;
+                targetChar.desc = desc;
+              }
+            } else {
+              const newId = 'c_' + Date.now();
+              targetChar = {
+                id: newId, name, rarity, desc,
+                emoji: '🎀', c1: '#ff5ca8', c2: '#2d0c24', count: 0,
+                imageUrl: '', driveFileId: ''
+              };
+              state.characters.push(targetChar);
+            }
+
+            if (targetChar && pendingUploadedBlob) {
+              if (cloudCfg.gasUploadUrl) {
+                if (saveBtn) saveBtn.textContent = '上傳 Google 雲端中...';
+                try {
+                  const gasRes = await uploadBlobToGAS(pendingUploadedBlob, targetChar.id, targetChar.driveFileId);
+                  if (gasRes && gasRes.url) {
+                    targetChar.imageUrl = gasRes.url;
+                    targetChar.driveFileId = gasRes.fileId || '';
+                    uploadedToCloud = true;
+                  }
+                } catch (gasErr) {
+                  showToast(`雲端上傳失敗（改存本機）：${gasErr.message}`, 'error');
+                  imgSaveRes = await saveCustomImage(targetChar.id, pendingUploadedBlob);
+                }
+              } else {
+                imgSaveRes = await saveCustomImage(targetChar.id, pendingUploadedBlob);
+              }
+            }
+
+            clearPendingUpload();
+            saveState();
+            renderAll();
+            closeModal('modal-char');
+            if (uploadedToCloud) {
+              showToast('☁️ 角色與圖片已存至 Google 雲端♡', 'success');
+            } else if (imgSaveRes && !imgSaveRes.ok) {
+              showToast(`已更新畫面，但本機存檔受限（${imgSaveRes.error}）`, 'error');
+            } else {
+              showToast('角色已儲存♡', 'success');
+            }
+          } catch (err) {
+            showToast('儲存失敗，請重試一次', 'error');
+          } finally {
+            isSavingChar = false;
+            if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = '儲存變更'; }
+          }
         });
 
         on('btn-delete-char', 'click', async () => {
@@ -4318,16 +4802,20 @@
       // ==========================================
       // 12. 初始化啟動（先綁定事件與渲染，再安全載入圖片與網址同步）
       // ==========================================
-      function init() {
+      async function init() {
         bindEvents();
+        updateCloudStatusUI();
         renderAll();
-        checkUrlHealthSyncOnLoad();
         loadAllCustomImages().then(() => {
           renderStage();
           renderBagView();
           renderRoster();
           if (currentView === 'calendar') renderCalendarView();
         });
+        if (getFirebaseEndpoint()) {
+          await pullStateFromFirebase(false, true);
+        }
+        checkUrlHealthSyncOnLoad();
       }
 
       init();
