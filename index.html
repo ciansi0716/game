@@ -319,16 +319,15 @@ outline: 2px dashed rgba(255, 133, 192, 0.85);
 outline-offset: -8px;
 }
 .char-image-area.adjusting:active { cursor: grabbing; }
-.char-image-area img {
+/* 原始圖片始終完整保留；只有卡片視窗遮住超出範圍的部分。 */
+.char-image-area #stage-char-img {
+position: absolute;
 display: block;
-width: 100%;
-height: 100%;
-/* 完整保留原圖比例，底部對齊；手動放大以底部為基準 */
+max-width: none;
+max-height: none;
 object-fit: contain;
-object-position: center bottom;
-will-change: transform;
 pointer-events: none;
-transform-origin: center bottom;
+visibility: hidden;
 }
 .adjust-hint-pill {
 position: absolute;
@@ -350,9 +349,15 @@ z-index: 12;
 /* 角色名稱浮在首頁圖片上，不佔用圖片高度 */
 .stage-char-name {
 position: absolute; left: 12px; right: 12px; bottom: 9px; z-index: 9;
-padding: 8px 10px; text-align: center; color: #fff2f8; font-size: 16px;
-font-weight: 800; text-shadow: 0 1px 3px rgba(0,0,0,.95), 0 2px 6px rgba(0,0,0,.8);
-background: transparent;
+padding: 8px 10px; text-align: center; color: #fff; font-size: 16px;
+font-weight: 900; letter-spacing: .3px;
+-webkit-text-stroke: 0 transparent;
+text-shadow:
+0 0 2px rgba(0,0,0,.98),
+0 0 5px rgba(0,0,0,.96),
+0 0 10px rgba(0,0,0,.92),
+0 2px 14px rgba(0,0,0,.88);
+background: none; border: none; box-shadow: none;
 overflow: hidden; text-overflow: ellipsis;
 white-space: nowrap; pointer-events: none;
 }
@@ -1339,7 +1344,7 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 <div id="stage-img-area" class="char-image-area">
 <img id="stage-char-img" src="" alt="角色圖片" />
 <div id="stage-char-name" class="stage-char-name"></div>
-<div class="adjust-hint-pill">拖曳圖片調整位置 · 下方滑桿縮放</div>
+<div class="adjust-hint-pill">拖曳調整位置 · 100% 完整顯示</div>
 </div>
 </div>
 <button id="btn-next-char" class="nav-arrow right" type="button" aria-label="下一個角色">›</button>
@@ -2632,15 +2637,30 @@ const btn = $('btn-sensor-toggle');
 if (btn) btn.classList.toggle('active', sensorActive);
 setText('sensor-btn-text', sensorActive ? '計步中' : '開始計步');
 }
+// 100% 是完整原圖等比例適應卡片的尺寸。放大可超出視窗；
+// 縮小至 100% 以下時將圖片位置限制在卡片內，避免舊偏移造成裁切。
+// 只調整 DOM 顯示尺寸及位置，絕不重新繪製或改寫 imageUrl / driveFileId。
+function fitStageGeometry(W, H, iw, ih, t) {
+  const f = Math.min(W / iw, H / ih) * t.scale;
+  const width = iw * f, height = ih * f;
+  const baseX = (W - width) / 2, baseY = H - height;
+  const clampAxis = (v, space) => Math.max(Math.min(0, space), Math.min(Math.max(0, space), v));
+  const left = clampAxis(baseX + t.x, W - width);
+  const top = clampAxis(baseY + t.y, H - height);
+  return {width, height, left, top, x:left-baseX, y:top-baseY};
+}
 function applyStageImageTransform(char) {
-const img = $('stage-char-img');
-if (!img || !char) return;
-const t = getCharTransform(char);
-img.style.transform = `translate(${t.x}px, ${t.y}px) scale(${t.scale})`;
-const pct = Math.round(t.scale * 100);
-const slider = $('input-zoom-slider');
-if (slider) slider.value = String(pct);
-setText('zoom-pct-label', `${pct}%`);
+  const img = $('stage-char-img'), area = $('stage-img-area');
+  if (!img || !area || !char) return;
+  const t = getCharTransform(char);
+  const pct = Math.round(t.scale * 100), slider = $('input-zoom-slider');
+  if (slider) slider.value = String(pct);
+  setText('zoom-pct-label', `${pct}%`);
+  const W=area.clientWidth, H=area.clientHeight, iw=img.naturalWidth, ih=img.naturalHeight;
+  if (!W || !H || !iw || !ih || !img.complete) return;
+  const g=fitStageGeometry(W,H,iw,ih,t);
+  Object.assign(img.style,{width:g.width+'px',height:g.height+'px',left:g.left+'px',top:g.top+'px',visibility:'visible'});
+  return g;
 }
 function setAdjustMode(flag) {
 isAdjustingImage = Boolean(flag);
@@ -2655,6 +2675,7 @@ if (btn) {
 btn.classList.toggle('active', isAdjustingImage);
 btn.textContent = isAdjustingImage ? '✓ 調整中' : '🔍 調整';
 }
+applyStageImageTransform(getCurrentShowcaseChar());
 }
 function renderStage() {
 const owned = getOwnedCharacters();
@@ -2687,7 +2708,7 @@ rarityBadge.className = `rarity-badge ${char.rarity}`;
 setText('stage-owned-tag', `×${char.count}`);
 setText('stage-char-name', getCharacterName(char));
 const img = $('stage-char-img');
-if (img) { img.src = getCharImageSrc(char); img.alt = getCharacterName(char); }
+if (img) { const src=getCharImageSrc(char); if(img.getAttribute('src')!==src){img.style.visibility='hidden';img.src=src;} img.alt=getCharacterName(char); }
 applyStageImageTransform(char);
 const switchBtn = $('btn-home-switch-outfit');
 if (switchBtn) {
@@ -3258,6 +3279,10 @@ let dStartY = 0;
 let oX = 0;
 let oY = 0;
 const imgArea = $('stage-img-area');
+const stageImage = $('stage-char-img');
+if (stageImage) stageImage.addEventListener('load', () => applyStageImageTransform(getCurrentShowcaseChar()));
+if (imgArea && typeof ResizeObserver !== 'undefined') new ResizeObserver(() => applyStageImageTransform(getCurrentShowcaseChar())).observe(imgArea);
+window.addEventListener('resize', () => applyStageImageTransform(getCurrentShowcaseChar()));
 if (imgArea) {
 imgArea.addEventListener('pointerdown', (e) => {
 if (!isAdjustingImage) return;
@@ -3267,8 +3292,9 @@ dragging = true;
 dStartX = e.clientX;
 dStartY = e.clientY;
 const cur = getCharTransform(c);
-oX = cur.x;
-oY = cur.y;
+const g = applyStageImageTransform(c);
+oX = g ? g.x : cur.x;
+oY = g ? g.y : cur.y;
 if (imgArea.setPointerCapture) imgArea.setPointerCapture(e.pointerId);
 });
 imgArea.addEventListener('pointermove', (e) => {
@@ -3283,7 +3309,7 @@ y: Math.round(Math.max(-220, Math.min(220, oY + (e.clientY - dStartY))))
 };
 applyStageImageTransform(c);
 });
-const endDrag = () => { if (dragging) { dragging = false; saveState(); } };
+const endDrag = () => { if (dragging) { dragging = false; const c = getCurrentShowcaseChar(); if(c){ const g=applyStageImageTransform(c); if(g){setCharTransform(c,{...getCharTransform(c),x:g.x,y:g.y});return;} } saveState(); } };
 imgArea.addEventListener('pointerup', endDrag);
 imgArea.addEventListener('pointercancel', endDrag);
 }
