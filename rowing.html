@@ -1,0 +1,3450 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="划船抽卡" />
+<title>划船抽卡 StepGacha（划船機正式版）</title>
+<style>
+:root {
+--bg-outer: #09060b;
+--bg-dark: #120c15;
+--bg-card: #1d1421;
+--bg-panel: #26192c;
+--border: rgba(255, 166, 209, 0.22);
+--border-strong: rgba(255, 133, 192, 0.5);
+--text-main: #fff2f8;
+--text-sub: #cfaec0;
+--pink: #ff85c0;
+--pink-hot: #ff5ca8;
+--pink-soft: #ffc2e2;
+--gold: #ffe08a;
+--ssr: #ffd97d;
+--sr: #e0a3ff;
+--r: #ff85c0;
+--green: #6ee7b7;
+--red: #ff6b93;
+--safe-top: env(safe-area-inset-top, 0px);
+--safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+* {
+box-sizing: border-box;
+touch-action: manipulation;
+margin: 0;
+padding: 0;
+-webkit-tap-highlight-color: transparent;
+user-select: none;
+}
+html, body {
+width: 100%;
+height: 100%;
+background: var(--bg-outer);
+color: var(--text-main);
+font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+overflow: hidden;
+}
+/* 地雷系黑粉格紋外殼 */
+.app-shell {
+width: 100%;
+max-width: 460px;
+height: 100%;
+height: 100dvh;
+margin: 0 auto;
+background-color: var(--bg-dark);
+background-image:
+radial-gradient(circle at 50% 0%, rgba(255, 105, 180, 0.22) 0%, rgba(18, 12, 21, 0) 58%),
+repeating-linear-gradient(45deg, rgba(255, 133, 192, 0.035) 0 14px, transparent 14px 28px),
+repeating-linear-gradient(-45deg, rgba(255, 133, 192, 0.035) 0 14px, transparent 14px 28px);
+display: flex;
+flex-direction: column;
+position: relative;
+overflow: hidden;
+box-shadow: 0 0 60px rgba(255, 92, 168, 0.16), 0 0 0 1px rgba(255, 166, 209, 0.14);
+}
+/* 裝飾性蕾絲波浪花邊（禁止攔截點擊） */
+.lace-strip-down {
+width: 100%;
+height: 10px;
+flex-shrink: 0;
+pointer-events: none;
+background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='10' viewBox='0 0 24 10'%3E%3Cpath d='M0 0 H24 V2 C20 9 16 9 12 3 C8 9 4 9 0 2 Z' fill='%2325172b'/%3E%3Cpath d='M0 2 C4 9 8 9 12 3 C16 9 20 9 24 2' fill='none' stroke='%23ff99cc' stroke-opacity='0.55' stroke-width='1.1'/%3E%3Ccircle cx='6' cy='5.2' r='1' fill='%23ffd1ea' fill-opacity='0.65'/%3E%3Ccircle cx='18' cy='5.2' r='1' fill='%23ffd1ea' fill-opacity='0.65'/%3E%3C/svg%3E");
+background-repeat: repeat-x;
+background-size: 24px 10px;
+z-index: 22;
+}
+.lace-strip-up {
+width: 100%;
+height: 10px;
+flex-shrink: 0;
+pointer-events: none;
+background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='10' viewBox='0 0 24 10'%3E%3Cpath d='M0 10 H24 V8 C20 1 16 1 12 7 C8 1 4 1 0 8 Z' fill='%23180f1d'/%3E%3Cpath d='M0 8 C4 1 8 1 12 7 C16 1 20 1 24 8' fill='none' stroke='%23ff99cc' stroke-opacity='0.55' stroke-width='1.1'/%3E%3Ccircle cx='6' cy='4.8' r='1' fill='%23ffd1ea' fill-opacity='0.65'/%3E%3Ccircle cx='18' cy='4.8' r='1' fill='%23ffd1ea' fill-opacity='0.65'/%3E%3C/svg%3E");
+background-repeat: repeat-x;
+background-size: 24px 10px;
+z-index: 22;
+}
+.bow-svg {
+display: inline-block;
+vertical-align: middle;
+flex-shrink: 0;
+pointer-events: none;
+filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.55));
+}
+/* 頂部狀態列 */
+.top-bar {
+display: flex;
+align-items: center;
+justify-content: space-between;
+padding: calc(10px + var(--safe-top)) 14px 8px;
+gap: 8px;
+background: linear-gradient(180deg, #2b1a32 0%, #25172b 100%);
+z-index: 25;
+flex-shrink: 0;
+}
+.brand-title {
+display: inline-flex;
+align-items: center;
+gap: 6px;
+font-size: 16px;
+font-weight: 800;
+letter-spacing: 0.6px;
+color: var(--pink-soft);
+text-shadow: 0 0 12px rgba(255, 92, 168, 0.45);
+}
+.top-right-group {
+display: flex;
+align-items: center;
+gap: 6px;
+}
+.icon-mini-btn {
+width: 32px;
+height: 32px;
+border-radius: 50%;
+border: 1px solid var(--border-strong);
+background: rgba(15, 9, 19, 0.72);
+color: var(--pink-soft);
+font-size: 14px;
+display: flex;
+align-items: center;
+justify-content: center;
+cursor: pointer;
+transition: transform 0.15s ease, background 0.15s ease;
+}
+.icon-mini-btn:active { transform: scale(0.92); background: rgba(255, 92, 168, 0.25); }
+.bank-pill {
+display: inline-flex;
+align-items: center;
+gap: 5px;
+padding: 6px 12px;
+border-radius: 999px;
+background: linear-gradient(135deg, rgba(255, 92, 168, 0.24), rgba(18, 10, 22, 0.9));
+border: 1px solid rgba(255, 133, 192, 0.55);
+color: var(--pink-soft);
+font-size: 13px;
+font-weight: 800;
+font-variant-numeric: tabular-nums;
+box-shadow: 0 2px 10px rgba(255, 92, 168, 0.2);
+}
+.bank-pill .bank-label { font-size: 10px; color: var(--pink); font-weight: 700; }
+/* 頁面容器 */
+.views-container {
+flex: 1;
+min-height: 0;
+position: relative;
+overflow: hidden;
+}
+.view {
+position: absolute;
+inset: 0;
+display: none;
+overflow-y: auto;
+-webkit-overflow-scrolling: touch;
+}
+.view.active { display: block; }
+.view-inner {
+display: flex;
+flex-direction: column;
+gap: 12px;
+padding: 10px 14px 28px;
+}
+.view-inner > * { flex-shrink: 0; }
+/* ========== 1. 主頁 ========== */
+#view-home.active {
+display: flex;
+flex-direction: column;
+overflow: hidden;
+padding: 6px 12px 10px;
+gap: 8px;
+}
+.stage-wrapper {
+flex: 1;
+min-height: 0;
+width: 100%;
+display: flex;
+align-items: center;
+justify-content: center;
+position: relative;
+}
+.nav-arrow {
+position: absolute;
+top: 50%;
+transform: translateY(-50%);
+width: 36px;
+height: 36px;
+border-radius: 50%;
+border: 1px solid rgba(255, 166, 209, 0.45);
+background: rgba(15, 9, 18, 0.68);
+backdrop-filter: blur(6px);
+color: var(--pink-soft);
+font-size: 22px;
+line-height: 1;
+display: flex;
+align-items: center;
+justify-content: center;
+cursor: pointer;
+z-index: 15;
+}
+.nav-arrow:active { transform: translateY(-50%) scale(0.9); background: rgba(255, 92, 168, 0.6); }
+.nav-arrow.left { left: 8px; }
+.nav-arrow.right { right: 8px; }
+.nav-arrow.hidden { display: none; }
+.char-card {
+width: 100%;
+height: 100%;
+border-radius: 22px;
+position: relative;
+overflow: hidden;
+background: linear-gradient(170deg, #27182f 0%, #140d18 100%);
+border: 1.5px solid rgba(255, 133, 192, 0.42);
+box-shadow: 0 14px 36px rgba(0, 0, 0, 0.58), inset 0 0 0 3px rgba(255, 166, 209, 0.08);
+display: flex;
+flex-direction: column;
+}
+.char-card::after {
+content: "";
+position: absolute;
+inset: 5px;
+border-radius: 17px;
+border: 1px dashed rgba(255, 180, 220, 0.22);
+pointer-events: none;
+z-index: 3;
+}
+.char-card.rarity-SSR {
+border-color: rgba(255, 217, 125, 0.72);
+box-shadow: 0 12px 38px rgba(255, 180, 120, 0.22), inset 0 0 0 3px rgba(255, 217, 125, 0.1);
+}
+.char-card.rarity-SR {
+border-color: rgba(224, 163, 255, 0.65);
+box-shadow: 0 12px 34px rgba(224, 163, 255, 0.18);
+}
+.char-card.rarity-R { border-color: rgba(255, 133, 192, 0.5); }
+.card-top-lace {
+position: absolute;
+top: 0; left: 0; right: 0;
+height: 11px;
+background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='11' viewBox='0 0 22 11'%3E%3Cpath d='M0 0 H22 V2 C18 9 14 9 11 3 C8 9 4 9 0 2 Z' fill='%23ff85c0' fill-opacity='0.22'/%3E%3Cpath d='M0 2 C4 9 8 9 11 3 C14 9 18 9 22 2' fill='none' stroke='%23ffc2e2' stroke-opacity='0.45' stroke-width='1'/%3E%3C/svg%3E");
+background-repeat: repeat-x;
+pointer-events: none;
+z-index: 6;
+}
+.card-center-bow {
+position: absolute;
+top: 4px;
+left: 50%;
+transform: translateX(-50%);
+pointer-events: none;
+z-index: 8;
+}
+.char-card-top {
+position: absolute;
+top: 12px; left: 12px; right: 12px;
+display: flex;
+align-items: center;
+justify-content: space-between;
+z-index: 10;
+pointer-events: none;
+}
+.char-card-top > * { pointer-events: auto; }
+.card-top-left-badges, .card-top-actions { display: flex; align-items: center; gap: 6px; }
+.rarity-badge {
+padding: 4px 10px;
+border-radius: 999px;
+font-size: 11px;
+font-weight: 800;
+letter-spacing: 0.8px;
+box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+.rarity-badge.SSR { background: linear-gradient(135deg, #ffe79e, #ff9ebb); color: #2b0f1b; }
+.rarity-badge.SR { background: linear-gradient(135deg, #eabfff, #b453e8); color: #fff; }
+.rarity-badge.R { background: linear-gradient(135deg, #ffaad5, #d64b91); color: #fff; }
+.char-owned-tag {
+font-size: 11px;
+font-weight: 800;
+color: #ffe3f1;
+background: rgba(255, 92, 168, 0.25);
+border: 1px solid rgba(255, 133, 192, 0.45);
+padding: 2px 8px;
+border-radius: 999px;
+flex-shrink: 0;
+}
+.quick-action-btn {
+padding: 5px 10px;
+border-radius: 999px;
+border: 1px solid rgba(255, 166, 209, 0.4);
+background: rgba(18, 11, 22, 0.78);
+backdrop-filter: blur(6px);
+color: var(--pink-soft);
+font-size: 11px;
+font-weight: 700;
+cursor: pointer;
+}
+.quick-action-btn:active { transform: scale(0.95); }
+.quick-action-btn.active { background: var(--pink-hot); border-color: #fff; color: #fff; }
+.char-image-area {
+flex: 1;
+min-height: 0;
+width: 100%;
+position: relative;
+display: flex;
+align-items: center;
+justify-content: center;
+overflow: hidden;
+background: radial-gradient(circle at 50% 45%, rgba(255, 105, 180, 0.16), transparent 72%);
+}
+.char-image-area.adjusting {
+cursor: grab;
+touch-action: none;
+outline: 2px dashed rgba(255, 133, 192, 0.85);
+outline-offset: -8px;
+}
+.char-image-area.adjusting:active { cursor: grabbing; }
+/* 原始圖片始終完整保留；只有卡片視窗遮住超出範圍的部分。 */
+.char-image-area #stage-char-img {
+position: absolute;
+display: block;
+max-width: none;
+max-height: none;
+object-fit: contain;
+pointer-events: none;
+visibility: hidden;
+}
+.adjust-hint-pill {
+position: absolute;
+bottom: 10px;
+left: 50%;
+transform: translateX(-50%);
+padding: 4px 12px;
+border-radius: 999px;
+background: rgba(255, 92, 168, 0.92);
+color: #fff;
+font-size: 11px;
+font-weight: 700;
+pointer-events: none;
+display: none;
+white-space: nowrap;
+z-index: 12;
+}
+.char-image-area.adjusting .adjust-hint-pill { display: block; }
+/* 角色名稱浮在首頁圖片上，不佔用圖片高度 */
+.stage-char-name {
+position: absolute; left: 12px; right: 12px; bottom: 9px; z-index: 9;
+padding: 8px 10px; text-align: center; color: #fff; font-size: 16px;
+font-weight: 900; letter-spacing: .3px;
+-webkit-text-stroke: 0 transparent;
+text-shadow:
+0 0 2px rgba(0,0,0,.98),
+0 0 5px rgba(0,0,0,.96),
+0 0 10px rgba(0,0,0,.92),
+0 2px 14px rgba(0,0,0,.88);
+background: none; border: none; box-shadow: none;
+overflow: hidden; text-overflow: ellipsis;
+white-space: nowrap; pointer-events: none;
+}
+.char-image-area.adjusting .stage-char-name { display: none; }
+.character-name-label { padding: 6px 5px; font-size: 12px; font-weight: 800;
+color: var(--pink-soft); text-align: center; overflow: hidden; white-space: nowrap;
+text-overflow: ellipsis; background: rgba(255,133,192,.07); }
+.character-name-row { display: flex; align-items: center; gap: 8px; }
+.character-name-row input { flex: 1; min-width: 0; }
+.character-name-row button { flex-shrink: 0; }
+
+.empty-stage-card {
+width: 100%;
+height: 100%;
+border-radius: 22px;
+background: linear-gradient(165deg, #25172c 0%, #130c17 100%);
+border: 1.5px dashed rgba(255, 133, 192, 0.45);
+display: none;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+padding: 24px;
+text-align: center;
+gap: 12px;
+position: relative;
+overflow: hidden;
+}
+.empty-stage-card.show { display: flex; }
+.empty-stage-icon { font-size: 52px; }
+.empty-stage-title { font-size: 18px; font-weight: 800; color: var(--pink-soft); }
+.empty-stage-desc { font-size: 13px; color: var(--text-sub); line-height: 1.6; max-width: 260px; }
+.empty-go-gacha-btn {
+margin-top: 4px;
+padding: 11px 22px;
+border-radius: 999px;
+border: 1px solid rgba(255, 194, 226, 0.55);
+background: linear-gradient(135deg, var(--pink-hot) 0%, #9b2c6d 100%);
+color: #fff;
+font-size: 14px;
+font-weight: 800;
+cursor: pointer;
+}
+.stage-dots { display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.stage-counter { font-size: 11px; color: var(--text-sub); font-variant-numeric: tabular-nums; }
+/* 首頁底部控制區 */
+/* 兩個控制區使用相同版面高度，調整前後圖片卡尺寸不變 */
+.home-controls { display: grid; grid-template-columns: minmax(0, 1fr); flex-shrink: 0; }
+.home-controls-panel { grid-area: 1 / 1; display: flex; flex-direction: column; gap: 8px; }
+.home-controls-panel.hidden { visibility: hidden; pointer-events: none; }
+.hero-ring-card {
+background: linear-gradient(145deg, rgba(255, 92, 168, 0.14), rgba(24, 15, 29, 0.92));
+border: 1px solid rgba(255, 133, 192, 0.36);
+border-radius: 18px;
+padding: 10px 12px;
+display: flex;
+align-items: center;
+gap: 12px;
+}
+.ring-wrap { width: 78px; height: 78px; position: relative; flex-shrink: 0; }
+.ring-svg { width: 78px; height: 78px; transform: rotate(-90deg); pointer-events: none; }
+.ring-bg { fill: none; stroke: rgba(255, 166, 209, 0.14); stroke-width: 8; }
+.ring-fg { fill: none; stroke: url(#ringGrad); stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset 0.4s ease; }
+.ring-center {
+position: absolute; inset: 0; pointer-events: none;
+display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.ring-pct { font-size: 15px; font-weight: 800; color: var(--pink-soft); font-variant-numeric: tabular-nums; line-height: 1.1; }
+.ring-sub { font-size: 9px; color: var(--text-sub); margin-top: 2px; }
+.hero-ring-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.hero-top-line { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.hero-title { font-size: 12px; color: var(--text-sub); font-weight: 700; }
+.hero-goal-tag { font-size: 11px; color: var(--pink); font-weight: 700; font-variant-numeric: tabular-nums; }
+.hero-big-steps { font-size: 22px; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.hero-big-steps span { font-size: 12px; font-weight: 600; color: var(--text-sub); margin-left: 3px; }
+.hero-metrics-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+.hero-metric {
+background: rgba(10, 6, 13, 0.45);
+border: 1px solid rgba(255, 166, 209, 0.14);
+border-radius: 9px;
+padding: 4px 5px;
+text-align: center;
+}
+.hero-metric-v { font-size: 11px; font-weight: 800; color: var(--pink-soft); font-variant-numeric: tabular-nums; }
+.hero-metric-l { font-size: 9px; color: var(--text-sub); margin-top: 1px; }
+/* 全寬＋ 記錄划船運動按鈕 */
+.sensor-full-btn {
+width: 100%;
+padding: 11px 14px;
+border-radius: 15px;
+border: 1px solid rgba(255, 133, 192, 0.5);
+background: linear-gradient(135deg, #2b1833 0%, #190f1f 100%);
+color: var(--pink-soft);
+font-size: 14px;
+font-weight: 800;
+display: flex;
+align-items: center;
+justify-content: center;
+gap: 8px;
+cursor: pointer;
+transition: all 0.2s ease;
+box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+.sensor-full-btn:active { transform: scale(0.98); }
+.sensor-full-btn.active {
+background: linear-gradient(135deg, rgba(16, 94, 72, 0.85), rgba(14, 48, 42, 0.92));
+border-color: rgba(110, 231, 183, 0.65);
+color: #a7f3d0;
+}
+.sensor-dot {
+width: 9px;
+height: 9px;
+border-radius: 50%;
+background: var(--pink);
+}
+.sensor-full-btn.active .sensor-dot {
+background: var(--green);
+box-shadow: 0 0 10px var(--green);
+animation: pulseDot 1.4s infinite;
+}
+@keyframes pulseDot {
+0%, 100% { transform: scale(1); opacity: 1; }
+50% { transform: scale(1.4); opacity: 0.55; }
+}
+/* 圖片縮放調整列（位於卡片下方外部，不遮擋圖片） */
+.zoom-toolbar {
+grid-area: 1 / 1;
+display: flex;
+visibility: hidden;
+pointer-events: none;
+flex-direction: column;
+justify-content: center;
+gap: 10px;
+padding: 13px 14px;
+min-height: 146px;
+border-radius: 18px;
+background: linear-gradient(145deg, rgba(255, 92, 168, 0.18), rgba(20, 12, 25, 0.96));
+border: 1.5px solid rgba(255, 133, 192, 0.55);
+box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+.zoom-toolbar.open { visibility: visible; pointer-events: auto; }
+.zoom-row { display: flex; align-items: center; gap: 8px; }
+.zoom-step-btn {
+width: 30px; height: 30px; border-radius: 10px;
+border: 1px solid var(--border-strong);
+background: rgba(255, 133, 192, 0.14);
+color: #fff; font-size: 16px; font-weight: 800; cursor: pointer; flex-shrink: 0;
+}
+.zoom-slider { flex: 1; accent-color: var(--pink-hot); height: 6px; }
+.zoom-pct { font-size: 12px; font-weight: 800; color: var(--pink-soft); width: 42px; text-align: right; font-variant-numeric: tabular-nums; }
+.zoom-actions { display: flex; gap: 8px; }
+.zoom-mini-btn {
+flex: 1; padding: 7px; border-radius: 10px;
+border: 1px solid var(--border); background: rgba(255, 255, 255, 0.06);
+color: var(--text-main); font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.zoom-mini-btn.done { background: linear-gradient(135deg, var(--pink-hot), #c73882); border-color: transparent; color: #fff; }
+/* ========== 共用卡片 ========== */
+.jirai-card {
+background: linear-gradient(165deg, rgba(35, 22, 42, 0.94) 0%, rgba(20, 12, 24, 0.96) 100%);
+border: 1px solid rgba(255, 133, 192, 0.3);
+border-radius: 18px;
+padding: 13px;
+box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+}
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.section-title { font-size: 14px; font-weight: 800; color: var(--pink-soft); display: inline-flex; align-items: center; gap: 6px; }
+.seg-toggle {
+display: inline-flex;
+background: rgba(10, 6, 13, 0.55);
+border: 1px solid var(--border);
+border-radius: 999px;
+padding: 2px;
+gap: 2px;
+}
+.seg-btn {
+border: none; background: transparent; color: var(--text-sub);
+font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 999px; cursor: pointer;
+}
+.seg-btn.active { background: linear-gradient(135deg, var(--pink-hot), #b83276); color: #fff; }
+/* ========== 2. 划船日曆 ========== */
+.cal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.cal-month-title { font-size: 16px; font-weight: 800; color: var(--pink-soft); display: inline-flex; align-items: center; gap: 6px; }
+.cal-nav-group { display: flex; align-items: center; gap: 6px; }
+.cal-nav-btn {
+width: 30px; height: 30px; border-radius: 9px; border: 1px solid var(--border);
+background: rgba(255, 133, 192, 0.1); color: var(--pink-soft); font-size: 17px; cursor: pointer;
+}
+.cal-today-btn {
+padding: 0 9px; height: 30px; border-radius: 9px; border: 1px solid var(--border);
+background: rgba(255, 133, 192, 0.1); color: var(--pink-soft); font-size: 11px; font-weight: 700; cursor: pointer;
+}
+.cal-weekdays { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 11px; color: var(--text-sub); margin-bottom: 7px; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.cal-day {
+aspect-ratio: 1 / 1.14; border-radius: 11px; background: rgba(255, 255, 255, 0.03);
+border: 1px solid transparent; display: flex; flex-direction: column; align-items: center;
+justify-content: center; gap: 2px; cursor: pointer; padding: 2px; position: relative; color: var(--text-main);
+}
+.cal-day.empty { background: transparent; cursor: default; pointer-events: none; }
+.cal-day.has-steps { background: rgba(255, 92, 168, 0.16); border-color: rgba(255, 133, 192, 0.35); }
+.cal-day.goal-hit { background: rgba(110, 231, 183, 0.18); border-color: rgba(110, 231, 183, 0.5); }
+.cal-day.today { border-color: var(--gold); box-shadow: inset 0 0 0 1px rgba(255, 224, 138, 0.45); }
+.cal-day.selected { background: linear-gradient(135deg, var(--pink-hot), #9c2b68); border-color: #fff; }
+.cal-day-num { font-size: 12px; font-weight: 700; }
+.cal-day-steps { font-size: 9px; color: #f6d5e6; font-variant-numeric: tabular-nums; line-height: 1; }
+.cal-day.selected .cal-day-steps { color: #fff; }
+.cal-goal-dot { position: absolute; top: 3px; right: 4px; width: 5px; height: 5px; border-radius: 50%; background: var(--green); pointer-events: none; }
+.cal-pull-star { position: absolute; top: 1px; left: 3px; font-size: 8px; color: var(--gold); line-height: 1; pointer-events: none; }
+.cal-legend { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 10px; font-size: 10px; color: var(--text-sub); }
+.legend-item { display: inline-flex; align-items: center; gap: 4px; }
+.legend-dot { width: 8px; height: 8px; border-radius: 3px; }
+.day-pulls-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+.day-pull-tile {
+background: rgba(13, 8, 17, 0.72); border: 1px solid var(--border); border-radius: 13px;
+overflow: hidden; cursor: pointer; position: relative; display: flex; flex-direction: column;
+}
+.day-pull-tile.SSR { border-color: rgba(255, 217, 125, 0.7); }
+.day-pull-tile.SR { border-color: rgba(224, 163, 255, 0.6); }
+.day-pull-tile.R { border-color: rgba(255, 133, 192, 0.45); }
+.day-pull-thumb {
+aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; padding: 5px;
+background: radial-gradient(circle, rgba(255, 133, 192, 0.12), transparent 72%);
+}
+.day-pull-thumb img { max-width: 100%; max-height: 100%; object-fit: contain; pointer-events: none; }
+.day-pull-count {
+position: absolute; top: 4px; right: 4px; pointer-events: none;
+background: linear-gradient(135deg, var(--pink-hot), #a62568);
+color: #fff; font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 999px;
+box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+.day-pulls-empty {
+margin-top: 8px; padding: 14px; border-radius: 12px;
+border: 1px dashed rgba(255, 166, 209, 0.25); text-align: center; font-size: 12px; color: var(--text-sub);
+}
+.avg-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.avg-card {
+background: rgba(24, 14, 30, 0.85); border: 1px solid var(--border); border-radius: 14px;
+padding: 10px 6px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 3px;
+}
+.avg-card.week { border-top: 2px solid var(--pink); }
+.avg-card.month { border-top: 2px solid var(--sr); }
+.avg-card.year { border-top: 2px solid var(--gold); }
+.avg-label { font-size: 11px; color: var(--text-sub); font-weight: 700; }
+.avg-val { font-size: 17px; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; }
+.chart-summary-line {
+display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--text-sub);
+background: rgba(10, 6, 13, 0.5); border-radius: 10px; padding: 7px 10px; margin-top: 8px; gap: 8px;
+}
+.chart-summary-line strong { color: var(--pink-soft); font-variant-numeric: tabular-nums; }
+.chart-stage {
+height: 128px; position: relative; display: flex; align-items: flex-end; gap: 4px;
+padding-top: 14px; padding-bottom: 20px; margin-top: 8px; border-bottom: 1px solid rgba(255, 166, 209, 0.14);
+}
+.chart-goal-line { position: absolute; left: 0; right: 0; border-top: 1px dashed rgba(110, 231, 183, 0.55); pointer-events: none; z-index: 2; }
+.chart-goal-tag { position: absolute; right: 0; top: -14px; font-size: 9px; color: var(--green); background: rgba(18, 12, 21, 0.88); padding: 1px 4px; border-radius: 4px; pointer-events: none; }
+.bar-col { flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; position: relative; cursor: pointer; min-width: 0; }
+.bar-fill { width: 100%; max-width: 24px; min-height: 3px; border-radius: 5px 5px 2px 2px; background: linear-gradient(180deg, var(--pink) 0%, #9b2663 100%); transition: height 0.28s ease; }
+.bar-col.hit .bar-fill { background: linear-gradient(180deg, #6ee7b7 0%, #059669 100%); }
+.bar-col.zero .bar-fill { background: rgba(255, 166, 209, 0.12); }
+.bar-col.active .bar-fill { box-shadow: 0 0 0 1.5px #fff; filter: brightness(1.18); }
+.bar-label { position: absolute; bottom: -18px; font-size: 9px; color: var(--text-sub); white-space: nowrap; font-variant-numeric: tabular-nums; pointer-events: none; }
+.bar-col.active .bar-label { color: #fff; font-weight: 700; }
+.cal-detail-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.cal-detail-date { font-size: 12px; color: var(--text-sub); display: flex; align-items: center; gap: 6px; }
+.goal-status-badge { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; }
+.goal-status-badge.hit { background: rgba(110, 231, 183, 0.18); color: var(--green); }
+.goal-status-badge.miss { background: rgba(255, 166, 209, 0.1); color: var(--text-sub); }
+.cal-detail-steps { font-size: 22px; font-weight: 800; margin-top: 2px; color: #fff; font-variant-numeric: tabular-nums; }
+.cal-detail-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; padding-top: 9px; border-top: 1px solid rgba(255, 166, 209, 0.12); }
+.cal-note { font-size: 11px; color: var(--text-sub); text-align: center; line-height: 1.5; }
+/* ========== 3. 背包（抽獎機 + 共用能量條 + 已擁有角色） ========== */
+.gacha-machine-card {
+background: linear-gradient(160deg, #32183a 0%, #170d1d 100%);
+border: 1.5px solid rgba(255, 133, 192, 0.55);
+border-radius: 22px; padding: 16px 14px;
+box-shadow: 0 10px 30px rgba(255, 92, 168, 0.18);
+display: flex; flex-direction: column; gap: 12px;
+}
+.gacha-machine-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.gacha-machine-title { font-size: 17px; font-weight: 800; color: #fff; display: inline-flex; align-items: center; gap: 6px; }
+.gacha-bank-row {
+display: flex; align-items: center; justify-content: space-between;
+background: rgba(10, 5, 13, 0.55); border: 1px solid rgba(255, 166, 209, 0.24);
+border-radius: 14px; padding: 10px 13px; gap: 8px;
+}
+.gacha-bank-num { font-size: 20px; font-weight: 800; color: var(--pink-soft); font-variant-numeric: tabular-nums; }
+.gacha-btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.gacha-btn {
+border: 1.5px solid rgba(255, 220, 238, 0.35); border-radius: 16px; min-height: 64px;
+padding: 12px 10px; color: #fff; cursor: pointer;
+display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+}
+.gacha-btn:active { transform: scale(0.97); }
+.gacha-btn.single { background: linear-gradient(135deg, #ff5ca8 0%, #a3296e 100%); box-shadow: 0 6px 20px rgba(255, 92, 168, 0.35); }
+.gacha-btn.multi { background: linear-gradient(135deg, #c060ff 0%, #6d1f8c 100%); box-shadow: 0 6px 20px rgba(192, 96, 255, 0.32); }
+.gacha-btn.disabled { opacity: 0.5; box-shadow: none; }
+.gacha-btn-title { font-size: 16px; font-weight: 800; color: #fff; }
+.gacha-btn-cost { font-size: 12px; font-weight: 700; color: #ffe6f3; font-variant-numeric: tabular-nums; }
+/* 共用能量條卡片 */
+.shared-energy-card {
+background: linear-gradient(145deg, rgba(255, 92, 168, 0.16), rgba(22, 13, 28, 0.96));
+border: 1.5px solid rgba(255, 133, 192, 0.45);
+border-radius: 18px;
+padding: 13px 14px;
+display: flex;
+flex-direction: column;
+gap: 8px;
+box-shadow: 0 6px 20px rgba(255, 92, 168, 0.12);
+}
+.shared-energy-head {
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 8px;
+}
+.shared-energy-val {
+font-size: 15px;
+font-weight: 800;
+color: var(--gold);
+font-variant-numeric: tabular-nums;
+}
+.redeem-ready-badge {
+display: none;
+align-self: flex-start;
+padding: 3px 10px;
+border-radius: 999px;
+background: linear-gradient(135deg, #ffe08a, #ff85c0);
+color: #2b0f1b;
+font-size: 11px;
+font-weight: 800;
+box-shadow: 0 0 14px rgba(255, 224, 138, 0.55);
+animation: glowPulse 1.8s infinite;
+}
+.redeem-ready-badge.show { display: inline-flex; align-items: center; gap: 4px; }
+@keyframes glowPulse {
+0%, 100% { box-shadow: 0 0 10px rgba(255, 224, 138, 0.45); }
+50% { box-shadow: 0 0 18px rgba(255, 133, 192, 0.8); }
+}
+.energy-bar-track {
+width: 100%;
+height: 12px;
+border-radius: 999px;
+background: rgba(255, 166, 209, 0.14);
+overflow: hidden;
+border: 1px solid rgba(255, 166, 209, 0.24);
+}
+.energy-bar-fill {
+height: 100%;
+width: 0%;
+border-radius: 999px;
+background: linear-gradient(90deg, #ff5ca8 0%, #ff99cc 55%, #ffe08a 100%);
+transition: width 0.3s ease;
+}
+.shared-energy-desc {
+font-size: 11px;
+color: var(--text-sub);
+line-height: 1.5;
+}
+.bag-empty-box {
+padding: 26px 18px; border-radius: 18px; border: 1.5px dashed rgba(255, 133, 192, 0.35);
+background: rgba(20, 12, 24, 0.72); text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px;
+}
+/* 角色網格（純圖無名字） */
+.roster-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.roster-item {
+background: rgba(24, 14, 30, 0.9); border: 1px solid var(--border); border-radius: 16px;
+overflow: hidden; cursor: pointer; display: flex; flex-direction: column; position: relative;
+}
+.roster-item:active { transform: scale(0.96); }
+.roster-item.SSR { border-color: rgba(255, 217, 125, 0.55); }
+.roster-item.SR { border-color: rgba(224, 163, 255, 0.5); }
+.roster-thumb {
+aspect-ratio: 3 / 4; background: #130b18; position: relative; overflow: hidden;
+display: flex; align-items: center; justify-content: center;
+}
+.roster-thumb img { width: 100%; height: 100%; object-fit: contain; padding: 6px; pointer-events: none; }
+.roster-item.locked .roster-thumb img { filter: brightness(0.28) saturate(0.4); }
+.roster-rarity-dot {
+position: absolute; top: 6px; left: 6px; font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 6px; pointer-events: none;
+}
+.roster-rarity-dot.SSR { background: var(--ssr); color: #2b0f1b; }
+.roster-rarity-dot.SR { background: var(--sr); color: #250b33; }
+.roster-rarity-dot.R { background: var(--pink); color: #2b0f1b; }
+.roster-outfit-badge {
+position: absolute; top: 6px; right: 6px; font-size: 10px; font-weight: 800; padding: 2px 6px; pointer-events: none;
+border-radius: 999px; background: rgba(18, 10, 24, 0.84); border: 1px solid rgba(255, 166, 209, 0.38); color: var(--pink-soft);
+}
+.roster-count {
+position: absolute; bottom: 5px; right: 5px; font-size: 10px; font-weight: 800; padding: 2px 6px; pointer-events: none;
+border-radius: 999px; background: rgba(15, 8, 20, 0.82); border: 1px solid rgba(255, 166, 209, 0.3); color: var(--pink-soft);
+}
+/* ========== 4. 設定頁 ========== */
+.settings-box { display: flex; flex-direction: column; gap: 11px; }
+.settings-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
+.roster-collapse-body { display: none; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255, 166, 209, 0.14); }
+.roster-collapse-body.open { display: block; }
+.primary-sm-btn {
+padding: 8px 12px; border-radius: 12px; border: 1px solid rgba(255, 194, 226, 0.35);
+background: linear-gradient(135deg, var(--pink-hot), #a3296e); color: #fff; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap;
+}
+.primary-sm-btn:active { transform: scale(0.96); }
+.outline-btn {
+padding: 7px 11px; border-radius: 10px; border: 1px solid var(--border-strong);
+background: rgba(255, 133, 192, 0.1); color: var(--pink-soft); font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
+}
+.outline-btn:active { transform: scale(0.96); }
+/* 底部 4 分頁導覽列 */
+.bottom-nav {
+display: grid; grid-template-columns: repeat(4, 1fr);
+padding: 6px 6px calc(8px + var(--safe-bottom)); background: #180f1d; flex-shrink: 0; z-index: 25;
+}
+.nav-tab {
+border: none; background: transparent; color: var(--text-sub);
+display: flex; flex-direction: column; align-items: center; gap: 2px;
+padding: 5px 0; cursor: pointer; font-size: 11px; font-weight: 700;
+}
+.nav-tab .nav-icon { font-size: 18px; line-height: 1.15; }
+.nav-tab.active { color: var(--pink); text-shadow: 0 0 10px rgba(255, 92, 168, 0.5); }
+/* ========== 彈窗 Modal（預設 display:none 絕不攔截點擊） ========== */
+.modal-backdrop {
+position: fixed; inset: 0; background: rgba(7, 4, 10, 0.8); backdrop-filter: blur(6px);
+display: none; align-items: center; justify-content: center; padding: 16px; z-index: 120;
+}
+.modal-backdrop.open { display: flex; }
+.modal-card {
+width: 100%; max-width: 396px; max-height: 88dvh; overflow-y: auto;
+background: linear-gradient(170deg, #281931 0%, #150d1a 100%);
+border: 1.5px solid rgba(255, 133, 192, 0.48); border-radius: 22px; padding: 18px;
+box-shadow: 0 20px 50px rgba(0, 0, 0, 0.68); animation: popIn 0.2s ease;
+}
+@keyframes popIn { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.modal-title { font-size: 17px; font-weight: 800; color: var(--pink-soft); }
+.modal-close {
+width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--border);
+background: rgba(255, 133, 192, 0.12); color: var(--pink-soft); font-size: 18px; cursor: pointer;
+}
+.field-group { margin-bottom: 12px; }
+.field-label { display: block; font-size: 12px; color: var(--text-sub); margin-bottom: 5px; font-weight: 700; }
+.field-input, .field-select {
+width: 100%; padding: 10px 12px; border-radius: 12px;
+border: 1px solid rgba(255, 166, 209, 0.28); background: rgba(10, 6, 13, 0.6);
+color: #fff; font-size: 14px; outline: none; user-select: text;
+}
+.preset-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.preset-chip {
+padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border);
+background: rgba(255, 133, 192, 0.1); color: var(--pink-soft); font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.check-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--pink-soft); margin-top: 10px; cursor: pointer; }
+.check-row input { width: 16px; height: 16px; accent-color: var(--pink-hot); }
+.modal-actions { display: flex; gap: 8px; margin-top: 14px; }
+.btn-full { flex: 1; padding: 11px; border-radius: 12px; border: none; font-size: 14px; font-weight: 800; cursor: pointer; }
+.btn-primary { background: linear-gradient(135deg, var(--pink-hot), #a3296e); color: #fff; }
+.btn-gold { background: linear-gradient(135deg, #ffe08a, #ff7eb3); color: #2b0f1b; box-shadow: 0 4px 16px rgba(255, 224, 138, 0.35); }
+.btn-secondary { background: rgba(255, 255, 255, 0.1); color: #fff; }
+.btn-danger { background: rgba(255, 107, 147, 0.18); color: var(--red); border: 1px solid rgba(255, 107, 147, 0.4); }
+.btn-full:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+.upload-preview-box {
+width: 100%; height: 170px; border-radius: 14px; background: rgba(10, 6, 13, 0.55);
+border: 1.5px dashed rgba(255, 133, 192, 0.4); display: flex; align-items: center;
+justify-content: center; overflow: hidden; margin-bottom: 10px; cursor: pointer;
+}
+.upload-preview-box img { max-width: 100%; max-height: 100%; object-fit: contain; pointer-events: none; }
+/* 服飾彈窗與共用能量兌換 */
+.outfit-modal-preview {
+width: 100%; height: 245px; border-radius: 18px;
+background: radial-gradient(circle at 50% 45%, rgba(255, 133, 192, 0.16), rgba(12, 7, 16, 0.92));
+border: 1.5px solid var(--border-strong); position: relative;
+display: flex; align-items: center; justify-content: center; overflow: hidden; margin-bottom: 12px;
+}
+.outfit-modal-preview img { width: 100%; height: 100%; object-fit: contain; padding: 8px; transition: filter 0.25s ease; pointer-events: none; }
+.outfit-modal-preview.locked img { filter: brightness(0.32) saturate(0.45) blur(1.5px); }
+.outfit-preview-top {
+position: absolute; top: 10px; left: 10px; right: 10px;
+display: flex; align-items: center; justify-content: space-between; z-index: 5; pointer-events: none;
+}
+.outfit-preview-top > * { pointer-events: auto; }
+.outfit-lock-overlay {
+position: absolute; inset: 0; display: none; flex-direction: column; align-items: center;
+justify-content: center; gap: 6px; pointer-events: none; z-index: 4; text-align: center; padding: 16px;
+}
+.outfit-modal-preview.locked .outfit-lock-overlay { display: flex; }
+.outfit-lock-pill {
+background: rgba(16, 9, 22, 0.88); border: 1px solid rgba(255, 133, 192, 0.55);
+color: var(--pink-soft); padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 800;
+}
+.outfit-strip-wrap { display: flex; align-items: center; gap: 8px; overflow-x: auto; padding: 2px 2px 6px; margin-bottom: 10px; }
+.outfit-thumb-btn {
+width: 64px; flex-shrink: 0; border-radius: 13px; border: 1.5px solid var(--border);
+background: rgba(14, 8, 19, 0.85); overflow: hidden; cursor: pointer; padding: 0;
+display: flex; flex-direction: column; position: relative;
+}
+.outfit-thumb-btn.selected { border-color: var(--pink-hot); box-shadow: 0 0 0 1.5px rgba(255, 92, 168, 0.55); }
+.outfit-thumb-img { width: 100%; aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; background: #130b18; position: relative; }
+.outfit-thumb-img img { width: 100%; height: 100%; object-fit: contain; padding: 3px; pointer-events: none; }
+.outfit-thumb-btn.locked .outfit-thumb-img img { filter: brightness(0.32) saturate(0.4); }
+.outfit-thumb-badge {
+position: absolute; top: 3px; right: 3px; font-size: 10px; line-height: 1; pointer-events: none;
+background: rgba(16, 9, 22, 0.85); color: var(--pink-soft); padding: 2px 4px; border-radius: 6px; font-weight: 800;
+}
+.outfit-thumb-badge.equipped { background: var(--pink-hot); color: #fff; }
+.outfit-thumb-label { font-size: 10px; font-weight: 700; color: var(--text-sub); text-align: center; padding: 4px 2px; background: rgba(255, 255, 255, 0.03); }
+.outfit-thumb-btn.selected .outfit-thumb-label { color: var(--pink-soft); }
+.outfit-add-btn {
+width: 64px; height: 86px; flex-shrink: 0; border-radius: 13px;
+border: 1.5px dashed rgba(255, 133, 192, 0.45); background: rgba(255, 92, 168, 0.08);
+color: var(--pink-soft); font-size: 11px; font-weight: 800;
+display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; cursor: pointer;
+}
+.energy-box {
+background: rgba(12, 7, 17, 0.72); border: 1px solid rgba(255, 133, 192, 0.35);
+border-radius: 16px; padding: 12px; margin-bottom: 10px;
+display: flex; flex-direction: column; gap: 10px;
+}
+.energy-head { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 800; color: var(--pink-soft); font-variant-numeric: tabular-nums; }
+.outfit-manage-row {
+display: flex; align-items: center; justify-content: space-between; gap: 8px;
+background: rgba(10, 6, 14, 0.52); border: 1px solid rgba(255, 166, 209, 0.16);
+border-radius: 12px; padding: 8px 10px; margin-bottom: 10px; font-size: 12px;
+}
+.outfit-manage-row select { width: auto; padding: 5px 10px; font-size: 16px; }
+/* 抽卡結果與能量摘要 */
+.gacha-energy-summary {
+background: rgba(255, 92, 168, 0.12);
+border: 1px solid rgba(255, 133, 192, 0.4);
+border-radius: 12px;
+padding: 9px 12px;
+margin-bottom: 10px;
+font-size: 12px;
+font-weight: 700;
+color: var(--pink-soft);
+display: none;
+line-height: 1.5;
+}
+.gacha-energy-summary.show { display: block; }
+.gacha-results-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 4px 0; }
+.gacha-results-grid.single-result { grid-template-columns: 1fr; }
+.pull-card {
+background: #140c19; border-radius: 16px; overflow: hidden; border: 1.5px solid var(--border);
+text-align: center; position: relative; animation: cardReveal 0.35s ease backwards;
+}
+.pull-card.SSR { border-color: var(--ssr); box-shadow: 0 0 20px rgba(255, 217, 125, 0.35); }
+.pull-card.SR { border-color: var(--sr); box-shadow: 0 0 16px rgba(224, 163, 255, 0.28); }
+.pull-card.R { border-color: var(--pink); }
+@keyframes cardReveal { from { transform: translateY(14px) scale(0.88); opacity: 0; } to { transform: translateY(0) scale(1); opacity: 1; } }
+.pull-card-img { height: 120px; display: flex; align-items: center; justify-content: center; padding: 8px; background: radial-gradient(circle, rgba(255, 133, 192, 0.14), transparent 72%); }
+.single-result .pull-card-img { height: 210px; }
+.pull-card-img img { max-width: 100%; max-height: 100%; object-fit: contain; pointer-events: none; }
+.new-badge { position: absolute; top: 7px; right: 7px; background: var(--pink-hot); color: #fff; font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 6px; pointer-events: none; }
+.pull-item-visual { height: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: radial-gradient(circle, rgba(255, 133, 192, 0.18), transparent 72%); }
+.single-result .pull-item-visual { height: 210px; }
+.pull-item-visual .pi-emoji { font-size: 42px; line-height: 1; }
+.single-result .pull-item-visual .pi-emoji { font-size: 68px; }
+.pull-item-visual .pi-delta {
+font-size: 13px; font-weight: 800; padding: 2px 10px; border-radius: 999px;
+background: rgba(255, 92, 168, 0.25); border: 1px solid rgba(255, 133, 192, 0.55); color: var(--pink-soft);
+}
+.pull-item-visual.bomb .pi-delta { background: rgba(255, 107, 147, 0.22); border-color: rgba(255, 107, 147, 0.6); color: #ff9bb5; }
+.pull-item-visual.steps .pi-delta { background: rgba(110, 231, 183, 0.2); border-color: rgba(110, 231, 183, 0.55); color: var(--green); }
+.day-pull-item-box { aspect-ratio: 1 / 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: radial-gradient(circle, rgba(255, 133, 192, 0.14), transparent 72%); }
+.day-pull-item-box .dpi-emoji { font-size: 26px; line-height: 1; }
+.day-pull-item-box .dpi-val { font-size: 11px; font-weight: 800; color: var(--pink-soft); }
+.day-pull-item-box.bomb .dpi-val { color: #ff9bb5; }
+/* 感測器診斷彈窗 */
+.diag-list {
+display: flex; flex-direction: column; gap: 7px; font-size: 12px;
+background: rgba(10, 6, 13, 0.55); border-radius: 14px; padding: 12px; margin-bottom: 12px;
+border: 1px solid rgba(255, 166, 209, 0.16);
+}
+.diag-row { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid rgba(255, 166, 209, 0.08); padding-bottom: 5px; }
+.diag-row:last-child { border-bottom: none; padding-bottom: 0; }
+.diag-k { color: var(--text-sub); }
+.diag-v { font-weight: 700; text-align: right; word-break: break-all; font-variant-numeric: tabular-nums; }
+.diag-ok { color: var(--green); }
+.diag-err { color: var(--red); }
+/* Toast */
+.toast {
+position: fixed; top: calc(56px + var(--safe-top)); left: 50%; transform: translateX(-50%) translateY(-10px);
+background: rgba(32, 18, 39, 0.96); border: 1px solid rgba(255, 133, 192, 0.55); color: #fff;
+padding: 9px 16px; border-radius: 999px; font-size: 13px; font-weight: 700; z-index: 250;
+opacity: 0; pointer-events: none; transition: all 0.22s ease; max-width: 90%; text-align: center;
+box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast.error { border-color: rgba(255, 107, 147, 0.8); color: #ffd1df; }
+.toast.success { border-color: rgba(110, 231, 183, 0.75); color: #c7f9e5; }
+/* ========== 日模式（粉白地雷系蕾絲主題，風格與排版不變） ========== */
+:root[data-theme="day"] {
+--bg-outer: #f8dce9;
+--bg-dark: #fff5fa;
+--bg-card: #ffffff;
+--bg-panel: #ffe7f2;
+--border: rgba(244, 114, 174, 0.28);
+--border-strong: rgba(236, 72, 153, 0.48);
+--text-main: #4a1c35;
+--text-sub: #9d6382;
+--pink: #f45ca3;
+--pink-hot: #ff4f9e;
+--pink-soft: #d63384;
+--gold: #d97706;
+--ssr: #f5b935;
+--sr: #c078ff;
+--r: #ff7ab8;
+--green: #10b981;
+--red: #e11d63;
+}
+[data-theme="day"] .app-shell {
+background-color: var(--bg-dark);
+background-image:
+radial-gradient(circle at 50% 0%, rgba(255, 140, 198, 0.28) 0%, rgba(255, 245, 250, 0) 58%),
+repeating-linear-gradient(45deg, rgba(255, 133, 192, 0.075) 0 14px, transparent 14px 28px),
+repeating-linear-gradient(-45deg, rgba(255, 133, 192, 0.075) 0 14px, transparent 14px 28px);
+box-shadow: 0 0 50px rgba(236, 72, 153, 0.16), 0 0 0 1px rgba(255, 133, 192, 0.28);
+}
+[data-theme="day"] .lace-strip-down {
+background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='10' viewBox='0 0 24 10'%3E%3Cpath d='M0 0 H24 V2 C20 9 16 9 12 3 C8 9 4 9 0 2 Z' fill='%23ffe4f1'/%3E%3Cpath d='M0 2 C4 9 8 9 12 3 C16 9 20 9 24 2' fill='none' stroke='%23ff7eb8' stroke-opacity='0.75' stroke-width='1.1'/%3E%3Ccircle cx='6' cy='5.2' r='1' fill='%23ffffff'/%3E%3Ccircle cx='18' cy='5.2' r='1' fill='%23ffffff'/%3E%3C/svg%3E");
+}
+[data-theme="day"] .lace-strip-up {
+background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='10' viewBox='0 0 24 10'%3E%3Cpath d='M0 10 H24 V8 C20 1 16 1 12 7 C8 1 4 1 0 8 Z' fill='%23ffffff'/%3E%3Cpath d='M0 8 C4 1 8 1 12 7 C16 1 20 1 24 8' fill='none' stroke='%23ff7eb8' stroke-opacity='0.72' stroke-width='1.1'/%3E%3Ccircle cx='6' cy='4.8' r='1' fill='%23ffb3d9'/%3E%3Ccircle cx='18' cy='4.8' r='1' fill='%23ffb3d9'/%3E%3C/svg%3E");
+}
+[data-theme="day"] .bow-svg { filter: drop-shadow(0 2px 4px rgba(214, 51, 132, 0.22)); }
+[data-theme="day"] .brand-title .bow-svg circle,
+[data-theme="day"] .gacha-machine-title .bow-svg circle { fill: #ffffff; stroke: #ff5ca8; }
+[data-theme="day"] .card-center-bow path[fill="#180d1d"] { fill: #ffffff; stroke: #ff6fb5; }
+[data-theme="day"] .top-bar {
+background: linear-gradient(180deg, #ffdbec 0%, #ffe4f1 100%);
+}
+[data-theme="day"] .brand-title {
+color: #c82874;
+text-shadow: 0 1px 8px rgba(255, 255, 255, 0.85);
+}
+[data-theme="day"] .icon-mini-btn {
+background: rgba(255, 255, 255, 0.9);
+border-color: rgba(244, 114, 174, 0.5);
+color: #d63384;
+box-shadow: 0 2px 8px rgba(236, 72, 153, 0.12);
+}
+[data-theme="day"] .bank-pill {
+background: linear-gradient(135deg, #ffffff 0%, #ffe6f2 100%);
+border-color: rgba(244, 114, 174, 0.55);
+color: #c82874;
+box-shadow: 0 2px 10px rgba(236, 72, 153, 0.14);
+}
+[data-theme="day"] .bank-pill .bank-label { color: #e84393; }
+[data-theme="day"] .nav-arrow {
+background: rgba(255, 255, 255, 0.88);
+border-color: rgba(244, 114, 174, 0.5);
+color: #d63384;
+box-shadow: 0 4px 12px rgba(214, 51, 132, 0.15);
+}
+[data-theme="day"] .char-card {
+background: linear-gradient(170deg, #ffffff 0%, #ffeaf4 100%);
+border-color: rgba(244, 114, 174, 0.52);
+box-shadow: 0 12px 30px rgba(214, 51, 132, 0.14), inset 0 0 0 3px rgba(255, 166, 209, 0.16);
+}
+[data-theme="day"] .char-card::after { border-color: rgba(244, 114, 174, 0.32); }
+[data-theme="day"] .char-card.rarity-SSR {
+border-color: rgba(245, 185, 53, 0.85);
+box-shadow: 0 12px 32px rgba(245, 185, 53, 0.22), inset 0 0 0 3px rgba(255, 224, 138, 0.24);
+}
+[data-theme="day"] .char-card.rarity-SR {
+border-color: rgba(192, 120, 255, 0.78);
+box-shadow: 0 12px 30px rgba(192, 120, 255, 0.18);
+}
+[data-theme="day"] .char-card.rarity-R { border-color: rgba(244, 114, 174, 0.6); }
+[data-theme="day"] .card-top-lace {
+background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='11' viewBox='0 0 22 11'%3E%3Cpath d='M0 0 H22 V2 C18 9 14 9 11 3 C8 9 4 9 0 2 Z' fill='%23ff99cc' fill-opacity='0.34'/%3E%3Cpath d='M0 2 C4 9 8 9 11 3 C14 9 18 9 22 2' fill='none' stroke='%23ff5ca8' stroke-opacity='0.45' stroke-width='1'/%3E%3C/svg%3E");
+}
+[data-theme="day"] .char-owned-tag {
+color: #c82874;
+background: rgba(255, 255, 255, 0.88);
+border-color: rgba(244, 114, 174, 0.5);
+}
+[data-theme="day"] .quick-action-btn {
+background: rgba(255, 255, 255, 0.9);
+border-color: rgba(244, 114, 174, 0.48);
+color: #c82874;
+}
+[data-theme="day"] .quick-action-btn.active {
+background: var(--pink-hot);
+border-color: #fff;
+color: #fff;
+}
+[data-theme="day"] .char-image-area {
+background: radial-gradient(circle at 50% 45%, rgba(255, 133, 192, 0.2), transparent 72%);
+}
+[data-theme="day"] .empty-stage-card {
+background: linear-gradient(165deg, #ffffff 0%, #ffeaf4 100%);
+border-color: rgba(244, 114, 174, 0.55);
+}
+[data-theme="day"] .hero-ring-card {
+background: linear-gradient(145deg, #ffffff 0%, #ffeaf4 100%);
+border-color: rgba(244, 114, 174, 0.42);
+box-shadow: 0 6px 18px rgba(214, 51, 132, 0.08);
+}
+[data-theme="day"] .ring-bg { stroke: rgba(244, 114, 174, 0.18); }
+[data-theme="day"] #ringGrad stop:last-child { stop-color: #ff9ec9; }
+[data-theme="day"] .hero-big-steps { color: #4a1c35; }
+[data-theme="day"] .hero-metric {
+background: rgba(255, 255, 255, 0.86);
+border-color: rgba(244, 114, 174, 0.25);
+}
+[data-theme="day"] .sensor-full-btn {
+background: linear-gradient(135deg, #ff7ab8 0%, #ff4f9e 100%);
+border-color: rgba(255, 255, 255, 0.65);
+color: #ffffff;
+box-shadow: 0 5px 16px rgba(255, 79, 158, 0.28);
+}
+[data-theme="day"] .sensor-dot { background: #ffffff; }
+[data-theme="day"] .sensor-full-btn.active {
+background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+border-color: rgba(167, 243, 208, 0.8);
+color: #ffffff;
+}
+[data-theme="day"] .zoom-toolbar {
+background: linear-gradient(145deg, #ffffff 0%, #ffe6f2 100%);
+border-color: rgba(244, 114, 174, 0.55);
+box-shadow: 0 8px 22px rgba(214, 51, 132, 0.14);
+}
+[data-theme="day"] .zoom-step-btn {
+background: #ffe3f0;
+color: #c82874;
+}
+[data-theme="day"] .zoom-mini-btn {
+background: #ffffff;
+border-color: rgba(244, 114, 174, 0.4);
+color: #4a1c35;
+}
+[data-theme="day"] .zoom-mini-btn.done {
+background: linear-gradient(135deg, var(--pink-hot), #d63384);
+border-color: transparent;
+color: #ffffff;
+}
+[data-theme="day"] .jirai-card {
+background: linear-gradient(165deg, #ffffff 0%, #fff1f8 100%);
+border-color: rgba(244, 114, 174, 0.34);
+box-shadow: 0 6px 18px rgba(214, 51, 132, 0.08);
+}
+[data-theme="day"] .seg-toggle {
+background: #ffe8f3;
+border-color: rgba(244, 114, 174, 0.35);
+}
+[data-theme="day"] .cal-nav-btn,
+[data-theme="day"] .cal-today-btn {
+background: #ffe8f3;
+border-color: rgba(244, 114, 174, 0.38);
+color: #c82874;
+}
+[data-theme="day"] .cal-day {
+background: rgba(255, 194, 226, 0.16);
+color: #4a1c35;
+}
+[data-theme="day"] .cal-day.has-steps {
+background: rgba(255, 92, 168, 0.16);
+border-color: rgba(255, 92, 168, 0.4);
+}
+[data-theme="day"] .cal-day.goal-hit {
+background: rgba(16, 185, 129, 0.16);
+border-color: rgba(16, 185, 129, 0.48);
+}
+[data-theme="day"] .cal-day.today {
+border-color: #f59e0b;
+box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.45);
+}
+[data-theme="day"] .cal-day.selected {
+background: linear-gradient(135deg, #ff5ca8, #d63384);
+border-color: #ffffff;
+color: #ffffff;
+}
+[data-theme="day"] .cal-day-steps { color: #b83374; }
+[data-theme="day"] .cal-day.selected .cal-day-steps { color: #ffffff; }
+[data-theme="day"] .day-pull-tile {
+background: #fff7fb;
+border-color: rgba(244, 114, 174, 0.35);
+}
+[data-theme="day"] .avg-card {
+background: #fff8fc;
+border-color: rgba(244, 114, 174, 0.28);
+}
+[data-theme="day"] .avg-val,
+[data-theme="day"] .cal-detail-steps { color: #4a1c35; }
+[data-theme="day"] .chart-summary-line { background: #ffeef6; }
+[data-theme="day"] .chart-goal-tag { background: rgba(255, 255, 255, 0.92); color: #059669; }
+[data-theme="day"] .bar-col.zero .bar-fill { background: rgba(244, 114, 174, 0.18); }
+[data-theme="day"] .bar-col.active .bar-fill { box-shadow: 0 0 0 1.5px #c82874; }
+[data-theme="day"] .bar-col.active .bar-label { color: #c82874; }
+[data-theme="day"] .goal-status-badge.hit { background: rgba(16, 185, 129, 0.16); color: #047857; }
+[data-theme="day"] .goal-status-badge.miss { background: rgba(244, 114, 174, 0.14); color: #9d6382; }
+[data-theme="day"] .gacha-machine-card {
+background: linear-gradient(160deg, #ffe3f1 0%, #ffffff 100%);
+border-color: rgba(244, 114, 174, 0.58);
+box-shadow: 0 10px 26px rgba(214, 51, 132, 0.14);
+}
+[data-theme="day"] .gacha-machine-title { color: #b8226b; }
+[data-theme="day"] .gacha-bank-row {
+background: rgba(255, 255, 255, 0.88);
+border-color: rgba(244, 114, 174, 0.35);
+}
+[data-theme="day"] .gacha-btn.single {
+background: linear-gradient(135deg, #ff6fb5 0%, #e03c8a 100%);
+box-shadow: 0 6px 18px rgba(255, 79, 158, 0.3);
+}
+[data-theme="day"] .gacha-btn.multi {
+background: linear-gradient(135deg, #ff99cc 0%, #b855e8 100%);
+box-shadow: 0 6px 18px rgba(184, 85, 232, 0.25);
+}
+[data-theme="day"] .shared-energy-card {
+background: linear-gradient(145deg, #fff0f7 0%, #ffffff 100%);
+border-color: rgba(244, 114, 174, 0.48);
+box-shadow: 0 6px 18px rgba(214, 51, 132, 0.1);
+}
+[data-theme="day"] .energy-bar-track { background: rgba(244, 114, 174, 0.18); }
+[data-theme="day"] .bag-empty-box { background: #fff9fc; border-color: rgba(244, 114, 174, 0.45); }
+[data-theme="day"] .roster-item {
+background: #ffffff;
+border-color: rgba(244, 114, 174, 0.34);
+box-shadow: 0 4px 12px rgba(214, 51, 132, 0.06);
+}
+[data-theme="day"] .roster-thumb { background: #fff2f8; }
+[data-theme="day"] .roster-outfit-badge,
+[data-theme="day"] .roster-count {
+background: rgba(255, 255, 255, 0.92);
+border-color: rgba(244, 114, 174, 0.42);
+color: #c82874;
+}
+[data-theme="day"] .outline-btn {
+background: #ffffff;
+border-color: rgba(244, 114, 174, 0.48);
+color: #c82874;
+}
+[data-theme="day"] .bottom-nav {
+background: #ffffff;
+box-shadow: 0 -4px 16px rgba(214, 51, 132, 0.08);
+}
+[data-theme="day"] .nav-tab.active {
+color: #ff4f9e;
+text-shadow: 0 0 8px rgba(255, 79, 158, 0.22);
+}
+[data-theme="day"] .modal-backdrop { background: rgba(68, 22, 46, 0.45); }
+[data-theme="day"] .modal-card {
+background: linear-gradient(170deg, #ffffff 0%, #fff0f7 100%);
+border-color: rgba(244, 114, 174, 0.55);
+box-shadow: 0 20px 46px rgba(176, 42, 108, 0.24);
+}
+[data-theme="day"] .modal-close {
+background: #ffe8f3;
+border-color: rgba(244, 114, 174, 0.38);
+color: #c82874;
+}
+[data-theme="day"] .field-input,
+[data-theme="day"] .field-select {
+background: #ffffff;
+border-color: rgba(244, 114, 174, 0.42);
+color: #4a1c35;
+}
+[data-theme="day"] .preset-chip {
+background: #ffe8f3;
+border-color: rgba(244, 114, 174, 0.38);
+color: #c82874;
+}
+[data-theme="day"] .btn-secondary { background: #ffe6f2; color: #6b2149; }
+[data-theme="day"] .btn-danger { background: rgba(225, 29, 99, 0.12); color: #be123c; }
+[data-theme="day"] .upload-preview-box { background: #fff7fb; }
+[data-theme="day"] .outfit-modal-preview {
+background: radial-gradient(circle at 50% 45%, rgba(255, 133, 192, 0.18), #fff6fa);
+border-color: rgba(244, 114, 174, 0.48);
+}
+[data-theme="day"] .outfit-lock-pill {
+background: rgba(255, 255, 255, 0.94);
+border-color: rgba(244, 114, 174, 0.55);
+color: #c82874;
+}
+[data-theme="day"] .outfit-thumb-btn { background: #ffffff; border-color: rgba(244, 114, 174, 0.34); }
+[data-theme="day"] .outfit-thumb-img { background: #fff2f8; }
+[data-theme="day"] .outfit-thumb-badge { background: rgba(255, 255, 255, 0.92); color: #c82874; }
+[data-theme="day"] .outfit-thumb-badge.equipped { background: var(--pink-hot); color: #ffffff; }
+[data-theme="day"] .outfit-thumb-label { background: #fff7fb; }
+[data-theme="day"] .outfit-add-btn { background: #fff0f7; border-color: rgba(244, 114, 174, 0.52); color: #c82874; }
+[data-theme="day"] .energy-box,
+[data-theme="day"] .outfit-manage-row,
+[data-theme="day"] .diag-list {
+background: #fff5fa;
+border-color: rgba(244, 114, 174, 0.3);
+}
+[data-theme="day"] .gacha-energy-summary {
+background: #fff0f7;
+border-color: rgba(244, 114, 174, 0.45);
+color: #b8226b;
+}
+[data-theme="day"] .pull-card {
+background: #fff8fb;
+border-color: rgba(244, 114, 174, 0.35);
+}
+[data-theme="day"] .pull-item-visual .pi-delta {
+background: rgba(255, 92, 168, 0.14);
+border-color: rgba(244, 114, 174, 0.5);
+color: #c82874;
+}
+[data-theme="day"] .pull-item-visual.bomb .pi-delta {
+background: rgba(225, 29, 99, 0.12);
+border-color: rgba(225, 29, 99, 0.45);
+color: #be123c;
+}
+[data-theme="day"] .pull-item-visual.steps .pi-delta {
+background: rgba(16, 185, 129, 0.14);
+border-color: rgba(16, 185, 129, 0.45);
+color: #047857;
+}
+[data-theme="day"] .toast {
+background: rgba(255, 255, 255, 0.96);
+border-color: rgba(244, 114, 174, 0.65);
+color: #4a1c35;
+box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
+}
+[data-theme="day"] .toast.success { border-color: rgba(16, 185, 129, 0.7); color: #047857; }
+[data-theme="day"] .toast.error { border-color: rgba(225, 29, 99, 0.7); color: #be123c; }
+.field-input, .field-select { font-size: 16px; }
+.duplicate-energy { padding: 5px 4px 8px; font-size: 11px; font-weight: 800; color: var(--pink-soft); }
+
+/* 角色編輯只允許從設定圖鑑進入 */
+#modal-char-outfits [hidden] { display: none !important; }
+/* 道具設定：三行橫向數字欄位 */
+#modal-item-settings .modal-card { padding: 14px; }
+#item-settings-fields { display: grid; gap: 10px; }
+.item-number-row { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.item-number-title { flex: 0 0 24px; text-align: center; font-size: 19px; line-height: 1; font-weight: 800; color: var(--pink-soft); white-space: nowrap; }
+.item-number-fields { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(var(--item-columns), minmax(0, 1fr)); gap: 3px; }
+.item-number-cell { display: flex; align-items: center; gap: 1px; min-width: 0; }
+.item-number-sign { flex-shrink: 0; font-size: 12px; font-weight: 800; color: var(--pink-soft); }
+.item-number-row[data-type="bomb"] .item-number-sign { color: var(--red); }
+.item-number-cell .field-input { width: 100%; min-width: 0; padding: 7px 1px; border-radius: 7px; font-size: 16px; text-align: center; font-variant-numeric: tabular-nums; appearance: textfield; -moz-appearance: textfield; }
+.item-number-cell input::-webkit-inner-spin-button, .item-number-cell input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+</style>
+</head>
+<body>
+<div class="app-shell">
+<!-- 頂部狀態列 -->
+<header class="top-bar">
+<div class="brand-title">
+<svg class="bow-svg" width="24" height="16" viewBox="0 0 36 24" aria-hidden="true">
+<path d="M18 12 C11 3 3 3 2 10 C1 16 8 19 18 13 Z" fill="#ff5ca8" stroke="#ffd1ea" stroke-width="1.2"/>
+<path d="M18 12 C25 3 33 3 34 10 C35 16 28 19 18 13 Z" fill="#ff5ca8" stroke="#ffd1ea" stroke-width="1.2"/>
+<path d="M16 13 L10 23 L15 21 L18 14 Z" fill="#c73882"/>
+<path d="M20 13 L26 23 L21 21 L18 14 Z" fill="#c73882"/>
+<circle cx="18" cy="12" r="3.4" fill="#180d1d" stroke="#ffd1ea" stroke-width="1.2"/>
+</svg>
+<span>划船抽卡</span>
+</div>
+<div class="top-right-group">
+<button id="btn-toggle-theme" class="icon-mini-btn" type="button" title="切換日／夜配色">🌙</button>
+
+<div id="btn-bank-pill" class="bank-pill">
+<span class="bank-label">抽獎距離</span>
+<span id="bank-steps-display">0</span>
+</div>
+</div>
+</header>
+<div class="lace-strip-down"></div>
+<!-- 頁面內容區 -->
+<main class="views-container">
+<!-- 1. 主頁 -->
+<section id="view-home" class="view active">
+<div class="stage-wrapper" id="stage-swipe-area">
+<button id="btn-prev-char" class="nav-arrow left" type="button" aria-label="上一個角色">‹</button>
+<div id="empty-stage-card" class="empty-stage-card">
+<div class="card-top-lace"></div>
+<div class="empty-stage-icon">🎀</div>
+<div class="empty-stage-title">尚未獲得任何角色</div>
+<div class="empty-stage-desc">首頁只會展示已收錄的夥伴喔！快前往「背包」抽出你的第一位夥伴吧♡</div>
+<button id="btn-go-bag-from-empty" class="empty-go-gacha-btn" type="button">✨ 前往背包抽卡</button>
+</div>
+<div id="char-card" class="char-card rarity-SSR">
+<div class="card-top-lace"></div>
+<div class="card-center-bow">
+<svg class="bow-svg" width="38" height="24" viewBox="0 0 36 24" aria-hidden="true">
+<path d="M18 11 C10 2 2 3 2 10 C2 16 9 18 18 12 Z" fill="#180d1d" stroke="#ff99cc" stroke-width="1.3"/>
+<path d="M18 11 C26 2 34 3 34 10 C34 16 27 18 18 12 Z" fill="#180d1d" stroke="#ff99cc" stroke-width="1.3"/>
+<path d="M16 12 L10 23 L15 21 L18 13 Z" fill="#ff5ca8"/>
+<path d="M20 12 L26 23 L21 21 L18 13 Z" fill="#ff5ca8"/>
+<circle cx="18" cy="11.5" r="3.5" fill="#ff5ca8" stroke="#ffe4f2" stroke-width="1.2"/>
+</svg>
+</div>
+<div class="char-card-top">
+<div class="card-top-left-badges">
+<span id="stage-rarity" class="rarity-badge SSR">SSR</span>
+<span id="stage-owned-tag" class="char-owned-tag">×1</span>
+</div>
+<div class="card-top-actions">
+<button id="btn-home-switch-outfit" class="quick-action-btn" type="button" style="display:none;">👗 換裝</button>
+<button id="btn-toggle-adjust" class="quick-action-btn" type="button">🔍 調整</button>
+<button id="btn-quick-edit-img" class="quick-action-btn" type="button">👗 服飾</button>
+</div>
+</div>
+<div id="stage-img-area" class="char-image-area">
+<img id="stage-char-img" src="" alt="角色圖片" />
+<div id="stage-char-name" class="stage-char-name"></div>
+<div class="adjust-hint-pill">拖曳調整位置 · 100% 完整顯示</div>
+</div>
+</div>
+<button id="btn-next-char" class="nav-arrow right" type="button" aria-label="下一個角色">›</button>
+</div>
+<div class="stage-dots">
+<span id="stage-counter" class="stage-counter">已獲得 0 / 8</span>
+</div>
+<div class="home-controls">
+<div id="home-normal-controls" class="home-controls-panel">
+<div class="hero-ring-card">
+<div class="ring-wrap">
+<svg class="ring-svg" viewBox="0 0 100 100">
+<defs>
+<linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+<stop offset="0%" stop-color="#ff5ca8" />
+<stop offset="100%" stop-color="#ffe08a" />
+</linearGradient>
+</defs>
+<circle class="ring-bg" cx="50" cy="50" r="42" />
+<circle id="ring-fg" class="ring-fg" cx="50" cy="50" r="42" stroke-dasharray="263.89" stroke-dashoffset="263.89" />
+</svg>
+<div class="ring-center">
+<div id="ring-pct" class="ring-pct">0%</div>
+<div class="ring-sub">今日目標</div>
+</div>
+</div>
+<div class="hero-ring-info">
+<div class="hero-top-line">
+<span class="hero-title">♡ 今日划船距離</span>
+<span id="home-goal-label" class="hero-goal-tag">目標 5,000 M</span>
+</div>
+<div id="hero-today-steps" class="hero-big-steps">0<span>M</span></div>
+<div class="hero-metrics-row">
+<div class="hero-metric">
+<div id="hero-dist" class="hero-metric-v">—</div>
+<div class="hero-metric-l">配速 / 500 M</div>
+</div>
+<div class="hero-metric">
+<div id="hero-kcal" class="hero-metric-v">—</div>
+<div class="hero-metric-l">大卡</div>
+</div>
+<div class="hero-metric">
+<div id="hero-time" class="hero-metric-v">—</div>
+<div class="hero-metric-l">划船時間</div>
+</div>
+</div>
+</div>
+</div>
+<button id="btn-sensor-toggle" class="sensor-full-btn" type="button">
+<span class="sensor-dot"></span>
+<span id="sensor-btn-text">＋ 記錄划船運動</span>
+</button>
+</div>
+<!-- 縮放與位置調整列（位於卡片外部下方，不遮擋圖片） -->
+<div id="zoom-toolbar" class="zoom-toolbar">
+<div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--pink-soft); font-weight:800;">
+<span>🔍 調整圖片大小與位置（上方可直接拖曳）</span>
+<span id="zoom-pct-label" class="zoom-pct">100%</span>
+</div>
+<div class="zoom-row">
+<button id="btn-zoom-out" class="zoom-step-btn" type="button">－</button>
+<input id="input-zoom-slider" class="zoom-slider" type="range" min="50" max="250" step="5" value="100" />
+<button id="btn-zoom-in" class="zoom-step-btn" type="button">＋</button>
+</div>
+<div class="zoom-actions">
+<button id="btn-zoom-reset" class="zoom-mini-btn" type="button">↺ 重設大小與位置</button>
+<button id="btn-zoom-done" class="zoom-mini-btn done" type="button">✓ 完成調整</button>
+</div>
+</div>
+</div>
+</section>
+<!-- 2. 划船日曆（已移除趨勢圖下方六個統計卡片） -->
+<section id="view-calendar" class="view">
+<div class="view-inner">
+<!-- (1) 月曆本體 -->
+<div class="jirai-card">
+<div class="cal-header">
+<div class="cal-month-title">
+<svg class="bow-svg" width="20" height="14" viewBox="0 0 36 24" aria-hidden="true">
+<path d="M18 12 C11 3 3 3 2 10 C1 16 8 19 18 13 Z" fill="#ff5ca8"/>
+<path d="M18 12 C25 3 33 3 34 10 C35 16 28 19 18 13 Z" fill="#ff5ca8"/>
+<circle cx="18" cy="12" r="3.2" fill="#ffe4f2"/>
+</svg>
+<span id="cal-month-label">2026年 12月</span>
+</div>
+<div class="cal-nav-group">
+<button id="btn-cal-today" class="cal-today-btn" type="button">回今天</button>
+<button id="btn-cal-prev" class="cal-nav-btn" type="button">‹</button>
+<button id="btn-cal-next" class="cal-nav-btn" type="button">›</button>
+</div>
+</div>
+<div class="cal-weekdays">
+<span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
+</div>
+<div id="cal-grid" class="cal-grid"></div>
+<div class="cal-legend">
+<span class="legend-item"><span class="legend-dot" style="background:rgba(255,92,168,0.65);"></span>有划船紀錄</span>
+<span class="legend-item"><span class="legend-dot" style="background:var(--green);"></span>達標</span>
+<span class="legend-item"><span style="color:var(--gold); font-size:11px;">★</span>有抽卡</span>
+<span class="legend-item"><span class="legend-dot" style="border:1.5px solid var(--gold);"></span>今天</span>
+</div>
+</div>
+<!-- (2) 當日抽到的卡片 -->
+<div class="jirai-card">
+<div class="section-head">
+<div id="day-pulls-title" class="section-title">🎀 今日抽到的卡片</div>
+<span id="day-pulls-count-badge" style="font-size:11px; color:var(--text-sub);">共 0 張</span>
+</div>
+<div id="day-pulls-container"></div>
+</div>
+<!-- (3) 平均划船距離（M） -->
+<div class="jirai-card">
+<div class="section-head" style="margin-bottom:10px;">
+<div class="section-title">♡ 平均划船距離（M）</div>
+<div class="seg-toggle" id="avg-mode-toggle">
+<button class="seg-btn active" data-avg-mode="active" type="button">有紀錄日</button>
+<button class="seg-btn" data-avg-mode="calendar" type="button">日曆天數</button>
+</div>
+</div>
+<div class="avg-grid">
+<div class="avg-card week">
+<div class="avg-label">一週日均</div>
+<div id="avg-week-val" class="avg-val">0</div>
+</div>
+<div class="avg-card month">
+<div id="avg-month-label" class="avg-label">12月日均</div>
+<div id="avg-month-val" class="avg-val">0</div>
+</div>
+<div class="avg-card year">
+<div id="avg-year-label" class="avg-label">2026年日均</div>
+<div id="avg-year-val" class="avg-val">0</div>
+</div>
+</div>
+</div>
+<!-- (4) 划船距離趨勢圖 -->
+<div class="jirai-card">
+<div class="section-head">
+<div class="section-title">📊 划船距離趨勢圖</div>
+<div class="seg-toggle" id="chart-range-toggle">
+<button class="seg-btn active" data-chart-range="week" type="button">週</button>
+<button class="seg-btn" data-chart-range="month" type="button">月</button>
+<button class="seg-btn" data-chart-range="year" type="button">年</button>
+</div>
+</div>
+<div class="chart-summary-line">
+<span id="chart-focus-text">點擊長條可查看詳細划船距離</span>
+<strong id="chart-total-text">區間總計 0 M</strong>
+</div>
+<div id="chart-stage" class="chart-stage"></div>
+</div>
+<!-- (5) 選中日期詳情與修改划船紀錄 -->
+<div class="jirai-card">
+<div class="cal-detail-top">
+<div>
+<div class="cal-detail-date">
+<span id="cal-selected-date">2026-12-08</span>
+<span id="cal-selected-badge" class="goal-status-badge miss">未達標</span>
+</div>
+<div id="cal-selected-steps" class="cal-detail-steps">0 M</div>
+</div>
+<button id="btn-edit-day-steps" class="primary-sm-btn" type="button">✏️ 修改划船紀錄</button>
+</div>
+<div class="cal-detail-metrics">
+<div class="hero-metric">
+<div id="sel-dist" class="hero-metric-v">—</div>
+<div class="hero-metric-l">配速 / 500 M</div>
+</div>
+<div class="hero-metric">
+<div id="sel-kcal" class="hero-metric-v">—</div>
+<div class="hero-metric-l">消耗熱量</div>
+</div>
+<div class="hero-metric">
+<div id="sel-time" class="hero-metric-v">—</div>
+<div class="hero-metric-l">划船時間</div>
+</div>
+</div>
+</div>
+<p class="cal-note">抽卡只會消耗右上角「抽獎距離」，完全不影響日曆上的每日距離與平均統計♡</p>
+</div>
+</section>
+<!-- 3. 背包（抽獎機 + 共用能量條 + 已擁有角色） -->
+<section id="view-bag" class="view">
+<div class="view-inner">
+<!-- 距離抽獎機 -->
+<div class="gacha-machine-card">
+<div class="gacha-machine-head">
+<div class="gacha-machine-title">
+<svg class="bow-svg" width="24" height="16" viewBox="0 0 36 24" aria-hidden="true">
+<path d="M18 12 C11 3 3 3 2 10 C1 16 8 19 18 13 Z" fill="#ff5ca8" stroke="#ffd1ea" stroke-width="1.2"/>
+<path d="M18 12 C25 3 33 3 34 10 C35 16 28 19 18 13 Z" fill="#ff5ca8" stroke="#ffd1ea" stroke-width="1.2"/>
+<circle cx="18" cy="12" r="3.4" fill="#180d1d" stroke="#ffd1ea" stroke-width="1.2"/>
+</svg>
+<span>划船抽獎機</span>
+</div>
+<span class="outline-btn" style="cursor:default;">每抽 1,000 M</span>
+</div>
+<div class="gacha-bank-row">
+<span style="font-size:12px; color:var(--text-sub); font-weight:700;">目前可用抽獎距離</span>
+<span id="gacha-bank-val" class="gacha-bank-num">0 M</span>
+</div>
+<div class="gacha-btn-row">
+<button id="btn-pull-1" class="gacha-btn single" type="button">
+<span class="gacha-btn-title">🎀 抽 1 次</span>
+<span id="pull-1-cost" class="gacha-btn-cost">消耗 1,000 M</span>
+</button>
+<button id="btn-pull-10" class="gacha-btn multi" type="button">
+<span class="gacha-btn-title">✨ 10 連抽</span>
+<span id="pull-10-cost" class="gacha-btn-cost">消耗 10,000 M</span>
+</button>
+</div>
+</div>
+<!-- 能量條卡片 -->
+<div class="shared-energy-card">
+<div class="shared-energy-head">
+<div class="section-title">能量條</div>
+<span id="bag-energy-val" class="shared-energy-val">0 / 1,000</span>
+</div>
+<div id="bag-redeem-badge" class="redeem-ready-badge">✨ 可兌換 1 套服飾！</div>
+<div class="energy-bar-track">
+<div id="bag-energy-fill" class="energy-bar-fill"></div>
+</div>
+</div>
+<!-- 已擁有角色網格 -->
+<div class="jirai-card">
+<div class="section-head" style="margin-bottom:10px;">
+<div class="section-title">🎒 已擁有角色</div>
+<span id="bag-owned-count" style="font-size:11px; color:var(--text-sub);">共 0 位 · 點擊切換或兌換服飾</span>
+</div>
+<div id="bag-chars-container"></div>
+</div>
+</div>
+</section>
+<!-- 4. 設定（角色圖鑑預設收合 + 划船與遊戲設定） -->
+<section id="view-settings" class="view">
+<div class="view-inner">
+<!-- 角色圖鑑折疊卡片 -->
+<div class="jirai-card">
+<div class="section-head">
+<div>
+<div class="section-title">📖 角色圖鑑</div>
+<div id="roster-progress" style="font-size:11px; color:var(--text-sub); margin-top:2px;">
+已收錄 0 / 8
+</div>
+</div>
+<button id="btn-toggle-roster" class="outline-btn" type="button">修改</button>
+</div>
+<div id="roster-collapse-body" class="roster-collapse-body">
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px;">
+<span style="font-size:11px; color:var(--text-sub);">共用走路版圖鑑；名稱、圖片與服飾請在走路版設定修改後同步。</span>
+<a class="primary-sm-btn" href="./index.html" target="_blank" rel="noopener" style="text-decoration:none">前往走路版管理</a>
+</div>
+<div id="roster-grid" class="roster-grid"></div>
+</div>
+</div>
+<div class="jirai-card settings-box"><div class="section-title">☁️ 雲端同步</div><div id="settings-cloud-status" style="font-size:12px;overflow-wrap:anywhere">尚未同步</div><button id="btn-open-cloud" class="primary-sm-btn" type="button">雲端同步連線設定</button><div class="cal-note">與走路版共用圖鑑代碼（預設 main），但划船距離、能量、持有角色與服飾解鎖獨立儲存。</div></div>
+<!-- 划船與遊戲設定 -->
+<div class="jirai-card settings-box">
+<div class="section-title">⚙️ 划船與遊戲設定</div>
+<div class="settings-row">
+<span>介面配色（日／夜）</span>
+<div class="seg-toggle" id="theme-mode-toggle">
+<button class="seg-btn" data-theme-mode="day" type="button">☀️ 日</button>
+<button class="seg-btn active" data-theme-mode="night" type="button">🌙 夜</button>
+</div>
+</div>
+<div class="settings-row">
+<span>每日距離目標</span>
+<button id="btn-open-goal-from-roster" class="outline-btn" type="button">5,000 M · 修改</button>
+</div>
+
+<div class="settings-row">
+<span>每抽所需距離</span>
+<span style="font-size:12px; color:var(--pink-soft); font-weight:800;">1,000 M</span>
+</div>
+<div class="settings-row">
+<span>抽卡機率說明</span>
+<span style="font-size:12px; color:var(--text-sub);">SSR 1% · SR 19% · R 80%（含道具）</span>
+</div>
+<div class="settings-row">
+<span>重複角色自動分解</span>
+<span style="font-size:12px; color:var(--text-sub); text-align:right;">SSR +100 · SR +50 · R +20</span>
+</div>
+</div>
+<div class="jirai-card settings-box">
+<div class="section-head"><div class="section-title">🎁 道具數值設定</div><button id="btn-open-item-settings" class="outline-btn" type="button">修改</button></div>
+<div id="item-settings-summary" style="font-size:12px;line-height:1.8;color:var(--text-sub)"></div>
+<div class="cal-note">13 種 R 級道具可分別設定數值；不改變抽卡機率或走路版設定。</div>
+</div>
+</div>
+</section>
+</main>
+<div class="lace-strip-up"></div>
+<!-- 底部 4 分頁導覽列 -->
+<nav class="bottom-nav">
+<button class="nav-tab active" data-view="home" type="button">
+<span class="nav-icon">✨</span>
+<span>主頁</span>
+</button>
+<button class="nav-tab" data-view="calendar" type="button">
+<span class="nav-icon">📅</span>
+<span>划船日曆</span>
+</button>
+<button class="nav-tab" data-view="bag" type="button">
+<span class="nav-icon">🎒</span>
+<span>背包</span>
+</button>
+<button class="nav-tab" data-view="settings" type="button">
+<span class="nav-icon">⚙️</span>
+<span>設定</span>
+</button>
+</nav>
+</div>
+<!-- Toast 通知 -->
+<div id="toast" class="toast"></div>
+<!-- 彈窗：角色名稱、服飾與兌換解鎖 -->
+<div id="modal-char-outfits" class="modal-backdrop">
+<div class="modal-card">
+<div class="modal-head">
+<div style="display:flex; align-items:center; gap:7px;">
+<span id="co-rarity-badge" class="rarity-badge SSR">SSR</span>
+<span id="co-owned-badge" class="char-owned-tag">持有 ×1</span>
+<span id="co-display-name" style="font-size:14px;font-weight:800;overflow-wrap:anywhere;"></span>
+</div>
+<button class="modal-close" data-close="modal-char-outfits" type="button">×</button>
+</div>
+<input id="input-outfit-file" type="file" accept="image/*" style="position:fixed; left:-9999px; width:1px; height:1px; opacity:0;" />
+<div id="co-preview-box" class="outfit-modal-preview">
+<div class="outfit-preview-top">
+<span id="co-outfit-tag" class="char-owned-tag">初始服飾</span>
+<label id="btn-co-upload-img" class="quick-action-btn" for="input-outfit-file" hidden>🖼️ 換圖</label>
+</div>
+<img id="co-preview-img" src="" alt="服飾預覽" />
+<div class="outfit-lock-overlay">
+<div style="font-size:30px;">🔒</div>
+<div id="co-lock-text" class="outfit-lock-pill">消耗 1,000 能量即可兌換</div>
+</div>
+</div>
+<div id="co-outfit-strip" class="outfit-strip-wrap"></div>
+<div id="co-name-edit-group" class="field-group" hidden>
+<label class="field-label" for="co-name-input">角色名稱</label>
+<div class="character-name-row">
+<input id="co-name-input" class="field-input" type="text" maxlength="40" placeholder="輸入角色名稱" autocomplete="off" />
+<button id="btn-co-save-name" class="primary-sm-btn" type="button">儲存名稱</button>
+</div>
+</div>
+<!-- 未解鎖服飾：顯示能量條與一鍵兌換按鈕 -->
+<div id="co-energy-box" class="energy-box" style="display:none;">
+<div class="energy-head">
+<span>能量條</span>
+<span id="co-energy-text">0 / 1,000</span>
+</div>
+<div class="energy-bar-track">
+<div id="co-energy-fill" class="energy-bar-fill"></div>
+</div>
+<button id="btn-co-redeem" class="btn-full btn-gold" type="button" disabled>尚缺 1,000 能量</button>
+</div>
+<div id="co-manage-row" class="outfit-manage-row" hidden>
+<div style="display:flex; align-items:center; gap:8px;">
+<span style="color:var(--text-sub); font-weight:700;">稀有度</span>
+<select id="co-rarity-select" class="field-select">
+<option value="SSR">SSR (1%)</option>
+<option value="SR">SR (19%)</option>
+<option value="R">R (80%)</option>
+</select>
+</div>
+<div style="display:flex; align-items:center; gap:6px;">
+<button id="btn-co-del-outfit" class="outline-btn" type="button" style="display:none; color:var(--red); border-color:rgba(255,107,147,0.45);">刪除此服飾</button>
+<button id="btn-co-del-char" class="outline-btn" type="button" style="color:var(--red); border-color:rgba(255,107,147,0.45);">刪除角色</button>
+</div>
+</div>
+<div class="modal-actions" style="margin-top:10px;">
+<button id="btn-co-equip" class="btn-full btn-secondary" type="button" style="display:none;">👗 穿戴此服飾</button>
+<button id="btn-co-show-home" class="btn-full btn-primary" type="button">✨ 設為首頁展示</button>
+</div>
+</div>
+</div>
+<!-- 彈窗：新增角色（名稱、圖片與稀有度） -->
+<div id="modal-add-char" class="modal-backdrop">
+<div class="modal-card">
+<div class="modal-head">
+<div class="modal-title">＋ 新增角色</div>
+<button class="modal-close" data-close="modal-add-char" type="button">×</button>
+</div>
+<input id="input-new-char-file" type="file" accept="image/*" style="position:fixed; left:-9999px; width:1px; height:1px; opacity:0;" />
+<label class="upload-preview-box" for="input-new-char-file" title="點擊選擇圖片">
+<img id="new-char-preview" src="" alt="預覽圖" />
+</label>
+<div style="text-align:center; font-size:12px; color:var(--text-sub); margin-bottom:12px;">
+點擊上方圖片框上傳初始服飾圖片（建立後可再新增多套解鎖服飾）
+</div>
+<div class="field-group">
+<label class="field-label" for="input-new-char-name">角色名稱</label>
+<input id="input-new-char-name" class="field-input" type="text" maxlength="40" placeholder="輸入角色名稱" autocomplete="off" />
+</div>
+<div class="field-group">
+<label class="field-label" for="input-new-char-rarity">稀有度</label>
+<select id="input-new-char-rarity" class="field-select">
+<option value="SSR">SSR（超稀有 · 1%）</option>
+<option value="SR" selected>SR（稀有 · 19%）</option>
+<option value="R">R（一般 · 80%）</option>
+</select>
+</div>
+<div class="modal-actions">
+<button class="btn-full btn-secondary" data-close="modal-add-char" type="button">取消</button>
+<button id="btn-save-new-char" class="btn-full btn-primary" type="button">新增角色</button>
+</div>
+</div>
+</div>
+<!-- 彈窗：抽卡結果 -->
+<div id="modal-gacha" class="modal-backdrop">
+<div class="modal-card">
+<div class="modal-head">
+<div id="gacha-modal-title" class="modal-title">✨ 抽卡結果</div>
+<button class="modal-close" data-close="modal-gacha" type="button">×</button>
+</div>
+<div id="gacha-energy-summary" class="gacha-energy-summary"></div>
+<div id="gacha-results-grid" class="gacha-results-grid"></div>
+<div class="modal-actions">
+<button id="btn-gacha-go-home" class="btn-full btn-secondary" type="button">✨ 前往主頁</button>
+<button class="btn-full btn-primary" data-close="modal-gacha" type="button">全部收下</button>
+</div>
+</div>
+</div>
+<!-- 彈窗：設定每日距離目標 -->
+<div id="modal-goal" class="modal-backdrop">
+<div class="modal-card">
+<div class="modal-head">
+<div class="modal-title">🎯 設定每日距離目標</div>
+<button class="modal-close" data-close="modal-goal" type="button">×</button>
+</div>
+<div class="field-group">
+<label class="field-label" for="input-daily-goal">每天想划多少公尺？達標會在日曆上亮綠燈</label>
+<input id="input-daily-goal" class="field-input" type="number" min="500" step="500" value="8000" />
+<div class="preset-chips">
+<button class="preset-chip" data-goal-preset="5000" type="button">5,000 M</button>
+<button class="preset-chip" data-goal-preset="8000" type="button">8,000 M</button>
+<button class="preset-chip" data-goal-preset="10000" type="button">10,000 M</button>
+</div>
+</div>
+<div class="modal-actions">
+<button class="btn-full btn-secondary" data-close="modal-goal" type="button">取消</button>
+<button id="btn-save-goal" class="btn-full btn-primary" type="button">儲存目標</button>
+</div>
+</div>
+</div>
+<!-- 彈窗：身體參數設定 -->
+<!-- 彈窗：日曆修改單日距離 -->
+<div id="modal-day-edit" class="modal-backdrop">
+<div class="modal-card">
+<div class="modal-head">
+<div id="day-edit-title" class="modal-title">✏️ 修改划船紀錄</div>
+<button class="modal-close" data-close="modal-day-edit" type="button">×</button>
+</div>
+<div class="field-group">
+<label class="field-label" for="input-day-steps">輸入該日期的實際划船距離（M）（可任意增減或歸零）</label>
+<input id="input-day-steps" class="field-input" type="number" min="0" step="1" value="0" />
+<div class="preset-chips">
+<button class="preset-chip" data-day-delta="-1000" type="button">-1,000</button>
+<button class="preset-chip" data-day-delta="-100" type="button">-100</button>
+<button class="preset-chip" data-day-delta="100" type="button">+100</button>
+<button class="preset-chip" data-day-delta="500" type="button">+500</button>
+<button class="preset-chip" data-day-delta="1000" type="button">+1,000</button>
+<button class="preset-chip" data-day-set="0" type="button">歸零</button>
+</div>
+<div class="field-group" style="margin-top:10px"><label class="field-label" for="row-day-seconds">當日總運動時間（秒，選填；例如 15 分鐘 = 900 秒）</label><input id="row-day-seconds" class="field-input" type="number" inputmode="numeric" min="0" step="1" placeholder="未記錄" /></div><div class="field-group"><label class="field-label" for="row-day-kcal">當日總熱量（kcal，選填）</label><input id="row-day-kcal" class="field-input" type="number" inputmode="decimal" min="0" step="0.1" placeholder="未記錄" /></div><label class="check-row">
+<input id="check-sync-bank" type="checkbox" checked />
+<span>同時將修改差額加減到右上角「抽獎距離」</span>
+</label>
+</div>
+<div class="modal-actions">
+<button class="btn-full btn-secondary" data-close="modal-day-edit" type="button">取消</button>
+<button id="btn-save-day-steps" class="btn-full btn-primary" type="button">確認修改</button>
+</div>
+</div>
+</div>
+<!-- 划船機運動記錄：輸入本次實際數值，無須手機感測器 -->
+<div id="modal-row-session" class="modal-backdrop"><div class="modal-card"><div class="modal-head"><div class="modal-title">🚣 記錄本次划船運動</div><button class="modal-close" data-close="modal-row-session" type="button">×</button></div>
+<div class="field-group"><label class="field-label" for="row-session-distance">本次划船距離（M，必填）</label><input id="row-session-distance" class="field-input" type="number" inputmode="numeric" min="1" max="1000000" step="1" placeholder="例如 3000" /></div>
+<div class="field-group"><label class="field-label" for="row-session-minutes">本次運動時間（分鐘，選填）</label><input id="row-session-minutes" class="field-input" type="number" inputmode="decimal" min="0" step="0.01" placeholder="例如 15" /></div>
+<div class="field-group"><label class="field-label" for="row-session-kcal">划船機顯示熱量（kcal，選填）</label><input id="row-session-kcal" class="field-input" type="number" inputmode="decimal" min="0" step="0.1" placeholder="例如 120" /></div>
+<p class="cal-note">每次輸入本次新增的距離，不是今日累計。相同運動不要重複登記。每 1,000 M 可抽一次；未填時間或熱量則不會自行估算。</p>
+<div class="modal-actions"><button class="btn-full btn-secondary" data-close="modal-row-session" type="button">取消</button><button id="btn-save-row-session" class="btn-full btn-primary" type="button">儲存運動</button></div></div></div>
+<!-- 自訂確認彈窗（取代原生 confirm） -->
+<div id="modal-confirm" class="modal-backdrop" style="z-index:200;">
+<div class="modal-card" style="max-width:340px;">
+<div class="modal-head">
+<div id="confirm-title" class="modal-title">確認操作</div>
+<button class="modal-close" data-close="modal-confirm" type="button">×</button>
+</div>
+<p id="confirm-msg" style="font-size:13px; color:var(--text-sub); line-height:1.6;"></p>
+<div class="modal-actions">
+<button class="btn-full btn-secondary" data-close="modal-confirm" type="button">取消</button>
+<button id="btn-confirm-ok" class="btn-full btn-danger" type="button">確定</button>
+</div>
+</div>
+</div>
+<div id="modal-cloud" class="modal-backdrop"><div class="modal-card"><div class="modal-head"><div class="modal-title">☁️ 雲端同步連線設定</div><button class="modal-close" data-close="modal-cloud" type="button">×</button></div><div class="field-group"><label class="field-label" for="input-firebase-url">Firebase Realtime Database 網址</label><input id="input-firebase-url" class="field-input" type="url"></div><div class="field-group"><label class="field-label" for="input-sync-key">共用圖鑑代碼</label><input id="input-sync-key" class="field-input" type="text"></div><div class="field-group"><label class="field-label" for="input-gas-url">Google Apps Script /exec 網址</label><input id="input-gas-url" class="field-input" type="url"></div><p id="cloud-sync-info" style="font-size:12px;overflow-wrap:anywhere">尚未同步</p><div class="modal-actions"><button id="btn-cloud-pull" class="btn-full btn-secondary" type="button">⬇ 雲端蓋本機</button><button id="btn-cloud-push" class="btn-full btn-secondary" type="button">⬆ 本機蓋雲端</button></div><div class="modal-actions"><button id="btn-cloud-test" class="btn-full btn-secondary" type="button">測試連線（不修改資料）</button></div><div class="modal-actions"><button id="btn-cloud-sync" class="btn-full btn-primary" type="button">儲存並同步</button></div><p style="font-size:11px;margin-top:10px;color:var(--text-sub)">與走路版使用相同的 Firebase 網址及圖鑑代碼（預設 main）。此頁的上傳、下載只作用於划船版個人進度。</p></div></div>
+<div id="modal-item-settings" class="modal-backdrop">
+<div class="modal-card">
+<div class="modal-head"><div class="modal-title">🎁 道具數值設定</div><button class="modal-close" data-close="modal-item-settings" type="button">×</button></div>
+<p style="font-size:12px;color:var(--text-sub);line-height:1.6;margin-bottom:12px">🎁／💣：能量　🚣：M　填 0 則無效果。</p>
+<div id="item-settings-fields"></div>
+<div class="modal-actions"><button class="btn-full btn-secondary" data-close="modal-item-settings" type="button">取消</button><button id="btn-save-item-settings" class="btn-full btn-primary" type="button">儲存設定</button></div>
+</div></div>
+<script>
+(function () {
+'use strict';
+// ==========================================
+// 1. 安全 DOM 與常數定義
+// ==========================================
+const $ = (id) => document.getElementById(id);
+const on = (id, evt, fn) => {
+const el = $(id);
+if (el) el.addEventListener(evt, fn);
+};
+const setText = (id, text) => {
+const el = $(id);
+if (el) el.textContent = text;
+};
+const setHtml = (id, html) => {
+const el = $(id);
+if (el) el.innerHTML = html;
+};
+// 沿用舊儲存鍵以保留既有玩家資料及自行上傳的立繪。
+const STORAGE_KEY = 'step_gacha_rowing_release_v1';
+const FIXED_COST_PER_PULL = 1000;
+const OUTFIT_REDEEM_COST = 1000;
+const RARITY_ORDER = { SSR: 0, SR: 1, R: 2 };
+const DUPLICATE_ENERGY = { SSR: 100, SR: 50, R: 20 };
+const RARITY_RATES = { SSR: 0.01, SR: 0.19, R: 0.80 };
+const byRarity = (a, b) => RARITY_ORDER[a.rarity] - RARITY_ORDER[b.rarity];
+// 13 種 R 卡即時生效道具（🎁 禮物 +10~+50、💣 炸彈 -5~-20、🚣 抽獎距離 +50~+250）
+const ITEM_DEFS = [
+{ id: 'gift_10', type: 'gift', emoji: '🎁', delta: 10, rarity: 'R', shortVal: '+10', label: '+10' },
+{ id: 'gift_20', type: 'gift', emoji: '🎁', delta: 20, rarity: 'R', shortVal: '+20', label: '+20' },
+{ id: 'gift_30', type: 'gift', emoji: '🎁', delta: 30, rarity: 'R', shortVal: '+30', label: '+30' },
+{ id: 'gift_40', type: 'gift', emoji: '🎁', delta: 40, rarity: 'R', shortVal: '+40', label: '+40' },
+{ id: 'gift_50', type: 'gift', emoji: '🎁', delta: 50, rarity: 'R', shortVal: '+50', label: '+50' },
+{ id: 'bomb_5', type: 'bomb', emoji: '💣', delta: -5, rarity: 'R', shortVal: '-5', label: '-5' },
+{ id: 'bomb_10', type: 'bomb', emoji: '💣', delta: -10, rarity: 'R', shortVal: '-10', label: '-10' },
+{ id: 'bomb_15', type: 'bomb', emoji: '💣', delta: -15, rarity: 'R', shortVal: '-15', label: '-15' },
+{ id: 'bomb_20', type: 'bomb', emoji: '💣', delta: -20, rarity: 'R', shortVal: '-20', label: '-20' },
+{ id: 'steps_50', type: 'steps', emoji: '🚣', delta: 50, rarity: 'R', shortVal: '+50', label: '距離 +50 M' },
+{ id: 'steps_150', type: 'steps', emoji: '🚣', delta: 150, rarity: 'R', shortVal: '+150', label: '距離 +150 M' },
+{ id: 'steps_200', type: 'steps', emoji: '🚣', delta: 200, rarity: 'R', shortVal: '+200', label: '距離 +200 M' },
+{ id: 'steps_250', type: 'steps', emoji: '🚣', delta: 250, rarity: 'R', shortVal: '+250', label: '距離 +250 M' }
+];
+const MAX_ITEM_VALUE = 1000000;
+function normalizeItemValues(raw) {
+ const values = {};
+ for (const item of ITEM_DEFS) {
+  const n = raw && Object.prototype.hasOwnProperty.call(raw,item.id) ? raw[item.id] : undefined;
+  values[item.id] = Number.isSafeInteger(n) && n >= 0 && n <= MAX_ITEM_VALUE ? n : Math.abs(item.delta);
+ }
+ return values;
+}
+function configuredItem(item, values) {
+ const n = values?.[item.id] ?? Math.abs(item.delta);
+ const delta = item.type === 'bomb' ? -n : n;
+ const shortVal = (item.type === 'bomb' ? '−' : '+') + n.toLocaleString();
+ return {...item, delta, shortVal, label: item.type === 'steps' ? '距離 ' + shortVal + ' M' : shortVal + ' 能量'};
+}
+function renderItemSettingsSummary() {
+ const lines = [['gift','🎁'],['bomb','💣'],['steps','🚣']].map(([type,label]) => {
+  const vals=ITEM_DEFS.filter(i=>i.type===type).map(i=>configuredItem(i,state.itemValues).shortVal).join('、');
+  return label+'：'+vals+(type==='steps'?' M':' 能量');
+ });
+ const el=$('item-settings-summary');if(el){el.textContent=lines.join('\n');el.style.whiteSpace='pre-line';}
+}
+function openItemSettings() {
+ const host=$('item-settings-fields');host.replaceChildren();
+ for(const [type,title,unit] of [['gift','禮物','能量'],['bomb','炸彈','能量'],['steps','距離','M']]) {
+  const items=ITEM_DEFS.filter(i=>i.type===type);
+  const row=document.createElement('div');row.className='item-number-row';row.dataset.type=type;
+  const heading=document.createElement('span');heading.className='item-number-title';heading.textContent=items[0].emoji;heading.setAttribute('role','img');heading.setAttribute('aria-label',title);heading.title=title;
+  const fields=document.createElement('div');fields.className='item-number-fields';fields.style.setProperty('--item-columns',String(items.length));
+  items.forEach((item,index)=>{
+   const field=document.createElement('label');field.className='item-number-cell';
+   const sign=document.createElement('span');sign.className='item-number-sign';sign.textContent=type==='bomb'?'−':'+';sign.setAttribute('aria-hidden','true');
+   const input=document.createElement('input');input.id='item-value-'+item.id;input.className='field-input';input.type='number';input.inputMode='numeric';input.min='0';input.max=String(MAX_ITEM_VALUE);input.step='1';input.value=String(state.itemValues[item.id]);
+   input.setAttribute('aria-label',title+' '+(index+1)+' '+unit);
+   field.append(sign,input);fields.append(field);
+  });row.append(heading,fields);host.append(row);
+ }
+ openModal('modal-item-settings');
+}
+function saveItemSettings() {
+ if(cloudBusy){showToast('正在同步，請稍後儲存','error');return;}
+ const next={};
+ for(const item of ITEM_DEFS){const input=$('item-value-'+item.id);const n=Number(input.value);
+  if(!input.value.trim()||!Number.isSafeInteger(n)||n<0||n>MAX_ITEM_VALUE){showToast('請輸入 0～1,000,000 的整數','error');input.focus();return;}
+  next[item.id]=n;
+ }
+ state.itemValues=next;saveState();renderItemSettingsSummary();closeModal('modal-item-settings');showToast('已儲存道具數值設定','success');
+}
+// 8 位預設地雷系角色（2 SSR、3 SR、3 R，無名字、無簡介）
+const DEFAULT_CHARS = [
+{ id: 'c1', rarity: 'SSR', emoji: '🖤', c1: '#ff5ca8', c2: '#2d0c24', alt1: '#ffe08a', alt2: '#42163c' },
+{ id: 'c2', rarity: 'SSR', emoji: '🐰', c1: '#e07aff', c2: '#2a0f3b', alt1: '#ff99cc', alt2: '#4a1236' },
+{ id: 'c3', rarity: 'SR', emoji: '😈', c1: '#c84b9e', c2: '#220b24', alt1: '#b794f4', alt2: '#1b1138' },
+{ id: 'c4', rarity: 'SR', emoji: '🧸', c1: '#ff7eb3', c2: '#3b1025', alt1: '#f6ad55', alt2: '#381812' },
+{ id: 'c5', rarity: 'SR', emoji: '🐈‍⬛', c1: '#9d5cff', c2: '#1f0d36', alt1: '#f687b3', alt2: '#2d0c28' },
+{ id: 'c6', rarity: 'R', emoji: '👻', c1: '#d96ba8', c2: '#261124', alt1: '#90cdf4', alt2: '#152238' },
+{ id: 'c7', rarity: 'R', emoji: '🎀', c1: '#f06292', c2: '#2b0d1b', alt1: '#fbd38d', alt2: '#36172a' },
+{ id: 'c8', rarity: 'R', emoji: '🦇', c1: '#8e44ad', c2: '#180c24', alt1: '#fc8181', alt2: '#2e0c18' }
+];
+// 依服飾編號生成不同配色 SVG 佔位立繪（無文字、無名字）
+function makeStylizedSvg(char, outfitIdx = 0) {
+const palettes = [
+[char.c1 || '#ff5ca8', char.c2 || '#2d0c24', '#ffc2e2', '🎀'],
+[char.alt1 || '#ffe08a', char.alt2 || '#3d1538', '#fff0b8', '👑'],
+['#c084fc', '#1e1033', '#f5d0fe', '🌙'],
+['#fb7185', '#330c1a', '#fecdd3', '🌹']
+];
+const [bg1, bg2, accent, deco] = palettes[outfitIdx % palettes.length];
+const emoji = (char && char.emoji) || '🎀';
+const svg = `
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 480">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0%" stop-color="${bg1}"/>
+<stop offset="100%" stop-color="${bg2}"/>
+</linearGradient>
+<radialGradient id="halo" cx="50%" cy="42%" r="48%">
+<stop offset="0%" stop-color="${accent}" stop-opacity="0.45"/>
+<stop offset="100%" stop-color="${accent}" stop-opacity="0"/>
+</radialGradient>
+</defs>
+<rect width="360" height="480" rx="28" fill="url(#bg)"/>
+<rect width="360" height="480" rx="28" fill="url(#halo)"/>
+<rect x="16" y="16" width="328" height="448" rx="20" fill="none" stroke="${accent}" stroke-opacity="0.42" stroke-width="2" stroke-dasharray="7 6"/>
+<path d="M180 62 C152 38 118 42 118 62 C118 82 152 84 180 68 C208 84 242 82 242 62 C242 42 208 38 180 62 Z" fill="rgba(18,10,22,0.55)" stroke="${accent}" stroke-width="2"/>
+<circle cx="180" cy="64" r="7" fill="${accent}"/>
+<circle cx="180" cy="224" r="108" fill="rgba(16,9,22,0.34)" stroke="${accent}" stroke-opacity="0.6" stroke-width="2.5"/>
+<circle cx="180" cy="224" r="92" fill="none" stroke="${accent}" stroke-opacity="0.28" stroke-width="1.5" stroke-dasharray="4 5"/>
+<text x="180" y="254" text-anchor="middle" font-size="96">${emoji}</text>
+<text x="180" y="392" text-anchor="middle" font-size="34">${deco}</text>
+<circle cx="64" cy="112" r="5" fill="${accent}" fill-opacity="0.7"/>
+<circle cx="296" cy="112" r="5" fill="${accent}" fill-opacity="0.7"/>
+<circle cx="64" cy="370" r="4" fill="${accent}" fill-opacity="0.5"/>
+<circle cx="296" cy="370" r="4" fill="${accent}" fill-opacity="0.5"/>
+</svg>
+`.trim();
+return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+// ==========================================
+// 2. 日期與狀態初始化
+// ==========================================
+function formatDateKey(dateObj) {
+return `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${String(dateObj.getDate()).padStart(2, '0')}`;
+}
+function getTodayKey() { return formatDateKey(new Date()); }
+function isLeapYear(y) { return (y % 4 === 0 && y % 100 !== 0) || (y % 400 === 0); }
+function getDayOfYear(d) { return Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 86400000); }
+function createInitialState() {
+// 正式版：首次開啟沒有預送距離、角色、能量或歷史紀錄。
+const dailySteps = {};
+const characters = [];
+return {
+bankSteps: 0,
+costPerPull: FIXED_COST_PER_PULL,
+dailyGoal: 5000,
+activity: 'rowing',
+itemValues: normalizeItemValues(null),
+dailyRowMetrics: {},
+avgMode: 'active',
+chartRange: 'week',
+sensitivity: 'medium',
+theme: 'night',
+sharedEnergy: 0,
+dailySteps,
+dailyPulls: {},
+imageTransforms: {},
+selectedOwnedId: null,
+characters
+};
+}
+// 雲端同步：沿用原網站設定及 Firebase 資料路徑
+const DEFAULT_CLOUD_CONFIG = {
+ firebaseDbUrl: 'https://game-cf310-default-rtdb.asia-southeast1.firebasedatabase.app/',
+ syncKey: 'main',
+ gasUploadUrl: 'https://script.google.com/macros/s/AKfycbw-qkqeUwK_mCfhX7qi3h3Jsz2yiGb759-mRg_ZzDXwYFZWv2y2GZR8WYcdnWEitlOsKA/exec'
+};
+const CLOUD_CFG_KEY = 'step_gacha_rowing_cloud_cfg_v1';
+const META_KEY = 'step_gacha_rowing_cloud_meta_v1';
+function readJSON(k) { try { return JSON.parse(localStorage.getItem(k)||'null'); } catch { return null; } }
+function storeJSON(k,v) { try {localStorage.setItem(k,JSON.stringify(v)); return true;} catch {return false;} }
+let cloudCfg = {...DEFAULT_CLOUD_CONFIG,...(readJSON('step_gacha_cloud_cfg_v1')||{}),...(readJSON(CLOUD_CFG_KEY)||{})};
+// 舊部署網址遷移：避免手機先前儲存的設定覆蓋新版預設網址。
+const LEGACY_GAS_UPLOAD_URL = 'https://script.google.com/macros/s/AKfycbzkbRV32W6upB3gEMRJIKX9qShqMExvmdNbTD-TdVMevwt9bXYiaIuKK0-Ub32O6RtZUQ/exec';
+if (!cloudCfg.gasUploadUrl || cloudCfg.gasUploadUrl.trim().replace(/\/+$/, '') === LEGACY_GAS_UPLOAD_URL) {
+ cloudCfg.gasUploadUrl = DEFAULT_CLOUD_CONFIG.gasUploadUrl;
+ storeJSON(CLOUD_CFG_KEY, cloudCfg);
+}
+function endpoint() {
+ const base=String(cloudCfg.firebaseDbUrl||'').trim().replace(/\/+$/,'');
+ if(!base) return '';
+ if(!/^https:\/\/[^/]+\.(?:firebaseio\.com|firebasedatabase\.app)$/.test(base)) throw Error('Firebase 網址格式不正確');
+ return `${base}/stepgacha/${encodeURIComponent((cloudCfg.syncKey||'main')+'_rowing_v1')}.json`;
+}
+function catalogEndpoint(){const url=endpoint();return url?url.replace(/_rowing_v1\.json$/,'.json'):'';}
+function safeEndpoint(){try{return endpoint();}catch{return '';}}
+let cloudMeta=readJSON(META_KEY)||{}, cloudReady=false, cloudBusy=false, cloudTimer=null, revision=0, imageBusy=false;
+function metaMatches(){return cloudMeta.endpoint===safeEndpoint();}
+function setMeta(p){cloudMeta={...(metaMatches()?cloudMeta:{}),...p,endpoint:safeEndpoint()};storeJSON(META_KEY,cloudMeta);}
+function cloudStatus(msg){setText('settings-cloud-status',msg);setText('cloud-sync-info',msg);}
+function localPersist(){return storeJSON(STORAGE_KEY,state);}
+function driveId(v){return typeof v==='string'&&/^[A-Za-z0-9_-]+$/.test(v)?v:'';}
+function driveURL(id){return 'https://lh3.googleusercontent.com/d/'+id;}
+function safeImage(v){return typeof v==='string'&&(/^(https:\/\/[^\s"'<>]+|data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+)$/i.test(v))?v:'';}
+function imageRecord(o){const id=driveId(o.driveFileId||o.fileId);return {...o,driveFileId:id,imageUrl:id?driveURL(id):safeImage(o.imageUrl||o.url)};}
+function cleanCharacterName(value){return typeof value==='string'?value.trim().slice(0,40):'';}
+function getCharacterName(char){return cleanCharacterName(char?.name)||'未命名角色';}
+function appendCharacterName(parent,char){
+ const el=document.createElement('div');el.className='character-name-label';
+ el.textContent=getCharacterName(char);el.title=el.textContent;parent.appendChild(el);
+}
+function normalizeSave(raw){
+ const base=createInitialState(), p=raw&&typeof raw==='object'?raw:{};
+ const list=Array.isArray(p.characters)?p.characters.filter(Boolean):base.characters;
+ const out={...base,...p,costPerPull:FIXED_COST_PER_PULL,bankSteps:Math.max(0,Math.floor(Number(p.bankSteps)||0)),sharedEnergy:Math.max(0,Math.floor(Number(p.sharedEnergy)||0)),theme:p.theme==='day'?'day':'night'};
+ for(const k of ['dailySteps','dailyPulls','imageTransforms','dailyRowMetrics']) out[k]=p[k]&&typeof p[k]==='object'?p[k]:{};
+ out.imageTransforms={...out.imageTransforms};
+ out.itemValues=normalizeItemValues(p.itemValues);
+ out.activity="rowing"; out.dailyGoal=Math.max(500,Math.floor(Number(out.dailyGoal)||5000));
+ out.characters=list.map((c,i)=>{
+  const id=String(c.id||'legacy_'+i), old=imageRecord(c);
+  let outfits=Array.isArray(c.outfits)?c.outfits.filter(Boolean).map((o,j)=>imageRecord({...o,id:String(o.id||'o_'+j),isDefault:!!o.isDefault,unlocked:!!o.unlocked})):[];
+  if(!outfits.length) outfits=[{id:'o_base',isDefault:true,unlocked:true,imageUrl:old.imageUrl,driveFileId:old.driveFileId},{id:'o_2',isDefault:false,unlocked:false,imageUrl:'',driveFileId:''}];
+  let first=outfits.find(o=>o.isDefault)||outfits[0];first.isDefault=true;first.unlocked=true;
+  if(!first.imageUrl&&!first.driveFileId){first.imageUrl=old.imageUrl;first.driveFileId=old.driveFileId;}
+  if(out.imageTransforms[id]&&!out.imageTransforms[id+'__'+first.id])out.imageTransforms[id+'__'+first.id]=out.imageTransforms[id];
+  const next={...c,id,name:cleanCharacterName(c.name??c.charName??c.characterName),rarity:['SSR','SR','R'].includes(c.rarity)?c.rarity:'R',count:Math.max(0,Math.floor(Number(c.count)||0)),outfits,activeOutfitId:outfits.some(o=>o.id===c.activeOutfitId&&(o.unlocked||o.isDefault))?c.activeOutfitId:first.id};
+  delete next.imageUrl;delete next.driveFileId;delete next.fileId;delete next.url;return next;
+ });
+ return out;
+}
+function syncPayload(){const p=JSON.parse(JSON.stringify(state));p.characters.forEach(c=>{const b=c.outfits.find(o=>o.isDefault)||c.outfits[0];c.imageUrl=b?.imageUrl||'';c.driveFileId=b?.driveFileId||'';});return p;}
+async function timedFetch(url,opts={},ms=18000){const c=new AbortController(), t=setTimeout(()=>c.abort(),ms);try{return await fetch(url,{...opts,signal:c.signal});}finally{clearTimeout(t);}}
+// Firebase SDK 的交易寫入，不依賴瀏覽器讀取跨網域 ETag。
+let firebaseModules;
+function withDeadline(p,ms,msg){let t;return Promise.race([p,new Promise((_,reject)=>{t=setTimeout(()=>reject(Error(msg)),ms);})]).finally(()=>clearTimeout(t));}
+function networkMessage(e){return e?.name==='AbortError'?'連線逾時':(e?.message||String(e));}
+async function firebaseSDK(){
+ if(!firebaseModules)firebaseModules=Promise.all([import('https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/12.19.0/firebase-database.js')]).catch(e=>{firebaseModules=null;throw Error('Firebase SDK 載入失敗：'+networkMessage(e));});
+ return withDeadline(firebaseModules,15000,'Firebase SDK 載入逾時');
+}
+async function withFirebaseRef(url,action){
+ const [a,d]=await firebaseSDK();const u=new URL(url);const app=a.initializeApp({databaseURL:u.origin},'stepgacha_'+Date.now()+'_'+Math.random().toString(36).slice(2));
+ let db,unsub;
+ try{
+  db=d.getDatabase(app);const r=d.ref(db,u.pathname.replace(/^\//,'').replace(/\.json$/,''));
+  // 使用全新 SDK 連線，等待伺服器的初始資料並保持監聽直到操作完成。
+  const initial=await withDeadline(new Promise((resolve,reject)=>{unsub=d.onValue(r,snap=>resolve(snap.val()),reject);}),18000,'Firebase 讀取逾時：請確認資料庫網址、規則及網路');
+  return await action(d,r,initial);
+ }finally{if(unsub)unsub();if(db)d.goOffline(db);await a.deleteApp(app).catch(()=>{});}
+}
+async function readRemote(url){
+ try{
+  // 一般 GET 不附加自訂標頭，避免 ETag 的跨網域預檢。
+  const res=await timedFetch(url,{cache:'no-store'});if(!res.ok)throw Error('Firebase 讀取 HTTP '+res.status);
+  return {data:await res.json()};
+ }catch(e){
+  if(e?.name!=='TypeError'&&e?.name!=='AbortError')throw e;
+  try{return {data:await withFirebaseRef(url,async(d,r,initial)=>initial)};}
+  catch(f){throw Error('Firebase 讀取失敗：'+networkMessage(e)+'；SDK：'+networkMessage(f));}
+ }
+}
+function sameRemoteVersion(current,expected){return (current==null)===(expected==null)&&Number(current?.updatedAt||0)===Number(expected?.updatedAt||0);}
+async function writeRemote(url,expected,payload){
+ return withFirebaseRef(url,async(d,r,initial)=>{
+  if(!sameRemoteVersion(initial,expected))throw Error('其他手機剛更新資料，已阻止覆蓋');
+  const result=await withDeadline(d.runTransaction(r,current=>sameRemoteVersion(current,expected)?payload:undefined,{applyLocally:false}),25000,'Firebase 寫入逾時（結果未確認，請先讀取雲端再重試）');
+  if(!result.committed)throw Error('雲端資料已變更，已阻止覆蓋');
+ });
+}
+async function uploadDataURL(src,key){
+ if(!cloudCfg.gasUploadUrl)throw Error('請設定 Apps Script 網址');
+ if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(cloudCfg.gasUploadUrl))throw Error('Apps Script 必須是 /exec 網址');
+ const m=/^data:(image\/(?:png|jpeg|webp|gif));base64,([A-Za-z0-9+/=]+)$/.exec(src);if(!m)throw Error('圖片格式不支援');
+ let res;try{res=await timedFetch(cloudCfg.gasUploadUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({filename:'stepgacha_'+key.replace(/[^\w-]/g,'_')+'_'+Date.now()+'.'+(m[1]==='image/jpeg'?'jpg':m[1].split('/')[1]),mimeType:m[1],base64:m[2],oldFileId:''})},60000);}catch(e){throw Error('Apps Script 圖片上傳連線失敗：'+networkMessage(e));}
+ if(!res.ok)throw Error('GAS HTTP '+res.status);const r=await res.json();if(!r.ok||!driveId(r.fileId))throw Error(r.error||'GAS 未回傳圖片 ID');return {driveFileId:r.fileId,imageUrl:driveURL(r.fileId)};
+}
+function probeImage(src){return new Promise(resolve=>{const im=new Image(),timer=setTimeout(()=>resolve(false),12000);im.onload=()=>{clearTimeout(timer);resolve(true);};im.onerror=()=>{clearTimeout(timer);resolve(false);};im.src=src;});}
+async function verifyImages(){const all=state.characters.flatMap(c=>c.outfits).filter(o=>o.imageUrl||o.driveFileId);const urls=[...new Set(all.map(o=>o.imageUrl))];const results=await Promise.all(urls.map(probeImage));return {total:urls.length,failed:results.filter(x=>!x).length};}
+function scheduleCloudPush(){clearTimeout(cloudTimer);if(cloudReady&&!cloudBusy&&!imageBusy&&safeEndpoint())cloudTimer=setTimeout(()=>pushCloud(false,true),1800);}
+async function pushCloud(force=false,silent=false){
+ if(cloudBusy||imageBusy)return false;
+ clearTimeout(cloudTimer);let url;try{url=endpoint();if(!url)throw Error('尚未設定 Firebase');}catch(e){cloudStatus(e.message);return false;}
+ cloudBusy=true;let changedDuring=false;const start=revision;let phase='Firebase 讀取';
+ try{
+  cloudStatus('正在儲存划船進度…');const remote=await readRemote(url);
+  if(remote.data&&remote.data.activity!=='rowing')throw Error('目標不是划船存檔，已停止寫入');
+  if(!force&&remote.data&&(!metaMatches()||!cloudReady||cloudMeta.remoteStamp!==Number(remote.data.updatedAt||0)))throw Error('雲端已有其他版本，請先同步或確認覆蓋');
+  phase='共用圖鑑讀取';
+  const catalog=await getSharedCatalog();mergeSharedCatalog(state,catalog);localPersist();
+  const sentRevision=revision;state.updatedAt=Math.max(Date.now(),Number(remote.data?.updatedAt||0)+1);const payload=syncPayload();
+  phase='Firebase 寫入';cloudStatus('正在寫入 Firebase…');await writeRemote(url,remote.data,payload);
+  changedDuring=revision!==sentRevision;setMeta({remoteStamp:payload.updatedAt,dirty:changedDuring});cloudReady=true;localPersist();renderAll();
+  cloudStatus('已儲存 Firebase · '+new Date().toLocaleTimeString());
+  if(!silent){const v=await verifyImages();showToast(v.failed?`資料已儲存，${v.failed} 張圖片無法載入，請檢查 Drive 權限`:`☁️ 雲端已儲存（${v.total} 張圖片）`,v.failed?'error':'success');}return true;
+ }catch(e){if(phase==='Firebase 寫入')cloudReady=false;setMeta({dirty:true});const msg=phase+'失敗：'+networkMessage(e);cloudStatus('未同步：'+msg);if(!silent)showToast(msg,'error');return false;}
+ finally{cloudBusy=false;if(changedDuring||revision!==start)scheduleCloudPush();}
+}
+async function pullCloud(force=false,silent=false){
+ if(cloudBusy||imageBusy)return false;clearTimeout(cloudTimer);cloudBusy=true;const start=revision;let retry=false;
+ try{
+  const url=endpoint();if(!url)throw Error('尚未設定 Firebase');cloudStatus('正在讀取划船進度與共用圖鑑…');
+  const [{data},catalog]=await Promise.all([readRemote(url),getSharedCatalog()]);
+  if(!catalog||!Array.isArray(catalog.characters))throw Error('共用圖鑑尚未同步，請先在走路版確認雲端存檔');
+  if(data&&data.activity!=='rowing')throw Error('雲端存檔不是划船版，已停止同步以保護資料');
+  if(revision!==start)throw Error('本機同步期間有新變更，未覆蓋');
+  const stamp=Number(data?.updatedAt||0), matching=metaMatches(), dirty=matching&&cloudMeta.dirty;
+  if(!force&&data&&(dirty||(!matching&&Number(state.updatedAt||0)>0))){
+   if(dirty&&cloudMeta.remoteStamp===stamp){mergeSharedCatalog(state,catalog);localPersist();cloudReady=true;retry=true;renderAll();cloudStatus('圖鑑已更新；正在保留並同步本機划船進度');return true;}
+   cloudReady=false;cloudStatus('本機與雲端划船進度不同，請選擇保留本機或下載雲端');return false;
+  }
+  const next=mergeSharedCatalog(data?normalizeSave(data):(!force?state:normalizeSave(null)),catalog);
+  if(data||force){if(!storeJSON(STORAGE_KEY+'_backup',state))throw Error('本機備份失敗，未覆蓋');}
+  state=next;localPersist();cloudReady=true;setMeta({remoteStamp:stamp,dirty:!data});renderAll();
+  const v=await verifyImages();const msg=v.failed?`圖鑑已同步，${v.failed}/${v.total} 張圖片載入失敗`:`圖鑑已同步 · ${v.total} 張圖片${data?' · 划船進度已下載':' · 尚未有雲端划船紀錄'}`;
+  cloudStatus(msg);if(!silent)showToast(msg,v.failed?'error':'success');return true;
+ }catch(e){cloudStatus('讀取失敗：'+e.message);if(!silent)showToast(e.message,'error');return false;}
+ finally{cloudBusy=false;if(retry)scheduleCloudPush();}
+}
+// 共用圖鑑只從原走路存檔讀取，絕不寫回走路存檔。
+function mergeSharedCatalog(player, source) {
+ if(!source || !Array.isArray(source.characters)) throw Error('找不到走路版圖鑑，請先在走路版同步雲端並確認共用代碼');
+ const catalog=normalizeSave(source).characters;
+ const own=new Map(player.characters.map(c=>[c.id,c]));
+ const next=catalog.map(c=>{
+  const old=own.get(c.id); const outfits=c.outfits.map(o=>({...o,unlocked:!!o.isDefault||!!old?.outfits.find(x=>x.id===o.id)?.unlocked}));
+  const active=outfits.find(o=>o.id===old?.activeOutfitId&&(o.isDefault||o.unlocked))||outfits.find(o=>o.isDefault)||outfits[0];
+  return {...c,count:old?.count||0,activeOutfitId:active.id,outfits};
+ });
+ player.characters=next;
+ if(!next.some(c=>c.id===player.selectedOwnedId&&c.count>0))player.selectedOwnedId=null;
+ return player;
+}
+async function getSharedCatalog(){const url=catalogEndpoint();if(!url)throw Error('尚未設定共用圖鑑');return (await readRemote(url)).data;}
+function bindCloud(){
+ on('btn-open-cloud','click',()=>{$('input-firebase-url').value=cloudCfg.firebaseDbUrl||'';$('input-sync-key').value=cloudCfg.syncKey||'main';$('input-gas-url').value=cloudCfg.gasUploadUrl||'';openModal('modal-cloud');});
+ function config(){if(cloudBusy||imageBusy){showToast('同步或圖片處理中，請稍後再操作');return false;}const next={firebaseDbUrl:$('input-firebase-url').value.trim(),syncKey:$('input-sync-key').value.trim(),gasUploadUrl:$('input-gas-url').value.trim()};if(!/^[\w-]+$/.test(next.syncKey)){showToast('同步代碼僅限英數字、底線、連字號','error');return false;}const prev=safeEndpoint(),old=cloudCfg;cloudCfg=next;try{endpoint();}catch(e){cloudCfg=old;showToast(e.message,'error');return false;}if(prev!==safeEndpoint()){clearTimeout(cloudTimer);cloudReady=false;}storeJSON(CLOUD_CFG_KEY,cloudCfg);return true;}
+ on('btn-cloud-test','click',async()=>{
+ if(!config())return;cloudBusy=true;clearTimeout(cloudTimer);let fb='',gas='';
+ try{cloudStatus('正在測試 Firebase…');const r=await readRemote(endpoint());const c=await getSharedCatalog();if(!c||!Array.isArray(c.characters))throw Error('找不到共用圖鑑');fb='Firebase 正常（共用圖鑑 '+c.characters.length+' 位；'+(r.data?'有划船存檔':'尚無划船存檔')+'）';}catch(e){fb='Firebase：'+networkMessage(e);}
+ cloudStatus(fb+'；正在測試 Apps Script…');
+ try{const r=await timedFetch(cloudCfg.gasUploadUrl,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const v=await r.json();if(!v.ok)throw Error(v.error||'API 回應異常');gas='Apps Script 正常 v'+(v.version||'?');}catch(e){gas='Apps Script：'+networkMessage(e);}
+ cloudStatus(fb+'；'+gas);cloudBusy=false;
+ });
+ on('btn-cloud-sync','click',async()=>{if(!config())return;if(metaMatches()&&cloudMeta.dirty&&cloudReady){await pushCloud(false,false);}else await pullCloud(false,false);});
+ on('btn-cloud-pull','click',()=>{if(config())openConfirm('下載雲端','將覆蓋本機划船進度，並保留一份本機備份。不影響走路版。',()=>pullCloud(true,false));});
+ on('btn-cloud-push','click',()=>{if(config())openConfirm('上傳本機','只覆蓋雲端划船進度，不影響走路版及共用圖鑑。',()=>pushCloud(true,false));});
+ 
+}
+async function startCloud(){if(safeEndpoint())await pullCloud(false,true);}
+function loadState(){const raw=readJSON(STORAGE_KEY);return normalizeSave(raw?.activity==='rowing'?raw:null);}
+let state=loadState();
+function saveState(){revision++;state.updatedAt=Date.now();setMeta({dirty:true});if(!localPersist())showToast('本機儲存空間不足，請勿關閉網頁','error');scheduleCloudPush();}
+// ==========================================
+// 3. 角色、服飾、縮放與計距離值輔助函式
+// ==========================================
+function readOptionalNumber(id,integer=false){const raw=$(id).value.trim();if(!raw)return null;const n=Number(raw);return Number.isFinite(n)&&n>=0&&n<=1000000&&(!integer||Number.isSafeInteger(n))?n:NaN;}
+function addRowSession(meters,seconds,kcal){
+ const key=getTodayKey(),old=Number(state.dailySteps[key])||0,prev=state.dailyRowMetrics[key]||{};
+ state.dailySteps[key]=old+meters;state.bankSteps+=meters;
+ function sumKnown(k,v){if(v===null||v===undefined)return null;if(!old)return v;return Number.isFinite(prev[k])?prev[k]+v:null;}
+ state.dailyRowMetrics[key]={seconds:sumKnown('seconds',seconds),kcal:sumKnown('kcal',kcal)};
+ saveState();renderAll();
+}
+function calcMetrics(meters,key){
+ const s=Math.max(0,Number(meters)||0),r=state.dailyRowMetrics[key]||{};
+ return {pace:s>0&&Number.isFinite(r.seconds)&&r.seconds>0?Math.round(r.seconds*500/s):null,seconds:Number.isFinite(r.seconds)?r.seconds:null,kcal:Number.isFinite(r.kcal)?r.kcal:null};
+}
+function formatDuration(seconds){if(seconds===null)return '—';const n=Math.round(seconds),h=Math.floor(n/3600),m=Math.floor(n%3600/60),sec=n%60;return h?`${h}時${m}分${sec}秒`:`${m}分${sec}秒`;}
+function formatPace(seconds){return seconds===null?'—':`${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`;}
+function formatStepsShort(num) {
+if (num >= 10000) return (num / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
+return num.toLocaleString();
+}
+function getActiveOutfit(char) {
+if (!char || !Array.isArray(char.outfits) || char.outfits.length === 0) return null;
+return char.outfits.find((o) => o.id === char.activeOutfitId && (o.isDefault || o.unlocked))
+|| char.outfits.find((o) => o.isDefault || o.unlocked)
+|| char.outfits[0];
+}
+function getUnlockedOutfits(char) {
+if (!char || !Array.isArray(char.outfits)) return [];
+return char.outfits.filter((o) => o.isDefault || o.unlocked);
+}
+function getOutfitLabel(char, outfit) {
+if (!char || !outfit) return '服飾';
+if (outfit.isDefault) return '初始服飾';
+const idx = char.outfits.findIndex((o) => o.id === outfit.id);
+return `服飾 ${idx + 1}`;
+}
+function getOutfitImageSrc(char, outfit) {
+if (outfit && outfit.imageUrl) return outfit.imageUrl;
+if (outfit && driveId(outfit.driveFileId)) return driveURL(outfit.driveFileId);
+const idx = char && Array.isArray(char.outfits)
+? Math.max(0, char.outfits.findIndex((o) => outfit && o.id === outfit.id))
+: 0;
+return makeStylizedSvg(char || {}, idx);
+}
+function getCharImageSrc(char) {
+return getOutfitImageSrc(char, getActiveOutfit(char));
+}
+function getTransformKey(char) {
+const outfit = getActiveOutfit(char);
+return outfit ? `${char.id}__${outfit.id}` : char.id;
+}
+function getCharTransform(char) {
+const key = getTransformKey(char);
+const t = state.imageTransforms[key];
+if (!t) return { scale: 1, x: 0, y: 0 };
+return {
+scale: Math.min(2.5, Math.max(0.5, Number(t.scale) || 1)),
+x: Number(t.x) || 0,
+y: Number(t.y) || 0
+};
+}
+function setCharTransform(char, next) {
+const key = getTransformKey(char);
+state.imageTransforms[key] = {
+scale: Math.min(2.5, Math.max(0.5, Number(next.scale) || 1)),
+x: Math.round(Number(next.x) || 0),
+y: Math.round(Number(next.y) || 0)
+};
+saveState();
+}
+function getOwnedCharacters() {
+return state.characters.filter((c) => c.count > 0);
+}
+function getCurrentShowcaseChar() {
+const owned = getOwnedCharacters();
+if (owned.length === 0) return null;
+let found = owned.find((c) => c.id === state.selectedOwnedId);
+if (!found) {
+found = owned[0];
+state.selectedOwnedId = found.id;
+}
+return found;
+}
+function compressFileToDataUrl(file) {
+return new Promise((resolve, reject) => {
+const reader = new FileReader();
+reader.onload = () => {
+const img = new Image();
+img.onload = () => {
+try {
+const maxDim = 560;
+let w = img.naturalWidth || img.width;
+let h = img.naturalHeight || img.height;
+if (w > maxDim || h > maxDim) {
+if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+else { w = Math.round((w * maxDim) / h); h = maxDim; }
+}
+const canvas = document.createElement('canvas');
+canvas.width = w;
+canvas.height = h;
+const ctx = canvas.getContext('2d');
+ctx.drawImage(img, 0, 0, w, h);
+const mime = /image\/(png|webp|gif)/.test(file.type) ? 'image/png' : 'image/jpeg';
+const dataUrl = mime === 'image/png'
+? canvas.toDataURL('image/png')
+: canvas.toDataURL('image/jpeg', 0.82);
+canvas.width = 0;
+canvas.height = 0;
+resolve(dataUrl);
+} catch (err) {
+reject(err);
+}
+};
+img.onerror = reject;
+img.src = String(reader.result || '');
+};
+reader.onerror = reject;
+reader.readAsDataURL(file);
+});
+}
+// ==========================================
+// 4. 介面狀態變數與彈窗／分頁切換控制
+// ==========================================
+let currentView = 'home';
+let calYear = new Date().getFullYear();
+let calMonth = new Date().getMonth();
+let selectedDateKey = getTodayKey();
+let chartFocusIndex = null;
+let isAdjustingImage = false;
+let isRosterExpanded = false;
+let viewingCharId = null;
+let viewingOutfitId = null;
+let characterEditMode = false;
+function canEditCharacter() {
+  return false; // 圖鑑統一由原走路版管理
+}
+let pendingNewCharDataUrl = '';
+let confirmCallback = null;
+let toastTimer = null;
+function showToast(msg, type = '') {
+const el = $('toast');
+if (!el) return;
+el.textContent = msg;
+el.className = 'toast show' + (type ? ' ' + type : '');
+clearTimeout(toastTimer);
+toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+}
+function openModal(id) {
+const el = $(id);
+if (el) el.classList.add('open');
+}
+function closeModal(id) {
+if (id === 'modal-char-outfits') characterEditMode = false;
+const el = $(id);
+if (el) el.classList.remove('open');
+}
+function openConfirm(title, msg, cb) {
+setText('confirm-title', title);
+setText('confirm-msg', msg);
+confirmCallback = cb;
+openModal('modal-confirm');
+}
+function switchView(target) {
+if (target !== currentView && $('modal-char-outfits').classList.contains('open')) closeModal('modal-char-outfits');
+if (isAdjustingImage) setAdjustMode(false);
+currentView = target;
+document.querySelectorAll('.nav-tab').forEach((t) => {
+t.classList.toggle('active', t.dataset.view === target);
+});
+document.querySelectorAll('.view').forEach((v) => {
+v.classList.toggle('active', v.id === 'view-' + target);
+});
+if (target === 'home') {
+renderStage();
+renderHomeMetrics();
+} else if (target === 'calendar') {
+renderCalendarView();
+} else if (target === 'bag') {
+renderGachaMachine();
+renderBagView();
+} else if (target === 'settings') {
+renderSettingsView();
+}
+}
+// ==========================================
+// 5. 計步統計引擎（週 / 月 / 年平均與趨勢圖）
+// ==========================================
+function computeStats() {
+const now = new Date();
+const curYear = now.getFullYear();
+const curMonth = now.getMonth();
+// 一週（近 7 天）
+let weekTotal = 0;
+let weekActiveDays = 0;
+const weekSeries = [];
+for (let i = 6; i >= 0; i--) {
+const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+const key = formatDateKey(d);
+const steps = state.dailySteps[key] || 0;
+weekTotal += steps;
+if (steps > 0) weekActiveDays += 1;
+weekSeries.push({
+key,
+label: i === 0 ? '今日' : `${d.getMonth() + 1}/${d.getDate()}`,
+fullLabel: i === 0 ? `${key}（今天）` : key,
+steps
+});
+}
+const weekDenom = state.avgMode === 'active' ? weekActiveDays : 7;
+const weekAvg = weekDenom > 0 ? Math.round(weekTotal / weekDenom) : 0;
+// 一個月（目前檢視月份）
+const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+let monthTotal = 0;
+let monthActiveDays = 0;
+const monthSeries = [];
+for (let d = 1; d <= daysInMonth; d++) {
+const key = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+const steps = state.dailySteps[key] || 0;
+monthTotal += steps;
+if (steps > 0) monthActiveDays += 1;
+monthSeries.push({
+key,
+label: (d === 1 || d === 5 || d === 10 || d === 15 || d === 20 || d === 25 || d === daysInMonth) ? String(d) : '',
+fullLabel: key,
+steps
+});
+}
+let monthCalDays = daysInMonth;
+if (calYear === curYear && calMonth === curMonth) monthCalDays = now.getDate();
+else if (calYear > curYear || (calYear === curYear && calMonth > curMonth)) monthCalDays = 0;
+const monthDenom = state.avgMode === 'active' ? monthActiveDays : monthCalDays;
+const monthAvg = monthDenom > 0 ? Math.round(monthTotal / monthDenom) : 0;
+// 一年（目前檢視年份）
+let yearTotal = 0;
+let yearActiveDays = 0;
+const yearMonthTotals = new Array(12).fill(0);
+const yearMonthActive = new Array(12).fill(0);
+Object.entries(state.dailySteps).forEach(([k, val]) => {
+const steps = Number(val) || 0;
+if (steps <= 0 || !k.startsWith(`${calYear}-`)) return;
+const mIdx = parseInt(k.slice(5, 7), 10) - 1;
+if (mIdx >= 0 && mIdx < 12) {
+yearTotal += steps;
+yearActiveDays += 1;
+yearMonthTotals[mIdx] += steps;
+yearMonthActive[mIdx] += 1;
+}
+});
+let yearCalDays = isLeapYear(calYear) ? 366 : 365;
+if (calYear === curYear) yearCalDays = getDayOfYear(now);
+else if (calYear > curYear) yearCalDays = 0;
+const yearDenom = state.avgMode === 'active' ? yearActiveDays : yearCalDays;
+const yearAvg = yearDenom > 0 ? Math.round(yearTotal / yearDenom) : 0;
+const yearSeries = yearMonthTotals.map((tot, mIdx) => {
+const act = yearMonthActive[mIdx];
+const avg = act > 0 ? Math.round(tot / act) : 0;
+return {
+key: `${calYear}-${String(mIdx + 1).padStart(2, '0')}`,
+label: `${mIdx + 1}月`,
+fullLabel: `${calYear}年${mIdx + 1}月（日均 ${avg.toLocaleString()} M）`,
+steps: tot,
+monthIndex: mIdx
+};
+});
+return {
+weekTotal, weekActiveDays, weekAvg, weekSeries,
+monthTotal, monthActiveDays, monthAvg, monthSeries,
+yearTotal, yearActiveDays, yearAvg, yearSeries
+};
+}
+// ==========================================
+// 8. 畫面渲染函式群
+// ==========================================
+function applyTheme() {
+const isDay = state.theme === 'day';
+document.documentElement.setAttribute('data-theme', isDay ? 'day' : 'night');
+const topBtn = $('btn-toggle-theme');
+if (topBtn) {
+topBtn.textContent = isDay ? '☀️' : '🌙';
+topBtn.title = isDay ? '日模式（點擊切換夜）' : '夜模式（點擊切換日）';
+}
+document.querySelectorAll('#theme-mode-toggle .seg-btn').forEach((b) => {
+b.classList.toggle('active', b.dataset.themeMode === (isDay ? 'day' : 'night'));
+});
+}
+function renderAll() {
+applyTheme();
+renderTopBar();
+renderStage();
+renderHomeMetrics();
+renderCalendarView();
+renderGachaMachine();
+renderBagView();
+renderSettingsView();
+const coModal = $('modal-char-outfits');
+if (coModal && coModal.classList.contains('open')) renderCharOutfitsModal();
+}
+function renderTopBar() {
+setText('bank-steps-display', state.bankSteps.toLocaleString()+' M');
+setText('sensor-btn-text', '＋ 記錄划船運動');
+}
+// 100% 是完整原圖等比例適應卡片的尺寸。放大可超出視窗；
+// 縮小至 100% 以下時將圖片位置限制在卡片內，避免舊偏移造成裁切。
+// 只調整 DOM 顯示尺寸及位置，絕不重新繪製或改寫 imageUrl / driveFileId。
+function fitStageGeometry(W, H, iw, ih, t) {
+  const f = Math.min(W / iw, H / ih) * t.scale;
+  const width = iw * f, height = ih * f;
+  const baseX = (W - width) / 2, baseY = H - height;
+  const clampAxis = (v, space) => Math.max(Math.min(0, space), Math.min(Math.max(0, space), v));
+  const left = clampAxis(baseX + t.x, W - width);
+  const top = clampAxis(baseY + t.y, H - height);
+  return {width, height, left, top, x:left-baseX, y:top-baseY};
+}
+function applyStageImageTransform(char) {
+  const img = $('stage-char-img'), area = $('stage-img-area');
+  if (!img || !area || !char) return;
+  const t = getCharTransform(char);
+  const pct = Math.round(t.scale * 100), slider = $('input-zoom-slider');
+  if (slider) slider.value = String(pct);
+  setText('zoom-pct-label', `${pct}%`);
+  const W=area.clientWidth, H=area.clientHeight, iw=img.naturalWidth, ih=img.naturalHeight;
+  if (!W || !H || !iw || !ih || !img.complete) return;
+  const g=fitStageGeometry(W,H,iw,ih,t);
+  Object.assign(img.style,{width:g.width+'px',height:g.height+'px',left:g.left+'px',top:g.top+'px',visibility:'visible'});
+  return g;
+}
+function setAdjustMode(flag) {
+isAdjustingImage = Boolean(flag);
+const imgArea = $('stage-img-area');
+const toolbar = $('zoom-toolbar');
+const normalCtrl = $('home-normal-controls');
+const btn = $('btn-toggle-adjust');
+if (imgArea) imgArea.classList.toggle('adjusting', isAdjustingImage);
+if (toolbar) toolbar.classList.toggle('open', isAdjustingImage);
+if (normalCtrl) normalCtrl.classList.toggle('hidden', isAdjustingImage);
+if (btn) {
+btn.classList.toggle('active', isAdjustingImage);
+btn.textContent = isAdjustingImage ? '✓ 調整中' : '🔍 調整';
+}
+applyStageImageTransform(getCurrentShowcaseChar());
+}
+function renderStage() {
+const owned = getOwnedCharacters();
+const emptyCard = $('empty-stage-card');
+const charCard = $('char-card');
+const prevBtn = $('btn-prev-char');
+const nextBtn = $('btn-next-char');
+if (owned.length === 0) {
+setAdjustMode(false);
+if (emptyCard) emptyCard.classList.add('show');
+if (charCard) charCard.style.display = 'none';
+if (prevBtn) prevBtn.classList.add('hidden');
+if (nextBtn) nextBtn.classList.add('hidden');
+setText('stage-counter', `已獲得 0 / ${state.characters.length}`);
+return;
+}
+if (emptyCard) emptyCard.classList.remove('show');
+if (charCard) charCard.style.display = 'flex';
+const showArrows = owned.length > 1;
+if (prevBtn) prevBtn.classList.toggle('hidden', !showArrows);
+if (nextBtn) nextBtn.classList.toggle('hidden', !showArrows);
+const char = getCurrentShowcaseChar();
+const ownedIdx = owned.findIndex((c) => c.id === char.id);
+if (charCard) charCard.className = `char-card rarity-${char.rarity}`;
+const rarityBadge = $('stage-rarity');
+if (rarityBadge) {
+rarityBadge.textContent = char.rarity;
+rarityBadge.className = `rarity-badge ${char.rarity}`;
+}
+setText('stage-owned-tag', `×${char.count}`);
+setText('stage-char-name', getCharacterName(char));
+const img = $('stage-char-img');
+if (img) { const src=getCharImageSrc(char); if(img.getAttribute('src')!==src){img.style.visibility='hidden';img.src=src;} img.alt=getCharacterName(char); }
+applyStageImageTransform(char);
+const switchBtn = $('btn-home-switch-outfit');
+if (switchBtn) {
+switchBtn.style.display = getUnlockedOutfits(char).length > 1 ? 'inline-block' : 'none';
+}
+setText('stage-counter', `${ownedIdx + 1} / ${owned.length} · 圖鑑收錄 ${owned.length} / ${state.characters.length}`);
+}
+function renderHomeMetrics() {
+const todaySteps = state.dailySteps[getTodayKey()] || 0;
+const m = calcMetrics(todaySteps,getTodayKey());
+const circ = 2 * Math.PI * 42;
+const ratio = Math.min(1, todaySteps / state.dailyGoal);
+const pct = Math.round((todaySteps / state.dailyGoal) * 100);
+const fg = $('ring-fg');
+if (fg) {
+fg.style.strokeDasharray = circ.toFixed(2);
+fg.style.strokeDashoffset = (circ * (1 - ratio)).toFixed(2);
+}
+setText('ring-pct', `${pct}%`);
+setText('home-goal-label', `目標 ${state.dailyGoal.toLocaleString()} M`);
+setHtml('hero-today-steps', `${todaySteps.toLocaleString()}<span>M</span>`);
+setText('hero-dist', formatPace(m.pace));
+setText('hero-kcal', m.kcal===null?'—':Number(m.kcal.toFixed(1)).toLocaleString());
+setText('hero-time', formatDuration(m.seconds));
+}
+function renderCalendarView() {
+const todayKey = getTodayKey();
+const stats = computeStats();
+setText('cal-month-label', `${calYear}年 ${calMonth + 1}月`);
+const firstDay = new Date(calYear, calMonth, 1).getDay();
+const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+const grid = $('cal-grid');
+if (grid) {
+grid.innerHTML = '';
+for (let i = 0; i < firstDay; i++) {
+const empty = document.createElement('div');
+empty.className = 'cal-day empty';
+grid.appendChild(empty);
+}
+for (let d = 1; d <= daysInMonth; d++) {
+const key = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+const steps = state.dailySteps[key] || 0;
+const hitGoal = steps >= state.dailyGoal;
+const dayMap = state.dailyPulls[key] || {};
+const hasCharPulls = Object.entries(dayMap).some(([k, cnt]) => !k.startsWith('item:') && cnt > 0);
+const cell = document.createElement('button');
+cell.type = 'button';
+cell.className = 'cal-day'
++ (hitGoal ? ' goal-hit' : (steps > 0 ? ' has-steps' : ''))
++ (key === todayKey ? ' today' : '')
++ (key === selectedDateKey ? ' selected' : '');
+cell.innerHTML = `${hasCharPulls ? '<span class="cal-pull-star">★</span>' : ''}${hitGoal ? '<span class="cal-goal-dot"></span>' : ''}<span class="cal-day-num">${d}</span><span class="cal-day-steps">${steps > 0 ? formatStepsShort(steps) : ''}</span>`;
+cell.addEventListener('click', () => { selectedDateKey = key; renderCalendarView(); });
+grid.appendChild(cell);
+}
+}
+// 當日抽到的卡片（僅顯示角色，不顯示道具）
+setText('day-pulls-title', selectedDateKey === todayKey ? '🎀 今日抽到的卡片' : `🎀 ${selectedDateKey} 抽到的卡片`);
+const map = state.dailyPulls[selectedDateKey] || {};
+const entries = Object.entries(map)
+.filter(([key, cnt]) => !key.startsWith('item:') && cnt > 0)
+.map(([key, cnt]) => {
+const char = state.characters.find((c) => c.id === key);
+return char ? { char, rarity: char.rarity, cnt } : null;
+})
+.filter(Boolean);
+setText('day-pulls-count-badge', `共 ${entries.reduce((s, e) => s + e.cnt, 0)} 張`);
+const pullsBox = $('day-pulls-container');
+if (pullsBox) {
+if (entries.length === 0) {
+pullsBox.innerHTML = '<div class="day-pulls-empty">這一天還沒有抽到角色喔♡</div>';
+} else {
+const pGrid = document.createElement('div');
+pGrid.className = 'day-pulls-grid';
+entries
+.sort((a, b) => (RARITY_ORDER[a.rarity] - RARITY_ORDER[b.rarity]) || (b.cnt - a.cnt))
+.forEach((entry) => {
+const tile = document.createElement('div');
+tile.className = `day-pull-tile ${entry.rarity}`;
+tile.innerHTML = `<div class="day-pull-thumb"><img src="${getCharImageSrc(entry.char)}" alt="角色圖片" /></div>${entry.cnt > 1 ? `<span class="day-pull-count">×${entry.cnt}</span>` : ''}`;
+appendCharacterName(tile,entry.char);
+tile.addEventListener('click', () => openCharOutfitsModal(entry.char.id));
+pGrid.appendChild(tile);
+});
+pullsBox.innerHTML = '';
+pullsBox.appendChild(pGrid);
+}
+}
+// 平均划船距離（M）
+document.querySelectorAll('#avg-mode-toggle .seg-btn').forEach((b) => b.classList.toggle('active', b.dataset.avgMode === state.avgMode));
+setText('avg-week-val', stats.weekAvg.toLocaleString());
+setText('avg-month-label', `${calMonth + 1}月日均`);
+setText('avg-month-val', stats.monthAvg.toLocaleString());
+setText('avg-year-label', `${calYear}年日均`);
+setText('avg-year-val', stats.yearAvg.toLocaleString());
+// 趨勢長條圖
+document.querySelectorAll('#chart-range-toggle .seg-btn').forEach((b) => b.classList.toggle('active', b.dataset.chartRange === state.chartRange));
+let series = stats.weekSeries;
+let rangeTotal = stats.weekTotal;
+let showGoal = true;
+if (state.chartRange === 'month') { series = stats.monthSeries; rangeTotal = stats.monthTotal; }
+else if (state.chartRange === 'year') { series = stats.yearSeries; rangeTotal = stats.yearTotal; showGoal = false; }
+const maxVal = Math.max(showGoal ? state.dailyGoal : 1000, ...series.map((s) => s.steps), 100);
+const stage = $('chart-stage');
+if (stage) {
+stage.innerHTML = '';
+if (showGoal) {
+const line = document.createElement('div');
+line.className = 'chart-goal-line';
+line.style.bottom = `calc(20px + ${(Math.min(96, (state.dailyGoal / maxVal) * 100) * 0.85).toFixed(1)}%)`;
+line.innerHTML = `<span class="chart-goal-tag">目標 ${formatStepsShort(state.dailyGoal)}</span>`;
+stage.appendChild(line);
+}
+if (chartFocusIndex === null || chartFocusIndex >= series.length) {
+chartFocusIndex = state.chartRange === 'week' ? series.length - 1 : null;
+}
+series.forEach((item, idx) => {
+const col = document.createElement('div');
+const hPct = item.steps > 0 ? Math.max(5, Math.round((item.steps / maxVal) * 100)) : 3;
+col.className = 'bar-col'
++ (showGoal && item.steps >= state.dailyGoal ? ' hit' : '')
++ (item.steps === 0 ? ' zero' : '')
++ (chartFocusIndex === idx ? ' active' : '');
+col.innerHTML = `<div class="bar-fill" style="height:${hPct}%;"></div><span class="bar-label">${item.label}</span>`;
+col.addEventListener('click', () => {
+chartFocusIndex = idx;
+if (state.chartRange !== 'year') selectedDateKey = item.key;
+else if (typeof item.monthIndex === 'number') calMonth = item.monthIndex;
+renderCalendarView();
+});
+stage.appendChild(col);
+});
+}
+const focused = chartFocusIndex !== null && series[chartFocusIndex] ? series[chartFocusIndex] : null;
+setText('chart-focus-text', focused ? `${focused.fullLabel}：${focused.steps.toLocaleString()} M` : '點擊長條可查看詳細划船距離');
+setText('chart-total-text', `區間總計 ${rangeTotal.toLocaleString()} M`);
+// 選中日期詳情
+const selSteps = state.dailySteps[selectedDateKey] || 0;
+const sm = calcMetrics(selSteps,selectedDateKey);
+setText('cal-selected-date', selectedDateKey + (selectedDateKey === todayKey ? '（今天）' : ''));
+const badge = $('cal-selected-badge');
+if (badge) {
+badge.textContent = selSteps >= state.dailyGoal ? '✓ 已達標' : '未達標';
+badge.className = 'goal-status-badge ' + (selSteps >= state.dailyGoal ? 'hit' : 'miss');
+}
+setText('cal-selected-steps', `${selSteps.toLocaleString()} M`);
+setText('sel-dist', formatPace(sm.pace));
+setText('sel-kcal', sm.kcal===null?'—':`${Number(sm.kcal.toFixed(1))} kcal`);
+setText('sel-time', formatDuration(sm.seconds));
+}
+function renderGachaMachine() {
+const c1 = FIXED_COST_PER_PULL;
+const c10 = c1 * 10;
+setText('gacha-bank-val', `${state.bankSteps.toLocaleString()} M`);
+setText('pull-1-cost', `消耗 ${c1.toLocaleString()} M`);
+setText('pull-10-cost', `消耗 ${c10.toLocaleString()} M`);
+const b1 = $('btn-pull-1');
+const b10 = $('btn-pull-10');
+if (b1) b1.classList.toggle('disabled', state.bankSteps < c1);
+if (b10) b10.classList.toggle('disabled', state.bankSteps < c10);
+}
+function renderBagView() {
+// 共用能量條更新
+const energy = state.sharedEnergy || 0;
+const redeemCount = Math.floor(energy / OUTFIT_REDEEM_COST);
+const pct = Math.min(100, Math.round((energy / OUTFIT_REDEEM_COST) * 100));
+setText('bag-energy-val', `${energy.toLocaleString()} / ${OUTFIT_REDEEM_COST.toLocaleString()}`);
+const fill = $('bag-energy-fill');
+if (fill) fill.style.width = `${pct}%`;
+const redeemBadge = $('bag-redeem-badge');
+if (redeemBadge) {
+if (redeemCount > 0) {
+redeemBadge.textContent = `✨ 可兌換 ${redeemCount} 套服飾！`;
+redeemBadge.classList.add('show');
+} else {
+redeemBadge.classList.remove('show');
+}
+}
+// 已擁有角色網格
+const owned = getOwnedCharacters().slice().sort(byRarity);
+setText('bag-owned-count', `共 ${owned.length} 位 · 點擊切換或兌換服飾`);
+const cBox = $('bag-chars-container');
+if (cBox) {
+if (owned.length === 0) {
+cBox.innerHTML = '<div class="bag-empty-box"><div style="font-size:40px;">🎀</div><div style="font-size:15px; font-weight:800; color:var(--pink-soft);">尚未擁有任何角色</div><div style="font-size:12px; color:var(--text-sub);">快用上方抽獎機抽出你的第一位夥伴吧♡</div></div>';
+} else {
+const grid = document.createElement('div');
+grid.className = 'roster-grid';
+owned.forEach((char) => {
+const item = document.createElement('div');
+item.className = `roster-item ${char.rarity}`;
+item.innerHTML = `<div class="roster-thumb"><img src="${getCharImageSrc(char)}" alt="角色圖片" /><span class="roster-rarity-dot ${char.rarity}">${char.rarity}</span><span class="roster-outfit-badge">👗 ${getUnlockedOutfits(char).length}/${char.outfits.length}</span><span class="roster-count">×${char.count}</span></div>`;
+appendCharacterName(item,char);
+item.addEventListener('click', () => openCharOutfitsModal(char.id));
+grid.appendChild(item);
+});
+cBox.innerHTML = '';
+cBox.appendChild(grid);
+}
+}
+}
+function renderSettingsView() {
+setText('roster-progress', `已收錄 ${getOwnedCharacters().length} / ${state.characters.length}`);
+const body = $('roster-collapse-body');
+if (body) body.classList.toggle('open', isRosterExpanded);
+setText('btn-toggle-roster', isRosterExpanded ? '收合' : '查看');
+const grid = $('roster-grid');
+if (grid) {
+grid.innerHTML = '';
+if (isRosterExpanded) {
+state.characters.slice().sort(byRarity).forEach((char) => {
+const unlocked = char.count > 0;
+const item = document.createElement('div');
+item.className = `roster-item ${char.rarity}` + (unlocked ? '' : ' locked');
+item.innerHTML = `<div class="roster-thumb"><img src="${getCharImageSrc(char)}" alt="角色圖片" /><span class="roster-rarity-dot ${char.rarity}">${char.rarity}</span><span class="roster-outfit-badge">👗 ${getUnlockedOutfits(char).length}/${char.outfits.length}</span><span class="roster-count">${unlocked ? '×' + char.count : '未獲得'}</span></div>`;
+appendCharacterName(item,char);
+item.addEventListener('click', () => openCharOutfitsModal(char.id, null, true));
+grid.appendChild(item);
+});
+}
+}
+setText('btn-open-goal-from-roster', `${state.dailyGoal.toLocaleString()} M · 修改`);
+renderItemSettingsSummary();
+
+}
+// ==========================================
+// 9. 抽獎機核心（道具抽到立刻生效：🎁/💣 調整能量條，🚣 增加抽獎距離）
+// ==========================================
+function rollOneReward() {
+const ssrPool = state.characters.filter((c) => c.rarity === 'SSR').map((char) => ({ kind: 'char', char }));
+const srPool = state.characters.filter((c) => c.rarity === 'SR').map((char) => ({ kind: 'char', char }));
+const rPool = [
+...state.characters.filter((c) => c.rarity === 'R').map((char) => ({ kind: 'char', char })),
+...ITEM_DEFS.map((item) => ({ kind: 'item', item: configuredItem(item,state.itemValues) }))
+];
+const r = Math.random();
+const pool = r < RARITY_RATES.SSR ? ssrPool
+: r < RARITY_RATES.SSR + RARITY_RATES.SR ? srPool : rPool;
+return pool[Math.floor(Math.random() * pool.length)];
+}
+function performGacha(times) {
+if(cloudBusy){showToast('正在同步圖鑑，請稍後抽卡','error');return;}
+if(!state.characters.length){showToast('請先同步走路版共用圖鑑','error');return;}
+// 保證固定機率，不將缺少的稀有度機率轉移至其他卡池。
+if (!state.characters.some((c) => c.rarity === 'SSR') || !state.characters.some((c) => c.rarity === 'SR')) {
+showToast('請先在圖鑑至少設定一位 SSR 與一位 SR 角色，才能維持固定抽卡機率。', 'error');
+return;
+}
+const totalCost = FIXED_COST_PER_PULL * times;
+if (state.bankSteps < totalCost) {
+showToast(`抽獎距離不足，還差 ${(totalCost - state.bankSteps).toLocaleString()} M`, 'error');
+return;
+}
+state.bankSteps -= totalCost;
+const todayKey = getTodayKey();
+if (!state.dailyPulls[todayKey]) state.dailyPulls[todayKey] = {};
+const prevEnergy = state.sharedEnergy || 0;
+let energyItemCount = 0;
+let duplicateEnergyTotal = 0;
+let duplicateCount = 0;
+let bonusStepsTotal = 0;
+const results = [];
+for (let i = 0; i < times; i++) {
+const picked = rollOneReward();
+if (picked.kind === 'char') {
+const c = picked.char;
+const isNew = !(c.count > 0);
+let duplicateEnergy = 0;
+if (isNew) {
+c.count = 1;
+} else {
+duplicateEnergy = DUPLICATE_ENERGY[c.rarity];
+state.sharedEnergy += duplicateEnergy;
+duplicateEnergyTotal += duplicateEnergy;
+duplicateCount += 1;
+}
+// 日曆仍完整記錄每次抽到的角色，包含已分解的重複卡。
+state.dailyPulls[todayKey][c.id] = (state.dailyPulls[todayKey][c.id] || 0) + 1;
+results.push({ kind: 'char', char: c, isNew, duplicateEnergy });
+} else {
+const it = picked.item;
+if (it.type === 'steps') {
+// 抽獎距離道具直接增加至抽獎距離（不影響日曆每日距離）
+state.bankSteps += it.delta;
+bonusStepsTotal += it.delta;
+} else {
+// 禮物／炸彈直接加減至能量條（最低 0）
+energyItemCount += 1;
+state.sharedEnergy = Math.max(0, (state.sharedEnergy || 0) + it.delta);
+}
+results.push({ kind: 'item', item: it });
+}
+}
+const netDelta = state.sharedEnergy - prevEnergy;
+const pulledChars = results.filter((x) => x.kind === 'char');
+if (pulledChars.length > 0) {
+const hl = pulledChars.find((x) => x.char.rarity === 'SSR')
+|| pulledChars.find((x) => x.char.rarity === 'SR')
+|| pulledChars[pulledChars.length - 1];
+state.selectedOwnedId = hl.char.id;
+}
+saveState();
+renderAll();
+setText('gacha-modal-title', results.length === 1 ? '🎀 單抽結果' : `✨ ${results.length} 連抽結果`);
+// 顯示本次抽卡的能量條／距離摘要（不含「已自動生效」字樣）
+const summaryEl = $('gacha-energy-summary');
+if (summaryEl) {
+const lines = [];
+if (duplicateCount > 0) {
+lines.push(`♻️ 重複角色 ${duplicateCount} 張已自動分解：+${duplicateEnergyTotal.toLocaleString()} 能量`);
+}
+if (energyItemCount > 0 || duplicateCount > 0) {
+const deltaText = netDelta >= 0 ? `+${netDelta}` : `${netDelta}`;
+lines.push(`⚡ 能量條：${deltaText} → ${state.sharedEnergy.toLocaleString()} / ${OUTFIT_REDEEM_COST.toLocaleString()}`);
+}
+if (bonusStepsTotal > 0) {
+lines.push(`🚣 抽獎距離：+${bonusStepsTotal.toLocaleString()} M`);
+}
+if (state.sharedEnergy >= OUTFIT_REDEEM_COST && (energyItemCount > 0 || duplicateCount > 0)) {
+lines.push(`<span style="color:var(--gold);">✨ 能量已滿！可兌換 ${Math.floor(state.sharedEnergy / OUTFIT_REDEEM_COST)} 套服飾♡</span>`);
+}
+if (lines.length > 0) {
+summaryEl.innerHTML = lines.join('<br>');
+summaryEl.classList.add('show');
+} else {
+summaryEl.classList.remove('show');
+}
+}
+const grid = $('gacha-results-grid');
+if (grid) {
+grid.className = 'gacha-results-grid' + (results.length === 1 ? ' single-result' : '');
+grid.innerHTML = '';
+results.forEach((entry, i) => {
+const div = document.createElement('div');
+div.style.animationDelay = `${i * 0.05}s`;
+if (entry.kind === 'char') {
+div.className = `pull-card ${entry.char.rarity}`;
+div.innerHTML = `<span class="roster-rarity-dot ${entry.char.rarity}">${entry.char.rarity}</span>${entry.isNew ? '<span class="new-badge">NEW</span>' : ''}<div class="pull-card-img"><img src="${getCharImageSrc(entry.char)}" alt="角色圖片" /></div>${entry.duplicateEnergy ? `<div class="duplicate-energy">♻️ 已分解 · +${entry.duplicateEnergy} 能量</div>` : ''}`;
+appendCharacterName(div,entry.char);
+} else {
+const it = entry.item;
+div.className = 'pull-card R';
+div.innerHTML = `<span class="roster-rarity-dot R">R</span><div class="pull-item-visual ${it.type}"><span class="pi-emoji">${it.emoji}</span><span class="pi-delta">${it.label}</span></div>`;
+}
+grid.appendChild(div);
+});
+}
+openModal('modal-gacha');
+}
+// ==========================================
+// 10. 角色服飾與共用能量兌換彈窗
+// ==========================================
+function openCharOutfitsModal(charId, preferredOutfitId = null, edit = false) {
+const char = state.characters.find((c) => c.id === charId);
+if (!char) return;
+characterEditMode = edit === true && currentView === 'settings' && isRosterExpanded;
+viewingCharId = char.id;
+const target = (preferredOutfitId && char.outfits.find((o) => o.id === preferredOutfitId))
+|| getActiveOutfit(char)
+|| char.outfits[0];
+viewingOutfitId = target.id;
+renderCharOutfitsModal();
+openModal('modal-char-outfits');
+}
+function renderCharOutfitsModal() {
+const char = state.characters.find((c) => c.id === viewingCharId);
+if (!char) { closeModal('modal-char-outfits'); return; }
+const outfit = char.outfits.find((o) => o.id === viewingOutfitId) || char.outfits[0];
+viewingOutfitId = outfit.id;
+const isUnlocked = outfit.isDefault || outfit.unlocked;
+const isEquipped = char.activeOutfitId === outfit.id;
+const editable = canEditCharacter();
+setText('co-display-name', getCharacterName(char));
+['btn-co-upload-img','co-name-edit-group','co-manage-row'].forEach(id => { $(id).hidden = !editable; });
+['input-outfit-file','co-name-input','btn-co-save-name','co-rarity-select','btn-co-del-outfit','btn-co-del-char'].forEach(id => { $(id).disabled = !editable; });
+const rBadge = $('co-rarity-badge');
+if (rBadge) {
+rBadge.textContent = char.rarity;
+rBadge.className = `rarity-badge ${char.rarity}`;
+}
+setText('co-owned-badge', char.count > 0 ? `持有 ×${char.count}` : '未獲得');
+const nameInput = $('co-name-input');
+if(nameInput && (nameInput.dataset.charId!==char.id || document.activeElement!==nameInput)){nameInput.value=cleanCharacterName(char.name);nameInput.dataset.charId=char.id;}
+const rSel = $('co-rarity-select');
+if (rSel) rSel.value = char.rarity;
+const previewBox = $('co-preview-box');
+if (previewBox) previewBox.classList.toggle('locked', !isUnlocked);
+const previewImg = $('co-preview-img');
+if (previewImg) previewImg.src = getOutfitImageSrc(char, outfit);
+setText('co-outfit-tag', getOutfitLabel(char, outfit) + (isEquipped ? ' · 目前穿著' : ''));
+setText('co-lock-text', `消耗 ${OUTFIT_REDEEM_COST.toLocaleString()} 能量即可兌換`);
+// 橫向服飾切換列
+const strip = $('co-outfit-strip');
+if (strip) {
+strip.innerHTML = '';
+char.outfits.forEach((o) => {
+const oUn = o.isDefault || o.unlocked;
+const oEq = char.activeOutfitId === o.id;
+const btn = document.createElement('button');
+btn.type = 'button';
+btn.className = 'outfit-thumb-btn' + (o.id === outfit.id ? ' selected' : '') + (!oUn ? ' locked' : '');
+btn.innerHTML = `<div class="outfit-thumb-img"><img src="${getOutfitImageSrc(char, o)}" alt="服飾縮圖" />${!oUn ? '<span class="outfit-thumb-badge">🔒</span>' : (oEq ? '<span class="outfit-thumb-badge equipped">✓</span>' : '')}</div><div class="outfit-thumb-label">${getOutfitLabel(char, o)}</div>`;
+btn.addEventListener('click', () => { viewingOutfitId = o.id; renderCharOutfitsModal(); });
+strip.appendChild(btn);
+});
+if (editable) {
+const addBtn = document.createElement('button');
+addBtn.type = 'button';
+addBtn.className = 'outfit-add-btn';
+addBtn.innerHTML = '<span style="font-size:18px; line-height:1;">＋</span><span>新增服飾</span>';
+addBtn.addEventListener('click', () => {
+if (!canEditCharacter()) return;
+const o = { id: 'o_' + Date.now(), isDefault: false, imageUrl: '', unlocked: false };
+char.outfits.push(o);
+viewingOutfitId = o.id;
+saveState();
+renderAll();
+showToast('已新增待解鎖服飾欄位♡', 'success');
+});
+strip.appendChild(addBtn);
+}
+}
+// 未解鎖服飾：顯示共用能量條與一鍵兌換按鈕
+const energyBox = $('co-energy-box');
+if (energyBox) {
+if (!isUnlocked) {
+energyBox.style.display = 'flex';
+const curEnergy = state.sharedEnergy || 0;
+const pct = Math.min(100, Math.round((curEnergy / OUTFIT_REDEEM_COST) * 100));
+setText('co-energy-text', `${curEnergy.toLocaleString()} / ${OUTFIT_REDEEM_COST.toLocaleString()}`);
+const fill = $('co-energy-fill');
+if (fill) fill.style.width = `${pct}%`;
+const redeemBtn = $('btn-co-redeem');
+if (redeemBtn) {
+if (curEnergy >= OUTFIT_REDEEM_COST) {
+redeemBtn.disabled = false;
+redeemBtn.textContent = `✨ 消耗 ${OUTFIT_REDEEM_COST.toLocaleString()} 能量解鎖此服飾`;
+} else {
+redeemBtn.disabled = true;
+redeemBtn.textContent = `尚缺 ${(OUTFIT_REDEEM_COST - curEnergy).toLocaleString()} 能量`;
+}
+}
+} else {
+energyBox.style.display = 'none';
+}
+}
+const delOutfitBtn = $('btn-co-del-outfit');
+if (delOutfitBtn) delOutfitBtn.style.display = !outfit.isDefault ? 'inline-block' : 'none';
+const delCharBtn = $('btn-co-del-char');
+if (delCharBtn) delCharBtn.style.display = state.characters.length > 1 ? 'inline-block' : 'none';
+const equipBtn = $('btn-co-equip');
+if (equipBtn) equipBtn.style.display = (isUnlocked && !isEquipped) ? 'block' : 'none';
+const showHomeBtn = $('btn-co-show-home');
+if (showHomeBtn) showHomeBtn.style.display = (char.count > 0 && isUnlocked) ? 'block' : 'none';
+}
+// ==========================================
+// 11. 綁定全部事件監聽
+// ==========================================
+function bindEvents() {
+on('btn-open-item-settings','click',openItemSettings);
+on('btn-save-item-settings','click',saveItemSettings);
+// 禁止瀏覽器雙擊縮放；保留正常點擊、滑動及角色立繪手動調整。
+document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
+// 底部 4 分頁導覽
+document.querySelectorAll('.nav-tab').forEach((tab) => {
+tab.addEventListener('click', () => switchView(tab.dataset.view));
+});
+on('btn-go-bag-from-empty', 'click', () => switchView('bag'));
+on('btn-gacha-go-home', 'click', () => { closeModal('modal-gacha'); switchView('home'); });
+// 感測器與診斷彈窗
+on('btn-toggle-theme', 'click', () => {
+state.theme = state.theme === 'day' ? 'night' : 'day';
+saveState();
+applyTheme();
+showToast(state.theme === 'day' ? '☀️ 已切換為粉白日模式♡' : '🌙 已切換為黑粉夜模式♡');
+});
+document.querySelectorAll('#theme-mode-toggle .seg-btn').forEach((b) => {
+b.addEventListener('click', () => {
+state.theme = b.dataset.themeMode === 'day' ? 'day' : 'night';
+saveState();
+applyTheme();
+showToast(state.theme === 'day' ? '☀️ 已切換為粉白日模式♡' : '🌙 已切換為黑粉夜模式♡');
+});
+});
+on('btn-sensor-toggle','click',()=>{
+ $('row-session-distance').value='';$('row-session-minutes').value='';$('row-session-kcal').value='';openModal('modal-row-session');
+});
+on('btn-save-row-session','click',()=>{
+ const meters=readOptionalNumber('row-session-distance',true), minutes=readOptionalNumber('row-session-minutes'), kcal=readOptionalNumber('row-session-kcal');
+ if(!Number.isSafeInteger(meters)||meters<=0||meters>1000000||[minutes,kcal].some(Number.isNaN)){showToast('請輸入有效的距離、時間或熱量','error');return;}
+ addRowSession(meters,minutes===null?null:Math.round(minutes*60),kcal);
+ closeModal('modal-row-session');showToast(`已記錄 ${meters.toLocaleString()} M ♡`,'success');
+});
+// 首頁角色切換與觸控滑動
+const stepOwned = (delta) => {
+const owned = getOwnedCharacters();
+if (owned.length <= 1) return;
+if (isAdjustingImage) setAdjustMode(false);
+const cur = getCurrentShowcaseChar();
+const idx = owned.findIndex((c) => c.id === cur.id);
+state.selectedOwnedId = owned[(idx + delta + owned.length) % owned.length].id;
+saveState();
+renderStage();
+};
+on('btn-prev-char', 'click', () => stepOwned(-1));
+on('btn-next-char', 'click', () => stepOwned(1));
+let sx = 0;
+let sy = 0;
+const swipeArea = $('stage-swipe-area');
+if (swipeArea) {
+swipeArea.addEventListener('touchstart', (e) => {
+if (!isAdjustingImage && e.changedTouches && e.changedTouches[0]) {
+sx = e.changedTouches[0].clientX;
+sy = e.changedTouches[0].clientY;
+}
+}, { passive: true });
+swipeArea.addEventListener('touchend', (e) => {
+if (isAdjustingImage || !e.changedTouches || !e.changedTouches[0]) return;
+const dx = e.changedTouches[0].clientX - sx;
+const dy = e.changedTouches[0].clientY - sy;
+if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+stepOwned(dx < 0 ? 1 : -1);
+}
+}, { passive: true });
+}
+// 首頁換裝與服飾彈窗
+on('btn-home-switch-outfit', 'click', () => {
+const char = getCurrentShowcaseChar();
+if (!char) return;
+const unlocked = getUnlockedOutfits(char);
+if (unlocked.length <= 1) return;
+const idx = unlocked.findIndex((o) => o.id === char.activeOutfitId);
+const next = unlocked[(idx + 1) % unlocked.length];
+char.activeOutfitId = next.id;
+saveState();
+renderStage();
+showToast(`已切換為【${getOutfitLabel(char, next)}】♡`, 'success');
+});
+on('btn-quick-edit-img', 'click', () => {
+const c = getCurrentShowcaseChar();
+if (c) openCharOutfitsModal(c.id, c.activeOutfitId);
+});
+// 首頁圖片縮放與拖曳位置調整
+on('btn-toggle-adjust', 'click', () => {
+const c = getCurrentShowcaseChar();
+if (!c) return;
+setAdjustMode(!isAdjustingImage);
+applyStageImageTransform(c);
+});
+on('btn-zoom-done', 'click', () => { setAdjustMode(false); showToast('已儲存圖片大小與位置♡', 'success'); });
+on('btn-zoom-reset', 'click', () => {
+const c = getCurrentShowcaseChar();
+if (!c) return;
+setCharTransform(c, { scale: 1, x: 0, y: 0 });
+applyStageImageTransform(c);
+});
+const setScale = (pct) => {
+const c = getCurrentShowcaseChar();
+if (!c) return;
+const cur = getCharTransform(c);
+setCharTransform(c, { ...cur, scale: Math.min(250, Math.max(50, pct)) / 100 });
+applyStageImageTransform(c);
+};
+on('input-zoom-slider', 'input', (e) => setScale(parseInt(e.target.value, 10) || 100));
+on('btn-zoom-out', 'click', () => { const c = getCurrentShowcaseChar(); if (c) setScale(Math.round(getCharTransform(c).scale * 100) - 10); });
+on('btn-zoom-in', 'click', () => { const c = getCurrentShowcaseChar(); if (c) setScale(Math.round(getCharTransform(c).scale * 100) + 10); });
+let dragging = false;
+let dStartX = 0;
+let dStartY = 0;
+let oX = 0;
+let oY = 0;
+const imgArea = $('stage-img-area');
+const stageImage = $('stage-char-img');
+if (stageImage) stageImage.addEventListener('load', () => applyStageImageTransform(getCurrentShowcaseChar()));
+if (imgArea && typeof ResizeObserver !== 'undefined') new ResizeObserver(() => applyStageImageTransform(getCurrentShowcaseChar())).observe(imgArea);
+window.addEventListener('resize', () => applyStageImageTransform(getCurrentShowcaseChar()));
+if (imgArea) {
+imgArea.addEventListener('pointerdown', (e) => {
+if (!isAdjustingImage) return;
+const c = getCurrentShowcaseChar();
+if (!c) return;
+dragging = true;
+dStartX = e.clientX;
+dStartY = e.clientY;
+const cur = getCharTransform(c);
+const g = applyStageImageTransform(c);
+oX = g ? g.x : cur.x;
+oY = g ? g.y : cur.y;
+if (imgArea.setPointerCapture) imgArea.setPointerCapture(e.pointerId);
+});
+imgArea.addEventListener('pointermove', (e) => {
+if (!dragging || !isAdjustingImage) return;
+const c = getCurrentShowcaseChar();
+if (!c) return;
+const cur = getCharTransform(c);
+state.imageTransforms[getTransformKey(c)] = {
+scale: cur.scale,
+x: Math.round(Math.max(-220, Math.min(220, oX + (e.clientX - dStartX)))),
+y: Math.round(Math.max(-220, Math.min(220, oY + (e.clientY - dStartY))))
+};
+applyStageImageTransform(c);
+});
+const endDrag = () => { if (dragging) { dragging = false; const c = getCurrentShowcaseChar(); if(c){ const g=applyStageImageTransform(c); if(g){setCharTransform(c,{...getCharTransform(c),x:g.x,y:g.y});return;} } saveState(); } };
+imgArea.addEventListener('pointerup', endDrag);
+imgArea.addEventListener('pointercancel', endDrag);
+}
+// 抽獎按鈕
+on('btn-pull-1', 'click', () => performGacha(1));
+on('btn-pull-10', 'click', () => performGacha(10));
+// 設定頁：角色圖鑑收合切換（修改 / 收合）
+on('btn-toggle-roster', 'click', () => {
+isRosterExpanded = !isRosterExpanded;
+renderSettingsView();
+});
+// 服飾彈窗：消耗 1,000 共用能量兌換解鎖
+on('btn-co-redeem', 'click', () => {
+const c = state.characters.find((x) => x.id === viewingCharId);
+const o = c && c.outfits.find((x) => x.id === viewingOutfitId);
+if (!c || !o || o.isDefault || o.unlocked) return;
+if ((state.sharedEnergy || 0) < OUTFIT_REDEEM_COST) {
+showToast(`還差 ${(OUTFIT_REDEEM_COST - (state.sharedEnergy || 0)).toLocaleString()} 能量才能兌換`, 'error');
+return;
+}
+state.sharedEnergy -= OUTFIT_REDEEM_COST;
+o.unlocked = true;
+saveState();
+renderAll();
+showToast(`✨ 兌換成功！已解鎖【${getOutfitLabel(c, o)}】♡`, 'success');
+});
+function saveEditedCharacterName(){
+if (!canEditCharacter()) return;
+const c=state.characters.find(x=>x.id===viewingCharId), input=$('co-name-input');
+if(!c||!input||input.dataset.charId!==c.id)return;
+if(cloudBusy||imageBusy){showToast('正在同步或處理圖片，請稍後再儲存名稱','error');return;}
+const name=cleanCharacterName(input.value);
+if(!name){showToast('請輸入角色名稱','error');return;}
+c.name=name;input.value=name;saveState();renderAll();
+showToast('已儲存角色名稱♡','success');
+}
+on('btn-co-save-name','click',saveEditedCharacterName);
+on('co-name-input','keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveEditedCharacterName();e.target.blur();}});
+on('co-rarity-select', 'change', (e) => {
+if (!canEditCharacter()) return;
+const c = state.characters.find((x) => x.id === viewingCharId);
+if (!c) return;
+c.rarity = e.target.value;
+saveState();
+renderAll();
+showToast(`已更新稀有度為 ${c.rarity}`);
+});
+on('btn-co-equip', 'click', () => {
+const c = state.characters.find((x) => x.id === viewingCharId);
+const o = c && c.outfits.find((x) => x.id === viewingOutfitId);
+if (!c || !o || (!o.isDefault && !o.unlocked)) return;
+c.activeOutfitId = o.id;
+saveState();
+renderAll();
+showToast(`已穿戴【${getOutfitLabel(c, o)}】♡`, 'success');
+});
+on('btn-co-show-home', 'click', () => {
+const c = state.characters.find((x) => x.id === viewingCharId);
+if (!c || c.count <= 0) return;
+const o = c.outfits.find((x) => x.id === viewingOutfitId);
+if (o && (o.isDefault || o.unlocked)) c.activeOutfitId = o.id;
+state.selectedOwnedId = c.id;
+saveState();
+closeModal('modal-char-outfits');
+switchView('home');
+showToast('已設為首頁展示角色♡', 'success');
+});
+on('input-outfit-file', 'change', async (e) => {
+if (!canEditCharacter()) { e.target.value = ''; return; }
+const file = e.target.files && e.target.files[0];
+if (!file) return;
+const c = state.characters.find((x) => x.id === viewingCharId);
+const o = c && c.outfits.find((x) => x.id === viewingOutfitId);
+if (!c || !o) { e.target.value = ''; return; }
+try {
+if(cloudBusy||imageBusy)throw Error('正在同步');
+imageBusy=true;const src=await compressFileToDataUrl(file);
+if(cloudCfg.gasUploadUrl&&safeEndpoint()){
+ const result=await uploadDataURL(src,c.id+'_'+o.id);Object.assign(o,result);
+}else{ o.imageUrl=src;o.driveFileId=''; }
+saveState();renderAll();imageBusy=false;
+if(safeEndpoint()){await pushCloud(false,false);}
+else showToast('圖片已存本機，尚未設定雲端','success');
+} catch (err) {
+showToast('圖片更新失敗：'+err.message, 'error');
+} finally {imageBusy=false;}
+e.target.value = '';
+});
+on('btn-co-del-outfit', 'click', () => {
+if (!canEditCharacter()) return;
+const c = state.characters.find((x) => x.id === viewingCharId);
+const o = c && c.outfits.find((x) => x.id === viewingOutfitId);
+if (!c || !o || o.isDefault) return;
+openConfirm('刪除服飾', `確定要刪除【${getOutfitLabel(c, o)}】嗎？`, () => {
+if (!canEditCharacter()) return;
+c.outfits = c.outfits.filter((x) => x.id !== o.id);
+if (c.activeOutfitId === o.id) c.activeOutfitId = c.outfits[0].id;
+viewingOutfitId = c.outfits[0].id;
+saveState();
+renderAll();
+showToast('已刪除服飾');
+});
+});
+on('btn-co-del-char', 'click', () => {
+if (!canEditCharacter()) return;
+if (!viewingCharId || state.characters.length <= 1) return;
+openConfirm('刪除角色', '確定要刪除這個角色與所有服飾嗎？', () => {
+if (!canEditCharacter()) return;
+state.characters = state.characters.filter((x) => x.id !== viewingCharId);
+if (state.selectedOwnedId === viewingCharId) state.selectedOwnedId = null;
+viewingCharId = null;
+viewingOutfitId = null;
+saveState();
+renderAll();
+closeModal('modal-char-outfits');
+showToast('已刪除角色');
+});
+});
+// 新增角色（名稱、圖片、稀有度）
+on('btn-add-char', 'click', () => {
+pendingNewCharDataUrl = '';
+$('input-new-char-name').value='';
+const preview = $('new-char-preview');
+if (preview) preview.src = makeStylizedSvg({ emoji: '🎀', c1: '#ff5ca8', c2: '#2d0c24' }, 0);
+const sel = $('input-new-char-rarity');
+if (sel) sel.value = 'SR';
+openModal('modal-add-char');
+});
+on('input-new-char-file', 'change', async (e) => {
+const file = e.target.files && e.target.files[0];
+if (!file) return;
+try {
+pendingNewCharDataUrl = await compressFileToDataUrl(file);
+const preview = $('new-char-preview');
+if (preview) preview.src = pendingNewCharDataUrl;
+} catch (err) {
+showToast('圖片讀取失敗', 'error');
+}
+e.target.value = '';
+});
+on('btn-save-new-char', 'click', async () => {
+if(!canEditCharacter()||cloudBusy||imageBusy)return;imageBusy=true;try{
+const sel = $('input-new-char-rarity');
+const newChar = {
+id: 'c_' + Date.now(),
+name: cleanCharacterName($('input-new-char-name').value),
+rarity: sel ? sel.value : 'SR',
+emoji: '🎀', c1: '#ff5ca8', c2: '#2d0c24', alt1: '#ffe08a', alt2: '#3d1538',
+count: 0, activeOutfitId: 'o_base',
+outfits: [
+{ id: 'o_base', isDefault: true, imageUrl: pendingNewCharDataUrl, unlocked: true },
+{ id: 'o_2', isDefault: false, imageUrl: '', unlocked: false }
+]
+};
+if(pendingNewCharDataUrl&&safeEndpoint()&&cloudCfg.gasUploadUrl){Object.assign(newChar.outfits[0],await uploadDataURL(pendingNewCharDataUrl,newChar.id+'_o_base'));}
+state.characters.push(newChar);pendingNewCharDataUrl='';saveState();renderAll();closeModal('modal-add-char');imageBusy=false;
+if(safeEndpoint()){await pushCloud(false,false);}else showToast('已新增本機角色♡','success');
+}catch(e){showToast('新增角色失敗：'+e.message,'error');}finally{imageBusy=false;}
+});
+// 每日距離目標設定
+on('btn-open-goal-from-roster', 'click', () => {
+const inp = $('input-daily-goal');
+if (inp) inp.value = String(state.dailyGoal);
+openModal('modal-goal');
+});
+document.querySelectorAll('[data-goal-preset]').forEach((b) => {
+b.addEventListener('click', () => { const inp = $('input-daily-goal'); if (inp) inp.value = b.dataset.goalPreset; });
+});
+on('btn-save-goal', 'click', () => {
+const inp = $('input-daily-goal');
+const v = Number(inp ? inp.value : 0);
+if (!Number.isSafeInteger(v) || v < 500 || v > 1000000) { showToast('每日目標最少為 500 M', 'error'); return; }
+state.dailyGoal = v;
+saveState();
+renderAll();
+closeModal('modal-goal');
+showToast(`每日目標更新為 ${v.toLocaleString()} M`, 'success');
+});
+// 日曆平均基準、趨勢圖切換與翻頁
+document.querySelectorAll('#avg-mode-toggle .seg-btn').forEach((b) => {
+b.addEventListener('click', () => { state.avgMode = b.dataset.avgMode; saveState(); renderCalendarView(); });
+});
+document.querySelectorAll('#chart-range-toggle .seg-btn').forEach((b) => {
+b.addEventListener('click', () => { state.chartRange = b.dataset.chartRange; chartFocusIndex = null; saveState(); renderCalendarView(); });
+});
+on('btn-cal-prev', 'click', () => { calMonth -= 1; if (calMonth < 0) { calMonth = 11; calYear -= 1; } chartFocusIndex = null; renderCalendarView(); });
+on('btn-cal-next', 'click', () => { calMonth += 1; if (calMonth > 11) { calMonth = 0; calYear += 1; } chartFocusIndex = null; renderCalendarView(); });
+on('btn-cal-today', 'click', () => { const n = new Date(); calYear = n.getFullYear(); calMonth = n.getMonth(); selectedDateKey = getTodayKey(); chartFocusIndex = null; renderCalendarView(); });
+// 日曆修改單日距離
+on('btn-edit-day-steps', 'click', () => {
+setText('day-edit-title', `✏️ 修改划船紀錄 · ${selectedDateKey}`);
+const inp = $('input-day-steps');
+if (inp) inp.value = String(state.dailySteps[selectedDateKey] || 0);
+const r=state.dailyRowMetrics[selectedDateKey]||{};$('row-day-seconds').value=Number.isFinite(r.seconds)?String(r.seconds):'';$('row-day-kcal').value=Number.isFinite(r.kcal)?String(r.kcal):'';
+const chk = $('check-sync-bank');
+if (chk) chk.checked = true;
+openModal('modal-day-edit');
+});
+document.querySelectorAll('[data-day-delta]').forEach((b) => {
+b.addEventListener('click', () => {
+const inp = $('input-day-steps');
+if (!inp) return;
+inp.value = String(Math.max(0, (parseInt(inp.value, 10) || 0) + parseInt(b.dataset.dayDelta, 10)));
+});
+});
+document.querySelectorAll('[data-day-set]').forEach((b) => {
+b.addEventListener('click', () => {
+const inp = $('input-day-steps');
+if (inp) inp.value = b.dataset.daySet;
+});
+});
+on('btn-save-day-steps', 'click', () => {
+const inp = $('input-day-steps');
+const chk = $('check-sync-bank');
+const newVal=readOptionalNumber('input-day-steps',true),seconds=readOptionalNumber('row-day-seconds',true),kcal=readOptionalNumber('row-day-kcal');
+if(newVal===null||[newVal,seconds,kcal].some(Number.isNaN)){showToast('請輸入有效的當日距離、時間或熱量','error');return;}
+if(newVal===0)delete state.dailyRowMetrics[selectedDateKey];else state.dailyRowMetrics[selectedDateKey]={seconds,kcal};
+const diff = newVal - (state.dailySteps[selectedDateKey] || 0);
+if (newVal === 0) delete state.dailySteps[selectedDateKey];
+else state.dailySteps[selectedDateKey] = newVal;
+if (chk && chk.checked && diff !== 0) {
+state.bankSteps = Math.max(0, state.bankSteps + diff);
+}
+saveState();
+renderAll();
+closeModal('modal-day-edit');
+showToast(`已將 ${selectedDateKey} 更新為 ${newVal.toLocaleString()} M`, 'success');
+});
+// 確認彈窗與通用彈窗關閉
+on('btn-confirm-ok', 'click', () => {
+closeModal('modal-confirm');
+if (typeof confirmCallback === 'function') {
+const fn = confirmCallback;
+confirmCallback = null;
+fn();
+}
+});
+document.querySelectorAll('[data-close]').forEach((btn) => {
+btn.addEventListener('click', () => closeModal(btn.dataset.close));
+});
+document.querySelectorAll('.modal-backdrop').forEach((bd) => {
+bd.addEventListener('click', (e) => {
+if (e.target === bd) bd.classList.remove('open');
+});
+});
+}
+// 初始化
+bindEvents();
+bindCloud();
+renderAll();
+startCloud();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!cloudBusy&&!imageBusy&&safeEndpoint())pullCloud(false,true);});
+})();
+</script>
+</body>
+</html>
