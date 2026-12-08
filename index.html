@@ -1761,6 +1761,7 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 <input id="battle-clear-reward-input" class="field-input" type="number" inputmode="numeric" min="0" max="1000000000" step="1" value="50" style="width:88px;min-width:0;text-align:center" aria-label="每十關首次通關獎勵步數" />
 <span>步</span><button id="btn-save-battle-clear-reward" class="outline-btn" type="button">儲存</button>
 </div>
+<div class="settings-row"><div style="min-width:0;flex:1"><span>戰鬥機率及傷害</span><div id="battle-random-summary" style="font-size:12px;line-height:1.6;color:var(--text-sub);margin-top:4px;white-space:pre-line"></div></div><button id="btn-open-battle-random" class="outline-btn" type="button">修改</button></div>
 <div class="settings-row"><div style="flex:1;min-width:0"><span>冒險角色重設</span><div id="reset-hero-name" style="font-size:12px;color:var(--text-sub);margin-top:4px;overflow-wrap:anywhere">尚未選擇出戰角色</div></div><button id="btn-reset-hero" class="outline-btn adv-pause-btn" type="button" style="color:var(--red);border-color:var(--red);">↺ 重設角色</button></div>
 <div class="settings-row"><div style="flex:1;min-width:0"><span>背包角色管理</span><div style="font-size:12px;color:var(--text-sub);margin-top:4px">勾選要移除的持有角色，保留圖鑑與戰鬥進度</div></div><button id="btn-open-owned-manage" class="outline-btn" type="button" style="color:var(--red);border-color:var(--red)">管理</button></div>
 <div class="settings-row">
@@ -2067,6 +2068,18 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 </div>
 </div>
 <div id="modal-cloud" class="modal-backdrop"><div class="modal-card"><div class="modal-head"><div class="modal-title">☁️ 雲端同步連線設定</div><button class="modal-close" data-close="modal-cloud" type="button">×</button></div><div class="field-group"><label class="field-label" for="input-firebase-url">Firebase Realtime Database 網址</label><input id="input-firebase-url" class="field-input" type="url"></div><div class="field-group"><label class="field-label" for="input-sync-key">個人同步代碼</label><input id="input-sync-key" class="field-input" type="text"></div><div class="field-group"><label class="field-label" for="input-gas-url">Google Apps Script /exec 網址</label><input id="input-gas-url" class="field-input" type="url"></div><p id="cloud-sync-info" style="font-size:12px;overflow-wrap:anywhere">尚未同步</p><div class="modal-actions"><button id="btn-cloud-pull" class="btn-full btn-secondary" type="button">⬇ 雲端蓋本機</button><button id="btn-cloud-push" class="btn-full btn-secondary" type="button">⬆ 本機蓋雲端</button></div><div class="modal-actions"><button id="btn-cloud-test" class="btn-full btn-secondary" type="button">測試連線（不修改資料）</button></div><div class="modal-actions"><button id="btn-cloud-sync" class="btn-full btn-primary" type="button">儲存並同步</button></div><p style="font-size:11px;margin-top:10px;color:var(--text-sub)">兩台手機使用相同的 Firebase 網址與同步代碼。若兩台同時修改，請選擇保留哪份進度。</p></div></div>
+<div id="modal-battle-random" class="modal-backdrop"><div class="modal-card">
+<div class="modal-head"><div class="modal-title">⚔️ 戰鬥機率及傷害設定</div><button class="modal-close" data-close="modal-battle-random" type="button">×</button></div>
+<div style="display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;font-size:12px">
+<span></span><strong style="text-align:center">角色</strong><strong style="text-align:center">怪物</strong>
+<span>MISS 機率 %</span><input id="battle-random-playerMiss" class="field-input" style="width:100%;min-width:0;text-align:center;padding:8px 2px" type="number" inputmode="decimal" min="0" max="100" step="0.1" value="40" aria-label="角色MISS 機率 %"><input id="battle-random-monsterMiss" class="field-input" style="width:100%;min-width:0;text-align:center;padding:8px 2px" type="number" inputmode="decimal" min="0" max="100" step="0.1" value="30" aria-label="怪物MISS 機率 %">
+<span>命中後暴擊率 %</span><input id="battle-random-playerCrit" class="field-input" style="width:100%;min-width:0;text-align:center;padding:8px 2px" type="number" inputmode="decimal" min="0" max="100" step="0.1" value="25" aria-label="角色命中後暴擊率 %"><input id="battle-random-monsterCrit" class="field-input" style="width:100%;min-width:0;text-align:center;padding:8px 2px" type="number" inputmode="decimal" min="0" max="100" step="0.1" value="15" aria-label="怪物命中後暴擊率 %">
+<span>暴擊傷害倍率</span><input id="battle-random-playerCritMult" class="field-input" style="width:100%;min-width:0;text-align:center;padding:8px 2px" type="number" inputmode="decimal" min="1" max="10" step="0.1" value="2" aria-label="角色暴擊傷害倍率"><input id="battle-random-monsterCritMult" class="field-input" style="width:100%;min-width:0;text-align:center;padding:8px 2px" type="number" inputmode="decimal" min="1" max="10" step="0.1" value="2" aria-label="怪物暴擊傷害倍率">
+<span>傷害最低 %</span><input id="battle-random-playerMin" class="field-input" style="width:100%;min-width:0;text-align:center;padding:8px 2px" type="number" inputmode="decimal" min="1" max="300" step="0.1" value="80" aria-label="角色傷害最低 %"><input id="battle-random-monsterMin" class="field-input" style="width:100%;min-width:0;text-align:center;padding:8px 2px" type="number" inputmode="decimal" min="1" max="300" step="0.1" value="80" aria-label="怪物傷害最低 %">
+<span>傷害最高 %</span><input id="battle-random-playerMax" class="field-input" style="width:100%;min-width:0;text-align:center;padding:8px 2px" type="number" inputmode="decimal" min="1" max="300" step="0.1" value="110" aria-label="角色傷害最高 %"><input id="battle-random-monsterMax" class="field-input" style="width:100%;min-width:0;text-align:center;padding:8px 2px" type="number" inputmode="decimal" min="1" max="300" step="0.1" value="110" aria-label="怪物傷害最高 %">
+</div><p class="cal-note">雙方獨立判定 MISS；命中後才判定暴擊。傷害上下限可相同（固定傷害）。儲存後下一次攻擊生效，不重置任何戰鬥進度。機率 0～100%，暴擊倍率 1～10，傷害範圍 1～300%，皆可輸入至小數一位。</p>
+<button id="btn-default-battle-random" class="outline-btn" type="button" style="width:100%;margin:8px 0">恢復預設數值（尚未儲存）</button>
+<div class="modal-actions"><button class="btn-full btn-secondary" data-close="modal-battle-random" type="button">取消</button><button id="btn-save-battle-random" class="btn-full btn-primary" type="button">儲存設定</button></div></div></div>
 <div id="modal-gacha-costs" class="modal-backdrop">
 <div class="modal-card">
 <div class="modal-head"><div class="modal-title">抽卡及服飾消耗設定</div><button class="modal-close" data-close="modal-gacha-costs" type="button">×</button></div>
@@ -2141,6 +2154,18 @@ function saveBattleClearRewardSetting(){
  const input=$('battle-clear-reward-input'), n=Number(input.value);
  if(!input.value.trim()||!validBattleClearReward(n)){showToast('請輸入 0～1,000,000,000 的整數','error');input.focus();return;}
  state.battleClearReward=n;saveState();input.value=String(n);showToast('每十關首通獎勵已設定為 '+n.toLocaleString()+' 步','success');
+}
+const DEFAULT_BATTLE_RANDOM=Object.freeze({playerMiss:40,monsterMiss:30,playerCrit:25,monsterCrit:15,playerCritMult:2,monsterCritMult:2,playerMin:80,playerMax:110,monsterMin:80,monsterMax:110});
+function validBattleRandomValue(key,n){if(!Number.isFinite(n)||Math.abs(n*10-Math.round(n*10))>0.000001)return false;if(key.endsWith('CritMult'))return n>=1&&n<=10;if(key.endsWith('Min')||key.endsWith('Max'))return n>=1&&n<=300;return n>=0&&n<=100;}
+function normalizeBattleRandom(raw){const out={};for(const [key,v] of Object.entries(DEFAULT_BATTLE_RANDOM))out[key]=validBattleRandomValue(key,raw?.[key])?raw[key]:v;for(const side of ['player','monster'])if(out[side+'Min']>out[side+'Max']){out[side+'Min']=DEFAULT_BATTLE_RANDOM[side+'Min'];out[side+'Max']=DEFAULT_BATTLE_RANDOM[side+'Max'];}return out;}
+function renderBattleRandomSetting(){const c=normalizeBattleRandom(state.battleRandom);setText('battle-random-summary',`角色 MISS ${c.playerMiss}% · 暴擊 ${c.playerCrit}%\n怪物 MISS ${c.monsterMiss}% · 暴擊 ${c.monsterCrit}%`);}
+function fillBattleRandomInputs(values){for(const [key,v] of Object.entries(values))$('battle-random-'+key).value=String(v);}
+function openBattleRandomSetting(){fillBattleRandomInputs(normalizeBattleRandom(state.battleRandom));openModal('modal-battle-random');}
+function saveBattleRandomSetting(){
+ if(conflictGateActive()||(cloudBusy&&!advBackgroundPush)||imageBusy){showToast('正在同步，請稍後儲存','error');return;}
+ const next={};for(const key of Object.keys(DEFAULT_BATTLE_RANDOM)){const input=$('battle-random-'+key),n=Number(input.value);if(!input.value.trim()||!validBattleRandomValue(key,n)){showToast('請輸入範圍內的數值（最多一位小數）','error');input.focus();return;}next[key]=n;}
+ for(const side of ['player','monster'])if(next[side+'Min']>next[side+'Max']){showToast((side==='player'?'角色':'怪物')+'傷害最低值不能大於最高值','error');$('battle-random-'+side+'Min').focus();return;}
+ state.battleRandom=next;saveState();closeModal('modal-battle-random');renderBattleRandomSetting();showToast('戰鬥機率及傷害設定已儲存','success');
 }
 function validGachaCost(n) { return Number.isSafeInteger(n) && n >= 1 && n <= MAX_GACHA_COST; }
 function normalizeGachaCosts(raw) {
@@ -2332,6 +2357,7 @@ costPerPull: FIXED_COST_PER_PULL,
 gachaCosts: normalizeGachaCosts(null),
 battleAttackIntervalMs: DEFAULT_BATTLE_INTERVAL_MS,
 battleClearReward: DEFAULT_BATTLE_CLEAR_REWARD,
+battleRandom: normalizeBattleRandom(null),
 dailyGoal: 8000,
 itemValues: normalizeItemValues(null),
 strideCm: 70,
@@ -2530,16 +2556,14 @@ function advCost(a,key){const l=advPositive(a[key]);return key==='goldLv'?20n+12
 function advBuy(a,key){if(!['atk','hp','goldLv'].includes(key))return {n:0,spent:0n};const cost=advCost(a,key),money=advInt(a.gold);if(money<cost)return {n:0,spent:0n};const oldMax=advMaxHp(a);a.gold=String(money-cost);a[key]=String(advPositive(a[key])+1n);if(key==='hp'&&advInt(a.playerHp)>0n)a.playerHp=String(advInt(a.playerHp)+advMaxHp(a)-oldMax);return {n:1,spent:cost};}
 function advHeroBonus(a,characters){const c=characters.find(c=>c.id===a.heroId&&c.count>0);return c?.rarity==='SSR'?120n:c?.rarity==='SR'?110n:100n;}
 function advDamage(a,characters){return advAttack(a)*advHeroBonus(a,characters)/100n;}
-// 角色 40%、怪物 30% 未命中；命中後角色暴擊率 25%，怪物暴擊率 15%。
-// 傷害在 80%～110% 之間均勻浮動（百萬分之一精度），BigInt 四捨五入，命中至少 1 點。
-const ADV_PLAYER_MISS_CHANCE=0.40,ADV_MONSTER_MISS_CHANCE=0.30,ADV_CRIT_CHANCE=0.25,ADV_MONSTER_CRIT_CHANCE=0.15;
-function advRollDamage(base,rng){const pct=800000n+BigInt(Math.floor(rng()*300001));const damage=(base*pct+500000n)/1000000n;return damage>0n?damage:1n;}
-function advStep(a,characters,clearReward=DEFAULT_BATTLE_CLEAR_REWARD,rng=Math.random){if(a.retry>0){a.retry--;if(a.retry===0){a.playerHp=String(advMaxHp(a));a.monsterHp=String(advMonsterHp(a));a.turn=0;}return {type:'retry'};}
+// 角色、怪物各自讀取遊戲設定；舊存檔沿用既有預設機率，不修改冒險版本號。
+function advRollDamage(base,rng,min=80,max=110,critMult=1){const lo=Math.round(min*10000),hi=Math.round(max*10000);const pct=BigInt(lo+Math.min(hi-lo,Math.floor(rng()*(hi-lo+1))));const damage=(base*pct*BigInt(Math.round(critMult*10))+5000000n)/10000000n;return damage>0n?damage:1n;}
+function advStep(a,characters,clearReward=DEFAULT_BATTLE_CLEAR_REWARD,rng=Math.random,randomSettings=DEFAULT_BATTLE_RANDOM){const cfg=normalizeBattleRandom(randomSettings);if(a.retry>0){a.retry--;if(a.retry===0){a.playerHp=String(advMaxHp(a));a.monsterHp=String(advMonsterHp(a));a.turn=0;}return {type:'retry'};}
  if(advInt(a.playerHp)<=0n){a.playerHp=String(advMaxHp(a));a.monsterHp=String(advMonsterHp(a));a.turn=0;}
  a.turn=(a.turn+1)%4; // 舊存檔欄位保留，不再決定暴擊。
- const playerMiss=rng()<ADV_PLAYER_MISS_CHANCE,crit=!playerMiss&&rng()<ADV_CRIT_CHANCE,hit=playerMiss?0n:advRollDamage(advDamage(a,characters)*(crit?2n:1n),rng),enemy=advInt(a.monsterHp);
+ const playerMiss=rng()<cfg.playerMiss/100,crit=!playerMiss&&rng()<cfg.playerCrit/100,hit=playerMiss?0n:advRollDamage(advDamage(a,characters),rng,cfg.playerMin,cfg.playerMax,crit?cfg.playerCritMult:1),enemy=advInt(a.monsterHp);
  if(hit>=enemy){const coins=advReward(a),cleared=advPositive(a.stage),oldMax=advPositive(a.maxStage);a.gold=String(advInt(a.gold)+coins);a.kills=String(advInt(a.kills)+1n);a.stage=String(cleared+1n);let steps=0n;if(advPositive(a.stage)>oldMax){a.maxStage=a.stage;if(cleared%10n===0n){steps=BigInt(normalizeBattleClearReward(clearReward));}}a.monsterHp=String(advMonsterHp(a));a.playerHp=String(advMaxHp(a));a.turn=0;return {type:'win',hit,crit,playerMiss,monsterMiss:false,monsterCrit:false,hurt:0n,coins,steps,cleared};}
- a.monsterHp=String(enemy-hit);const hp=advInt(a.playerHp),monsterMiss=rng()<ADV_MONSTER_MISS_CHANCE,monsterCrit=!monsterMiss&&rng()<ADV_MONSTER_CRIT_CHANCE,hurt=monsterMiss?0n:advRollDamage(advMonsterAttack(a)*(monsterCrit?2n:1n),rng);
+ a.monsterHp=String(enemy-hit);const hp=advInt(a.playerHp),monsterMiss=rng()<cfg.monsterMiss/100,monsterCrit=!monsterMiss&&rng()<cfg.monsterCrit/100,hurt=monsterMiss?0n:advRollDamage(advMonsterAttack(a),rng,cfg.monsterMin,cfg.monsterMax,monsterCrit?cfg.monsterCritMult:1);
  if(hurt>=hp){a.playerHp='0';a.deaths=String(advInt(a.deaths)+1n);a.stageDeaths['s'+a.stage]=String(advCurrentDeaths(a)+1n);a.retry=2;const coins=advFailureReward(a);a.gold=String(advInt(a.gold)+coins);return {type:'death',hit,crit,playerMiss,monsterMiss,monsterCrit,hurt,coins};}
  a.playerHp=String(hp-hurt);return {type:'hit',hit,crit,playerMiss,monsterMiss,monsterCrit,hurt};
 }
@@ -2581,7 +2605,7 @@ function advAdvance(now=Date.now(),silent=false){
  if(elapsed<interval)return;
  // 一次只結算一次攻擊；不追補背景或休眠時間。
  advClockAt=now-Math.min(elapsed-interval,99);
- const oldStage=a.stage,r=advStep(a,state.characters,state.battleClearReward);
+ const oldStage=a.stage,r=advStep(a,state.characters,state.battleClearReward,Math.random,state.battleRandom);
  a.lastAt=now;advDirty=true;
  if(r?.type==='death'){advMessage='戰敗！金幣 +'+advFormat(r.coins)+'，重打本關';}
  else if(r?.type==='win'||oldStage!==a.stage){
@@ -2772,6 +2796,7 @@ function normalizeSave(raw){
  out.gachaCosts=normalizeGachaCosts(p.gachaCosts);out.costPerPull=out.gachaCosts.single;
  out.battleAttackIntervalMs=normalizeBattleIntervalMs(p.battleAttackIntervalMs);
  out.battleClearReward=normalizeBattleClearReward(p.battleClearReward);
+ out.battleRandom=normalizeBattleRandom(p.battleRandom);
  out.dailyRewardClaims=normalizeDailyRewardClaims(p.dailyRewardClaims);
  out.adventure=normalizeAdventure(p.adventure);
  out.monsterCatalog=normalizeMonsters(p.monsterCatalog);
@@ -3747,6 +3772,7 @@ renderItemSettingsSummary();
 renderGachaCostSummary();
 renderBattleIntervalSetting();
 renderBattleClearRewardSetting();
+renderBattleRandomSetting();
 }
 // ==========================================
 // 9. 抽獎機核心（道具抽到立刻生效：🎁 調整能量條，👟 增加抽獎步數）
@@ -4071,6 +4097,9 @@ on('btn-top-settings','click',()=>switchView('settings'));
 on('btn-open-gacha-costs','click',openGachaCosts);
 on('btn-save-battle-interval','click',saveBattleIntervalSetting);
 on('btn-save-battle-clear-reward','click',saveBattleClearRewardSetting);
+on('btn-open-battle-random','click',openBattleRandomSetting);
+on('btn-save-battle-random','click',saveBattleRandomSetting);
+on('btn-default-battle-random','click',()=>fillBattleRandomInputs(DEFAULT_BATTLE_RANDOM));
 on('battle-clear-reward-input','keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveBattleClearRewardSetting();}});
 on('battle-interval-input','keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveBattleIntervalSetting();}});
 on('btn-save-gacha-costs','click',saveGachaCosts);
