@@ -2277,17 +2277,21 @@ function appendCharacterName(parent,char){
 function advInt(v, fallback=0n){try{const s=String(v??'');return /^\d+$/.test(s)?BigInt(s):fallback;}catch{return fallback;}}
 function advPositive(v){const n=advInt(v,1n);return n>0n?n:1n;}
 
-const ADV_PROFILE_KEYS=['stage','atk','hp','goldLv','kills','deaths','playerHp','monsterHp','turn','retry','maxStage','balanceVersion'];
-function advProfile(raw){const p=raw&&typeof raw==='object'?raw:{};const a={stage:String(advPositive(p.stage)),atk:String(advPositive(p.atk)),hp:String(advPositive(p.hp)),goldLv:String(advPositive(p.goldLv)),kills:String(advInt(p.kills)),deaths:String(advInt(p.deaths)),playerHp:String(advInt(p.playerHp,0n)),monsterHp:String(advInt(p.monsterHp,0n)),turn:Math.max(0,Math.min(3,Math.floor(Number(p.turn)||0))),retry:Math.max(0,Math.min(2,Math.floor(Number(p.retry)||0))),maxStage:String(advPositive(p.maxStage||p.stage)),balanceVersion:2};if(advPositive(a.maxStage)<advPositive(a.stage))a.maxStage=a.stage;const fresh=!p.stage||p.balanceVersion!==2;if(fresh){a.turn=0;a.retry=0;}if(fresh||advInt(a.playerHp)>advMaxHp(a))a.playerHp=String(advMaxHp(a));if(fresh||advInt(a.monsterHp)<=0n||advInt(a.monsterHp)>advMonsterHp(a))a.monsterHp=String(advMonsterHp(a));return a;}
-// 一次性冒險重置：舊本機與雲端存檔均只清除戰鬥資料，保留其他遊戲進度。
-const ADV_RESET_VERSION = 1;
-function adventureNeedsReset(raw){return raw?.resetVersion!==ADV_RESET_VERSION;}
+const ADV_PROFILE_KEYS=['stage','atk','hp','goldLv','kills','deaths','stageDeaths','playerHp','monsterHp','turn','retry','maxStage','balanceVersion','gold'];
+function normalizeStageDeaths(raw){const out={};if(raw&&typeof raw==='object'){for(const [key,count] of Object.entries(raw)){const stage=key.replace(/^s/,'');if(/^[1-9]\d*$/.test(stage)&&advInt(count)>0n)out['s'+stage]=String(advInt(count));}}return out;}
+function advCurrentDeaths(a){return advInt(a.stageDeaths?.['s'+a.stage]);}
+function advProfile(raw){const p=raw&&typeof raw==='object'?raw:{};const a={stage:String(advPositive(p.stage)),atk:String(advPositive(p.atk)),hp:String(advPositive(p.hp)),goldLv:String(advPositive(p.goldLv)),gold:String(advInt(p.gold)),kills:String(advInt(p.kills)),deaths:String(advInt(p.deaths)),stageDeaths:normalizeStageDeaths(p.stageDeaths),playerHp:String(advInt(p.playerHp,0n)),monsterHp:String(advInt(p.monsterHp,0n)),turn:Math.max(0,Math.min(3,Math.floor(Number(p.turn)||0))),retry:Math.max(0,Math.min(2,Math.floor(Number(p.retry)||0))),maxStage:String(advPositive(p.maxStage||p.stage)),balanceVersion:4};if(advPositive(a.maxStage)<advPositive(a.stage))a.maxStage=a.stage;const fresh=!p.stage||p.balanceVersion!==4;if(fresh){a.turn=0;a.retry=0;}if(fresh||advInt(a.playerHp)>advMaxHp(a))a.playerHp=String(advMaxHp(a));if(fresh||advInt(a.monsterHp)<=0n||advInt(a.monsterHp)>advMonsterHp(a))a.monsterHp=String(advMonsterHp(a));return a;}
+// 金幣獨立存檔：舊版共用金幣一次性歸入原出戰角色，不複製、不重置養成進度。
+// 只在本次正式平衡版升級時清空冒險，不影響其他遊戲資料。後續一般更新請保留此版本號。
+const ADV_RESET_VERSION = 2;
+function adventureNeedsReset(raw){return Number(raw?.resetVersion||0)<ADV_RESET_VERSION;}
 function normalizeAdventure(raw){
  const p=raw&&typeof raw==='object'?raw:{};
  const heroId=typeof p.heroId==='string'?p.heroId:'';
- if(adventureNeedsReset(p))return {...advProfile(null),profiles:[],gold:'0',running:true,auto:false,heroId,lastAt:0,legacyUnassigned:false,resetVersion:ADV_RESET_VERSION};
+ const resetVersion=Math.max(ADV_RESET_VERSION,Number(p.resetVersion)||0);
+ if(adventureNeedsReset(p))return {...advProfile(null),profiles:[],heroId,lastAt:0,legacyUnassigned:false,resetVersion};
  const profiles=Array.isArray(p.profiles)?p.profiles.filter(v=>v&&typeof v.id==='string').map(v=>({id:v.id,...advProfile(v)})):[];
- return {...advProfile(p),profiles,gold:String(advInt(p.gold)),running:true,auto:false,heroId,lastAt:0,legacyUnassigned:false,resetVersion:ADV_RESET_VERSION};
+ return {...advProfile(p),profiles,heroId,lastAt:0,legacyUnassigned:false,resetVersion};
 }
 function advStoreProfile(a){if(!a.heroId)return;const p={id:a.heroId};for(const k of ADV_PROFILE_KEYS)p[k]=a[k];const i=a.profiles.findIndex(x=>x.id===a.heroId);if(i>=0)a.profiles[i]=p;else a.profiles.push(p);}
 function advSelectHero(a,id,now=Date.now()){if(id===a.heroId)return false;advStoreProfile(a);const inherit=a.legacyUnassigned&&!a.heroId&&id;const p=inherit?advProfile(a):advProfile(a.profiles.find(x=>x.id===id));for(const k of ADV_PROFILE_KEYS)a[k]=p[k];a.heroId=id;a.legacyUnassigned=false;a.lastAt=now;return true;}
@@ -2299,9 +2303,10 @@ function normalizeMonsters(raw){return MONSTER_DEFAULTS.map(([id,emoji,name])=>{
 // 平衡版：所有能力、難度、金幣與費用均為線性成長。
 function advAttack(a){const l=advPositive(a.atk);return 16n+4n*l;}
 function advMaxHp(a){const l=advPositive(a.hp);return 90n+12n*l;}
-function advMonsterHp(a){const s=advPositive(a.stage);return (24n+8n*s)*(s%10n===0n?2n:1n);}
-function advMonsterAttack(a){const s=advPositive(a.stage),base=3n+2n*s;return s%10n===0n?base*3n/2n:base;}
+function advMonsterHp(a){return 85n+15n*advPositive(a.stage);}
+function advMonsterAttack(a){return 3n+2n*advPositive(a.stage);}
 function advReward(a){const s=advPositive(a.stage),l=advPositive(a.goldLv);return (12n+2n*s+3n*l)*(s%10n===0n?2n:1n);}
+function advFailureReward(a){const s=advPositive(a.stage),l=advPositive(a.goldLv);return ((8n+s+2n*(l-1n))*3n+1n)/2n;}
 function advCost(a,key){const l=advPositive(a[key]);return key==='goldLv'?15n+10n*l:8n+6n*l;}
 function advBuy(a,key){if(!['atk','hp','goldLv'].includes(key))return {n:0,spent:0n};const cost=advCost(a,key),money=advInt(a.gold);if(money<cost)return {n:0,spent:0n};const oldMax=advMaxHp(a);a.gold=String(money-cost);a[key]=String(advPositive(a[key])+1n);if(key==='hp'&&advInt(a.playerHp)>0n)a.playerHp=String(advInt(a.playerHp)+advMaxHp(a)-oldMax);return {n:1,spent:cost};}
 function advHeroBonus(a,characters){const c=characters.find(c=>c.id===a.heroId&&c.count>0);return c?.rarity==='SSR'?120n:c?.rarity==='SR'?110n:100n;}
@@ -2309,14 +2314,14 @@ function advDamage(a,characters){return advAttack(a)*advHeroBonus(a,characters)/
 function advStep(a,characters){if(a.retry>0){a.retry--;if(a.retry===0){a.playerHp=String(advMaxHp(a));a.monsterHp=String(advMonsterHp(a));a.turn=0;}return {type:'retry'};}
  if(advInt(a.playerHp)<=0n){a.playerHp=String(advMaxHp(a));a.monsterHp=String(advMonsterHp(a));a.turn=0;}
  a.turn=(a.turn+1)%4;const crit=a.turn===0,hit=advDamage(a,characters)*(crit?2n:1n),enemy=advInt(a.monsterHp);
- if(hit>=enemy){const coins=advReward(a);a.gold=String(advInt(a.gold)+coins);a.kills=String(advInt(a.kills)+1n);a.stage=String(advPositive(a.stage)+1n);if(advPositive(a.stage)>advPositive(a.maxStage))a.maxStage=a.stage;a.monsterHp=String(advMonsterHp(a));a.playerHp=String(advMaxHp(a));a.turn=0;return {type:'win',hit,crit,coins};}
+ if(hit>=enemy){const coins=advReward(a),cleared=advPositive(a.stage),oldMax=advPositive(a.maxStage);a.gold=String(advInt(a.gold)+coins);a.kills=String(advInt(a.kills)+1n);a.stage=String(cleared+1n);let steps=0n;if(advPositive(a.stage)>oldMax){a.maxStage=a.stage;if(cleared%10n===0n){steps=300n;}}a.monsterHp=String(advMonsterHp(a));a.playerHp=String(advMaxHp(a));a.turn=0;return {type:'win',hit,crit,coins,steps,cleared};}
  a.monsterHp=String(enemy-hit);const hp=advInt(a.playerHp),hurt=advMonsterAttack(a);
- if(hurt>=hp){a.playerHp='0';a.deaths=String(advInt(a.deaths)+1n);a.retry=2;const coins=advReward(a)/5n||1n;a.gold=String(advInt(a.gold)+coins);return {type:'death',hit,crit,coins};}
+ if(hurt>=hp){a.playerHp='0';a.deaths=String(advInt(a.deaths)+1n);a.stageDeaths['s'+a.stage]=String(advCurrentDeaths(a)+1n);a.retry=2;const coins=advFailureReward(a);a.gold=String(advInt(a.gold)+coins);return {type:'death',hit,crit,coins};}
  a.playerHp=String(hp-hurt);return {type:'hit',hit,crit};
 }
 function advFormat(v){const n=advInt(v);if(n<1000000n)return n.toLocaleString('en-US');for(const [base,unit] of [[1000000000000n,'兆'],[100000000n,'億'],[10000n,'萬']]){if(n>=base){const whole=n/base,decimal=(n%base)*100n/base;return whole.toLocaleString('en-US')+(decimal?'.'+String(decimal).padStart(2,'0').replace(/0$/,''):'')+unit;}}return n.toLocaleString('en-US');}
 function advPercent(v,max){const n=advInt(v);return Number((n>max?max:n)*1000n/(max||1n))/10;}
-let advReady=false,advDirty=false,advLastSave=0,advMessage='';
+let advReady=false,advDirty=false,advLastSave=0,advMessage='',advRewardUntil=0,advRewardMessage='';
 let advBackgroundPush=false;
 // 手動連點：背景上傳不鎖強化；下載或手動覆蓋仍保護存檔。
 function advCanUpgrade(){return advReady&&(!cloudBusy||advBackgroundPush)&&state.characters.some(c=>c.id===state.adventure.heroId&&c.count>0);}
@@ -2340,7 +2345,17 @@ function advAdvance(now=Date.now(),silent=false){
  advClockAt=now;
  const oldStage=a.stage,r=advStep(a,state.characters);
  a.lastAt=now;advDirty=true;
- if(r?.type==='death'){advMessage='戰敗！獲得戰鬥金幣，重打第 '+advFormat(a.stage)+' 關';}else if(r?.type==='win'||oldStage!==a.stage){advMessage='🔥 關卡突破！全體生命回復，繼續挑戰';}else if(r?.type==='retry'){advMessage='重新挑戰本關';}
+ if(r?.type==='death'){advMessage='戰敗！金幣 +'+advFormat(r.coins)+'，重打本關';}
+ else if(r?.type==='win'||oldStage!==a.stage){
+  advMessage='關卡突破！金幣 +'+advFormat(r.coins);
+  if(r.steps>0n){
+   // 關卡及抽卡餘額同一份存檔立即入帳，不計入實際運動紀錄。
+   state.bankSteps+=Number(r.steps);
+   advRewardMessage='首次通過第 '+advFormat(r.cleared)+' 關！抽卡步數 +300 步';advRewardUntil=now+4500;
+   advCheckpoint();renderTopBar();renderGachaMachine();
+  }
+ }else if(r?.type==='retry'){advMessage='重新挑戰本關';}
+ else{advMessage='自動戰鬥中';}
  if(!silent)advAnimate(r);if(currentView==='adventure')renderAdventure();if(now-advLastSave>=30000)advCheckpoint();
 }
 function renderAdventure(){const a=state.adventure;if(!a)return;const heroes=state.characters.filter(c=>c.count>0);if(!cloudBusy&&advReady&&advEnsureHero(a,state.characters)){advDirty=true;}const hero=heroes.find(c=>c.id===a.heroId);const stage=advPositive(a.stage),boss=stage%10n===0n;setText('adv-stage','第 '+advFormat(stage)+' 關'+(boss?' · 首領':''));setText('adv-gold',advFormat(advInt(a.gold)));$('adv-arena').classList.toggle('boss',boss);
@@ -2348,7 +2363,7 @@ function renderAdventure(){const a=state.adventure;if(!a)return;const heroes=sta
  advShowPortrait($('adv-player-img'),$('adv-player-fallback'),hero?getCharImageSrc(hero):'');setText('adv-player-name',hero?getCharacterName(hero):'尚未獲得角色');
  const max=advMaxHp(a),emax=advMonsterHp(a);$('adv-player-hp').style.width=(hero?advPercent(a.playerHp,max):0)+'%';$('adv-monster-hp').style.width=advPercent(a.monsterHp,emax)+'%';setText('adv-player-hp-num',hero?advFormat(advInt(a.playerHp))+' / '+advFormat(max):'—');setText('adv-monster-hp-num',advFormat(advInt(a.monsterHp))+' / '+advFormat(emax));
  const locked=!advReady||cloudBusy||!hero;for(const [key,suffix] of [['atk','atk'],['hp','hp'],['goldLv','gold']]){setText('adv-lv-'+suffix,hero?advFormat(advPositive(a[key])):'—');const cost=advCost(a,key);setText('adv-cost-'+suffix,advFormat(cost));$('adv-buy-'+suffix).disabled=!advCanUpgrade()||advInt(a.gold)<cost;}
- $('adv-stage-input').disabled=locked;$('adv-go-stage').disabled=locked;const input=$('adv-stage-input');input.placeholder=advFormat(stage);input.title='已解鎖至第 '+a.maxStage+' 關';setText('adv-status',!hero?'抽到角色後自動開始戰鬥':cloudBusy?'同步中':(advMessage||'自動戰鬥中')+' · 戰敗 '+advFormat(advInt(a.deaths))+' 次');}
+ $('adv-stage-input').disabled=locked;$('adv-go-stage').disabled=locked;const input=$('adv-stage-input');input.placeholder=advFormat(stage);input.title='已解鎖至第 '+a.maxStage+' 關';setText('adv-status',!hero?'抽到角色後自動開始戰鬥':cloudBusy?'同步中':(Date.now()<advRewardUntil?advRewardMessage:(advMessage||'自動戰鬥中'))+' · 本關戰敗 '+advFormat(advCurrentDeaths(a))+' 次');}
 function advShowPortrait(img,fallback,src){if(!src){img.hidden=true;fallback.style.display='block';return;}if(img.getAttribute('src')!==src){img.dataset.failed='';img.src=src;}img.hidden=img.dataset.failed==='1';fallback.style.display=img.hidden?'block':'none';}
 function bindAdventure(){on('adv-open-bag','click',()=>switchView('bag'));
  function goStage(){if(!advReady||cloudBusy||!state.adventure.heroId)return;advAdvance();const a=state.adventure,input=$('adv-stage-input');if(!advSetStage(a,input.value)){showToast('請輸入 1 至 '+a.maxStage+' 的已解鎖關卡','error');return;}input.value='';a.lastAt=Date.now();advMessage='已前往第 '+advFormat(a.stage)+' 關';advDirty=true;advCheckpoint();renderAdventure();}on('adv-go-stage','click',goStage);on('adv-stage-input','keydown',e=>{if(e.key==='Enter'){e.preventDefault();goStage();}});
@@ -3803,7 +3818,7 @@ showToast(`已穿戴【${getOutfitLabel(c, o)}】♡`, 'success');
 on('btn-co-battle','click',()=>{
  if(currentView!=='bag'||!advReady||cloudBusy){showToast('同步中，請稍後再試','error');return;}
  const c=state.characters.find(x=>x.id===viewingCharId&&x.count>0);if(!c)return;
- advAdvance();advSelectHero(state.adventure,c.id);advMessage='已選擇出戰角色';advDirty=true;advCheckpoint();closeModal('modal-char-outfits');switchView('adventure');showToast('已選擇出戰角色','success');
+ advAdvance();advSelectHero(state.adventure,c.id);advRewardUntil=0;advMessage='已選擇出戰角色';advDirty=true;advCheckpoint();closeModal('modal-char-outfits');switchView('adventure');showToast('已選擇出戰角色','success');
 });
 on('btn-co-show-home', 'click', () => {
 const c = state.characters.find((x) => x.id === viewingCharId);
