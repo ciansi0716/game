@@ -1969,6 +1969,19 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 <div id="item-settings-fields"></div>
 <div class="modal-actions"><button class="btn-full btn-secondary" data-close="modal-item-settings" type="button">取消</button><button id="btn-save-item-settings" class="btn-full btn-primary" type="button">儲存設定</button></div>
 </div></div>
+<div id="modal-save-conflict" class="modal-backdrop" role="alertdialog" aria-modal="true" aria-labelledby="save-conflict-title" tabindex="-1" style="z-index:10000;">
+<div class="modal-card" style="border-color:var(--red);">
+<div id="save-conflict-title" class="modal-title" style="color:var(--red);font-size:20px;margin-bottom:12px;">⚠️ 雲端存檔版本衝突</div>
+<p id="save-conflict-reason" style="font-size:13px;line-height:1.6;">本機與雲端進度不同。</p>
+<p style="font-size:12px;line-height:1.7;color:var(--text-sub);margin:10px 0;">為保護資料，戰鬥與其他操作已暫停。請選擇正確的存檔；兩份進度不會自動合併。</p>
+<div style="display:grid;gap:8px;">
+<button id="conflict-use-cloud" class="btn-full btn-secondary" type="button">⬇ 保留雲端進度（覆蓋本機）</button>
+<button id="conflict-use-local" class="btn-full btn-secondary" type="button">⬆ 保留本機進度（覆蓋雲端）</button>
+</div>
+<p id="save-conflict-choice" style="min-height:38px;font-size:12px;line-height:1.6;color:var(--gold);margin:12px 0;">尚未選擇。請確認哪一份才是要保留的進度。</p>
+<button id="conflict-confirm" class="btn-full btn-primary" style="width:100%;" disabled type="button">確認並同步</button>
+<p id="save-conflict-error" role="status" style="font-size:12px;line-height:1.5;color:var(--red);overflow-wrap:anywhere;margin-top:10px;"></p>
+</div></div>
 <script>
 (function () {
 'use strict';
@@ -2216,12 +2229,68 @@ let cloudMeta=readJSON(META_KEY)||{}, cloudReady=false, cloudBusy=false, cloudTi
 function metaMatches(){return cloudMeta.endpoint===safeEndpoint();}
 function setMeta(p){cloudMeta={...(metaMatches()?cloudMeta:{}),...p,endpoint:safeEndpoint()};storeJSON(META_KEY,cloudMeta);}
 let cloudConflict=false,cloudRetryDelay=0,cloudLastError='',cloudStartupDone=false;
-function updateCloudBadge(){const el=$('adv-save-state');if(!el)return;const dirty=!!(metaMatches()&&cloudMeta.dirty);const pending=dirty||advDirty;let text,color;if(cloudConflict){text='⚠ 存檔衝突';color='var(--red)';}else if(!safeEndpoint()){text='僅本機保存';color='var(--gold)';}else if(cloudLastError){text='待重試';color='var(--gold)';}else if(cloudBusy){text='同步中';color='var(--text-sub)';}else if(!cloudReady){text='等待連線';color='var(--gold)';}else if(pending){text='待同步';color='var(--gold)';}else{text='☁ 已保存';color='var(--green)';}el.textContent=text;el.style.color=color;el.title=cloudLastError||'點此查看雲端同步設定';}
+let conflictResolving=false, conflictChoice='', conflictReason='';
+function conflictGateActive(){return cloudConflict||conflictResolving;}
+function conflictButtons(){
+ const busy=conflictResolving||cloudBusy||imageBusy;
+ $('conflict-use-cloud').disabled=busy;$('conflict-use-local').disabled=busy;
+ $('conflict-confirm').disabled=busy||!conflictChoice;
+ $('conflict-use-cloud').setAttribute('aria-pressed',String(conflictChoice==='cloud'));
+ $('conflict-use-local').setAttribute('aria-pressed',String(conflictChoice==='local'));
+ $('conflict-use-cloud').classList.toggle('btn-primary',conflictChoice==='cloud');
+ $('conflict-use-local').classList.toggle('btn-primary',conflictChoice==='local');
+ $('conflict-use-cloud').classList.toggle('btn-secondary',conflictChoice!=='cloud');
+ $('conflict-use-local').classList.toggle('btn-secondary',conflictChoice!=='local');
+}
+function showCloudConflict(message){
+ cloudConflict=true;cloudReady=false;conflictReason=message||conflictReason||'本機與雲端版本不同，請確認要保留哪一份。';
+ setMeta({conflict:true,conflictReason});clearTimeout(cloudTimer);cloudTimer=null;
+ advResetClock();
+ const modal=$('modal-save-conflict');
+ if(!modal.classList.contains('open')){
+  conflictChoice='';confirmCallback=null;
+  document.querySelectorAll('.modal-backdrop.open').forEach(e=>e.classList.remove('open'));
+  characterEditMode=false;
+  switchView('home');
+  document.querySelector('.app-shell').inert=true;
+  modal.classList.add('open');
+  setText('save-conflict-choice','尚未選擇。請確認哪一份才是要保留的進度。');
+  modal.focus();
+ }
+ setText('save-conflict-reason',conflictReason);conflictButtons();updateCloudBadge();
+}
+function dismissCloudConflict(){
+ $('modal-save-conflict').classList.remove('open');document.querySelector('.app-shell').inert=false;
+ conflictChoice='';conflictReason='';setText('save-conflict-error','');advResetClock();
+}
+function bindConflictGate(){
+ const modal=$('modal-save-conflict');
+ // 使用捕獲階段阻擋警告框以外的操作，包括不支援 inert 的瀏覽器。
+ for(const event of ['click','pointerdown','pointerup','touchstart','touchend','keydown','submit','contextmenu','focusin']){
+  document.addEventListener(event,e=>{if(!conflictGateActive())return;if(!modal.contains(e.target)){if(e.cancelable)e.preventDefault();e.stopImmediatePropagation();if(event==='focusin')modal.focus();}else if(event==='keydown'&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();}}, {capture:true,passive:false});
+ }
+ for(const [id,choice] of [['conflict-use-cloud','cloud'],['conflict-use-local','local']])on(id,'click',()=>{
+  if(conflictResolving||cloudBusy||imageBusy)return;conflictChoice=choice;
+  setText('save-conflict-choice',choice==='cloud'?'確認後將下載最新雲端存檔並覆蓋本機。未同步的本機進度將不會合併。':'確認後將以此裝置的存檔覆蓋雲端。其他裝置未合併的進度可能遺失。');
+  setText('save-conflict-error','');conflictButtons();
+ });
+ on('conflict-confirm','click',async()=>{
+  if(!cloudConflict||conflictResolving||cloudBusy||imageBusy||!conflictChoice)return;
+  const choice=conflictChoice;conflictResolving=true;conflictButtons();
+  setText('save-conflict-error','正在同步，請勿關閉網頁…');
+  let ok=false;try{ok=await (choice==='cloud'?pullCloud(true,true):pushCloud(true,true));}catch(e){cloudFailed(e);}
+  conflictResolving=false;
+  if(ok&&!cloudConflict){dismissCloudConflict();updateCloudBadge(); checkTodayGoalReward();renderAll();if(cloudWorkPending())scheduleCloudPush();showToast('存檔衝突已處理，已恢復操作','success');}
+  else{showCloudConflict(conflictReason||'存檔衝突尚未處理');setText('save-conflict-error','同步尚未成功：'+(cloudLastError||'請確認連線後重試'));conflictButtons();}
+ });
+}
+
+function updateCloudBadge(){if(conflictGateActive()&&$('modal-save-conflict').classList.contains('open'))conflictButtons();const el=$('adv-save-state');if(!el)return;const dirty=!!(metaMatches()&&cloudMeta.dirty);const pending=dirty||advDirty;let text,color;if(cloudConflict){text='⚠ 存檔衝突';color='var(--red)';}else if(!safeEndpoint()){text='僅本機保存';color='var(--gold)';}else if(cloudLastError){text='待重試';color='var(--gold)';}else if(cloudBusy){text='同步中';color='var(--text-sub)';}else if(!cloudReady){text='等待連線';color='var(--gold)';}else if(pending){text='待同步';color='var(--gold)';}else{text='☁ 已保存';color='var(--green)';}el.textContent=text;el.style.color=color;el.title=cloudLastError||'點此查看雲端同步設定';}
 function cloudStatus(msg){setText('settings-cloud-status',msg);setText('cloud-sync-info',msg);updateCloudBadge();}
-function cloudVersionConflict(message){cloudConflict=true;cloudReady=false;return Error(message);}
+function cloudVersionConflict(message){showCloudConflict(message);return Error(message);}
 function reconcilePendingWrite(remote){if(metaMatches()&&cloudMeta.pendingWriteId&&remote?.cloudWriteId===cloudMeta.pendingWriteId){setMeta({remoteStamp:Number(remote.updatedAt||0),pendingWriteId:null,dirty:true});return true;}return false;}
 function cloudFailed(e){cloudLastError=networkMessage(e);cloudRetryDelay=Math.min(60000,Math.max(5000,cloudRetryDelay*2));}
-function cloudSucceeded(){cloudConflict=false;cloudLastError='';cloudRetryDelay=0;}
+function cloudSucceeded(){cloudConflict=false;cloudLastError='';cloudRetryDelay=0;if(metaMatches()&&cloudMeta.conflict)setMeta({conflict:false,conflictReason:''});}
 function cloudWorkPending(){return !cloudReady||!!(metaMatches()&&cloudMeta.dirty);}
 function kickCloud(delay=0){if(cloudTimer){clearTimeout(cloudTimer);cloudTimer=null;}scheduleCloudPush(delay);}
 
@@ -2288,7 +2357,7 @@ function advPercent(v,max){const n=advInt(v);return Number((n>max?max:n)*1000n/(
 let advReady=false,advDirty=false,advLastSave=0,advMessage='',advRewardUntil=0,advRewardMessage='';
 let advBackgroundPush=false;
 // 手動連點：背景上傳不鎖強化；下載或手動覆蓋仍保護存檔。
-function advCanUpgrade(){return advReady&&(!cloudBusy||advBackgroundPush)&&state.characters.some(c=>c.id===state.adventure.heroId&&c.count>0);}
+function advCanUpgrade(){return !conflictGateActive()&&advReady&&(!cloudBusy||advBackgroundPush)&&state.characters.some(c=>c.id===state.adventure.heroId&&c.count>0);}
 function advCheckpoint(){if(!advDirty)return;advDirty=false;advLastSave=Date.now();advStoreProfile(state.adventure);saveState();}
 function advAnimate(r){if(!r||currentView!=='adventure')return;const fx=$('adv-fx');if(r.hit!==undefined){fx.textContent=(r.crit?'💥 暴擊 ':'−')+advFormat(r.hit);fx.classList.remove('pop');void fx.offsetWidth;fx.classList.add('pop');for(const [id,cl] of [['adv-player-portrait','swing'],['adv-enemy-portrait','hit']]){const e=$(id);e.classList.remove(cl);void e.offsetWidth;e.classList.add(cl);}}}
 // 戰鬥只使用本次可見網頁的即時計時，不使用存檔時間補算。
@@ -2299,9 +2368,9 @@ let advPaused=readJSON(ADV_PAUSE_KEY)===true;
 function advTogglePause(){if(!advReady)return;advPaused=!advPaused;storeJSON(ADV_PAUSE_KEY,advPaused);advResetClock();advRewardUntil=0;advMessage=advPaused?'已暫停戰鬥':'自動戰鬥中';if(advPaused){advCheckpoint();if(cloudWorkPending())kickCloud(0);for(const [id,cl] of [['adv-fx','pop'],['adv-player-portrait','swing'],['adv-enemy-portrait','hit']])$(id).classList.remove(cl);}renderAdventure();}
 function advResetClock(){advClockAt=null;advClockState=null;advClockHero='';}
 function advSuspend(){advPageSuspended=true;advResetClock();advCheckpoint();if(!cloudBusy&&!imageBusy&&!cloudConflict&&safeEndpoint()&&metaMatches()&&cloudMeta.dirty&&typeof cloudMeta.remoteStamp==='number'){pushCloud(false,true);}else if(cloudWorkPending())kickCloud(0);}
-function advResume(){advPageSuspended=false;advResetClock();if(cloudStartupDone&&!cloudBusy&&!imageBusy&&safeEndpoint()){if(cloudWorkPending())kickCloud(0);else pullCloud(false,true);}if(advReady&&currentView==='adventure')renderAdventure();}
+function advResume(){advPageSuspended=false;advResetClock();if(!conflictGateActive()&&cloudStartupDone&&!cloudBusy&&!imageBusy&&safeEndpoint()){if(cloudWorkPending())kickCloud(0);else pullCloud(false,true);}if(advReady&&currentView==='adventure')renderAdventure();}
 function advAdvance(now=Date.now(),silent=false){
- if(!advReady||advPaused||(cloudBusy&&!advBackgroundPush)||imageBusy||advPageSuspended||document.visibilityState!=='visible'){advResetClock();return;}
+ if(conflictGateActive()||!advReady||advPaused||(cloudBusy&&!advBackgroundPush)||imageBusy||advPageSuspended||document.visibilityState!=='visible'){advResetClock();return;}
  const a=state.adventure;
  if(advEnsureHero(a,state.characters,now)){advDirty=true;advResetClock();}
  if(!a.heroId){advResetClock();return;}
@@ -2326,7 +2395,7 @@ function advAdvance(now=Date.now(),silent=false){
  else{advMessage='自動戰鬥中';}
  if(r?.type==='win'||r?.type==='death'||now-advLastSave>=2000)advCheckpoint();if(!silent)advAnimate(r);if(currentView==='adventure')renderAdventure();
 }
-function renderAdventure(){const a=state.adventure;if(!a)return;updateCloudBadge();const heroes=state.characters.filter(c=>c.count>0);if(!cloudBusy&&advReady&&advEnsureHero(a,state.characters)){advDirty=true;}const hero=heroes.find(c=>c.id===a.heroId);const stage=advPositive(a.stage),boss=stage%10n===0n;setText('adv-stage','第 '+advFormat(stage)+' 關'+(boss?' · 首領':''));setText('adv-gold',advFormat(advInt(a.gold)));$('adv-arena').classList.toggle('boss',boss);
+function renderAdventure(){const a=state.adventure;if(!a)return;updateCloudBadge();const heroes=state.characters.filter(c=>c.count>0);if(!conflictGateActive()&&!cloudBusy&&advReady&&advEnsureHero(a,state.characters)){advDirty=true;}const hero=heroes.find(c=>c.id===a.heroId);const stage=advPositive(a.stage),boss=stage%10n===0n;setText('adv-stage','第 '+advFormat(stage)+' 關'+(boss?' · 首領':''));setText('adv-gold',advFormat(advInt(a.gold)));$('adv-arena').classList.toggle('boss',boss);
  const monsters=state.monsterCatalog;const m=monsters[boss?9:Number((stage-1n)%9n)];setText('adv-monster',m.emoji);setText('adv-monster-name',m.name);advShowPortrait($('adv-monster-img'),$('adv-monster'),m.imageUrl);
  advShowPortrait($('adv-player-img'),$('adv-player-fallback'),hero?getCharImageSrc(hero):'');setText('adv-player-name',hero?getCharacterName(hero):'尚未獲得角色');
  const max=advMaxHp(a),emax=advMonsterHp(a);$('adv-player-hp').style.width=(hero?advPercent(a.playerHp,max):0)+'%';$('adv-monster-hp').style.width=advPercent(a.monsterHp,emax)+'%';setText('adv-player-hp-num',hero?advFormat(advInt(a.playerHp))+' / '+advFormat(max):'—');setText('adv-monster-hp-num',advFormat(advInt(a.monsterHp))+' / '+advFormat(emax));
@@ -2437,9 +2506,9 @@ async function readRemote(url){
 function sameRemoteVersion(current,expected){return (current==null)===(expected==null)&&Number(current?.updatedAt||0)===Number(expected?.updatedAt||0);}
 async function writeRemote(url,expected,payload){
  return withFirebaseRef(url,async(d,r,initial)=>{
-  if(!sameRemoteVersion(initial,expected))throw Error('其他手機剛更新資料，已阻止覆蓋');
+  if(!sameRemoteVersion(initial,expected))throw cloudVersionConflict('其他裝置剛更新資料，已阻止覆蓋');
   const result=await withDeadline(d.runTransaction(r,current=>sameRemoteVersion(current,expected)?payload:undefined,{applyLocally:false}),25000,'Firebase 寫入逾時（結果未確認，請先讀取雲端再重試）');
-  if(!result.committed)throw Error('雲端資料已變更，已阻止覆蓋');
+  if(!result.committed)throw cloudVersionConflict('雲端資料已變更，已阻止覆蓋');
  });
 }
 async function uploadDataURL(src,key){
@@ -2466,7 +2535,7 @@ function bindAutoCloud(){
  setInterval(()=>{if(document.visibilityState==='visible'&&cloudWorkPending())scheduleCloudPush();},5000);
 }
 async function pushCloud(force=false,silent=false){
- if(cloudBusy||imageBusy)return false;
+ if(cloudBusy||imageBusy||(cloudConflict&&!force))return false;
  clearTimeout(cloudTimer);cloudTimer=null;let url;try{url=endpoint();if(!url)throw Error('尚未設定 Firebase');}catch(e){cloudStatus(e.message);return false;}
  if(advReady)advCheckpoint();clearTimeout(cloudTimer);cloudTimer=null;cloudBusy=true;advBackgroundPush=silent&&!force;let changedDuring=false;let phase='Firebase 讀取';
  try{
@@ -2491,18 +2560,19 @@ async function pushCloud(force=false,silent=false){
 }
 async function pullCloud(force=false,silent=false){
  if(advReady&&!cloudBusy)advCheckpoint();
- if(cloudBusy||imageBusy)return false;clearTimeout(cloudTimer);cloudTimer=null;cloudBusy=true;const start=revision;let retry=false,rewardCheck=false;
+ if(cloudBusy||imageBusy||(cloudConflict&&!force))return false;clearTimeout(cloudTimer);cloudTimer=null;cloudBusy=true;const start=revision;let retry=false,rewardCheck=false;
  try{
   const url=endpoint();if(!url)throw Error('尚未設定 Firebase');cloudStatus('正在讀取划船進度與共用圖鑑…');
   const [{data},catalog]=await Promise.all([readRemote(url),getSharedCatalog()]);
   if(!catalog||!Array.isArray(catalog.characters))throw Error('共用圖鑑尚未同步，請先在走路版確認雲端存檔');
   if(data&&data.activity!=='rowing')throw Error('雲端存檔不是划船版，已停止同步以保護資料');
   if(revision!==start)throw Error('本機同步期間有新變更，未覆蓋');
+  if(force&&!data&&conflictGateActive())throw Error('目前沒有可下載的雲端存檔，請保留本機或重新嘗試');
   if(!force&&!data&&metaMatches()&&Number(cloudMeta.remoteStamp||0)>0)throw cloudVersionConflict('原雲端划船存檔不存在，請先確認資料');
   reconcilePendingWrite(data);const stamp=Number(data?.updatedAt||0), matching=metaMatches(), dirty=matching&&cloudMeta.dirty;
   if(!force&&data&&(dirty||(!matching&&Number(state.updatedAt||0)>0))){
    if(dirty&&cloudMeta.remoteStamp===stamp){mergeSharedCatalog(state,catalog);localPersist();cloudReady=true;cloudSucceeded();retry=true;rewardCheck=true;renderAll();cloudStatus('圖鑑已更新；正在保留並同步本機划船進度');return true;}
-   cloudReady=false;cloudConflict=true;cloudStatus('本機與雲端划船進度不同，請選擇保留本機或下載雲端');return false;
+   showCloudConflict('本機與雲端划船進度不同，請選擇保留本機或下載雲端');cloudStatus('本機與雲端划船進度不同，請選擇保留本機或下載雲端');return false;
   }
   const next=mergeSharedCatalog(data?normalizeSave(data):(!force?state:normalizeSave(null)),catalog);
   if(data||force){if(!storeJSON(STORAGE_KEY+'_backup',state))throw Error('本機備份失敗，未覆蓋');}
@@ -2543,19 +2613,20 @@ function bindCloud(){
  on('btn-cloud-push','click',()=>{if(config())openConfirm('上傳本機','只覆蓋雲端划船進度，不影響走路版及共用圖鑑。',()=>pushCloud(true,false));});
  
 }
-async function startCloud(){try{if(safeEndpoint())await pullCloud(false,true);else checkTodayGoalReward();}finally{cloudStartupDone=true;bindAutoCloud();if(cloudWorkPending())scheduleCloudPush();}}
+async function startCloud(){try{if(metaMatches()&&cloudMeta.conflict){showCloudConflict(cloudMeta.conflictReason);return;}if(safeEndpoint())await pullCloud(false,true);else checkTodayGoalReward();}finally{cloudStartupDone=true;bindAutoCloud();if(cloudWorkPending())scheduleCloudPush();}}
 function loadState(){const raw=readJSON(STORAGE_KEY);return normalizeSave(raw?.activity==='rowing'?raw:null);}
 let state=loadState();
 // 只儲存已存在的本機存檔，不製造新的時間戳或雲端衝突。
 if(readJSON(STORAGE_KEY)&&adventureNeedsReset(readJSON(STORAGE_KEY).adventure))localPersist();
 function saveState(){
- const awarded=grantDailyGoalReward(state,getTodayKey());
+ const awarded=!conflictGateActive()&&grantDailyGoalReward(state,getTodayKey());
  revision++;state.updatedAt=Date.now();setMeta({dirty:true});
  if(!localPersist())showToast('本機儲存空間不足，請勿關閉網頁','error');
  else if(awarded)showToast('🎉 今日達標！能量 +100 · 🚣 +250 M','success');
  scheduleCloudPush();updateCloudBadge();return awarded;
 }
 function checkTodayGoalReward(){
+ if(conflictGateActive())return;
  if(dailyGoalRewardDue(state,getTodayKey())){saveState();renderAll();}
 }
 // ==========================================
@@ -2707,10 +2778,12 @@ clearTimeout(toastTimer);
 toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
 }
 function openModal(id) {
+if(conflictGateActive()&&id!=='modal-save-conflict')return;
 const el = $(id);
 if (el) el.classList.add('open');
 }
 function closeModal(id) {
+if(id==='modal-save-conflict'&&conflictGateActive())return;
 if (id === 'modal-char-outfits') characterEditMode = false;
 const el = $(id);
 if (el) el.classList.remove('open');
@@ -2722,6 +2795,7 @@ confirmCallback = cb;
 openModal('modal-confirm');
 }
 function switchView(target) {
+if(conflictGateActive()&&target!=='home')return;
 if(currentView==='adventure'&&target!==currentView)advCheckpoint();
 if (target !== currentView && $('modal-char-outfits').classList.contains('open')) closeModal('modal-char-outfits');
 if (isAdjustingImage) setAdjustMode(false);
@@ -3798,13 +3872,14 @@ btn.addEventListener('click', () => closeModal(btn.dataset.close));
 });
 document.querySelectorAll('.modal-backdrop').forEach((bd) => {
 bd.addEventListener('click', (e) => {
-if (e.target === bd) bd.classList.remove('open');
+if (e.target === bd && bd.id!=='modal-save-conflict') bd.classList.remove('open');
 });
 });
 }
 // 初始化
 bindEvents();
 bindCloud();
+bindConflictGate();
 renderAll();
 Promise.resolve(startCloud()).catch(e=>console.error(e)).finally(initAdventure);
 
