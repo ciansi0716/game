@@ -916,12 +916,10 @@ text-align: center; position: relative; animation: cardReveal 0.35s ease backwar
 font-size: 13px; font-weight: 800; padding: 2px 10px; border-radius: 999px;
 background: rgba(255, 92, 168, 0.25); border: 1px solid rgba(255, 133, 192, 0.55); color: var(--pink-soft);
 }
-.pull-item-visual.bomb .pi-delta { background: rgba(255, 107, 147, 0.22); border-color: rgba(255, 107, 147, 0.6); color: #ff9bb5; }
 .pull-item-visual.steps .pi-delta { background: rgba(110, 231, 183, 0.2); border-color: rgba(110, 231, 183, 0.55); color: var(--green); }
 .day-pull-item-box { aspect-ratio: 1 / 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: radial-gradient(circle, rgba(255, 133, 192, 0.14), transparent 72%); }
 .day-pull-item-box .dpi-emoji { font-size: 26px; line-height: 1; }
 .day-pull-item-box .dpi-val { font-size: 11px; font-weight: 800; color: var(--pink-soft); }
-.day-pull-item-box.bomb .dpi-val { color: #ff9bb5; }
 /* 感測器診斷彈窗 */
 .diag-list {
 display: flex; flex-direction: column; gap: 7px; font-size: 12px;
@@ -1257,11 +1255,6 @@ background: rgba(255, 92, 168, 0.14);
 border-color: rgba(244, 114, 174, 0.5);
 color: #c82874;
 }
-[data-theme="day"] .pull-item-visual.bomb .pi-delta {
-background: rgba(225, 29, 99, 0.12);
-border-color: rgba(225, 29, 99, 0.45);
-color: #be123c;
-}
 [data-theme="day"] .pull-item-visual.steps .pi-delta {
 background: rgba(16, 185, 129, 0.14);
 border-color: rgba(16, 185, 129, 0.45);
@@ -1280,7 +1273,7 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 
 /* 角色編輯只允許從設定圖鑑進入 */
 #modal-char-outfits [hidden] { display: none !important; }
-/* 道具設定：三行橫向數字欄位 */
+/* 道具設定：兩行橫向數字欄位 */
 #modal-item-settings .modal-card { padding: 14px; }
 #item-settings-fields { display: grid; gap: 10px; }
 .item-number-row { display: flex; align-items: center; gap: 5px; min-width: 0; }
@@ -1288,7 +1281,6 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 .item-number-fields { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(var(--item-columns), minmax(0, 1fr)); gap: 3px; }
 .item-number-cell { display: flex; align-items: center; gap: 1px; min-width: 0; }
 .item-number-sign { flex-shrink: 0; font-size: 12px; font-weight: 800; color: var(--pink-soft); }
-.item-number-row[data-type="bomb"] .item-number-sign { color: var(--red); }
 .item-number-cell .field-input { width: 100%; min-width: 0; padding: 7px 1px; border-radius: 7px; font-size: 16px; text-align: center; font-variant-numeric: tabular-nums; appearance: textfield; -moz-appearance: textfield; }
 .item-number-cell input::-webkit-inner-spin-button, .item-number-cell input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 </style>
@@ -1379,7 +1371,7 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 </svg>
 <div class="ring-center">
 <div id="ring-pct" class="ring-pct">0%</div>
-<div class="ring-sub">今日目標</div>
+<div id="daily-goal-reward-status" class="ring-sub" aria-live="polite">今日目標</div>
 </div>
 </div>
 <div class="hero-ring-info">
@@ -1534,6 +1526,7 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 </div>
 </div>
 <p class="cal-note">抽卡只會消耗右上角「抽獎距離」，完全不影響日曆上的每日距離與平均統計♡</p>
+<p class="cal-note">🎁 每日達標自動獎勵：能量 +100、🚣 +250 M（僅增加抽卡餘額）。</p>
 </div>
 </section>
 <!-- 3. 背包（抽獎機 + 共用能量條 + 已擁有角色） -->
@@ -1631,6 +1624,10 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 <span style="font-size:12px; color:var(--pink-soft); font-weight:800;">500 M</span>
 </div>
 <div class="settings-row">
+<span>每日達標獎勵</span>
+<span style="font-size:12px; color:var(--pink-soft); text-align:right;">⚡ +100 · 🚣 +250 M<br>每天自動領取一次</span>
+</div>
+<div class="settings-row">
 <span>抽卡機率說明</span>
 <span style="font-size:12px; color:var(--text-sub);">SSR 1% · SR 19% · R 80%（含道具）</span>
 </div>
@@ -1642,7 +1639,7 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 <div class="jirai-card settings-box">
 <div class="section-head"><div class="section-title">🎁 道具數值設定</div><button id="btn-open-item-settings" class="outline-btn" type="button">修改</button></div>
 <div id="item-settings-summary" style="font-size:12px;line-height:1.8;color:var(--text-sub)"></div>
-<div class="cal-note">13 種 R 級道具可分別設定數值；不改變抽卡機率或走路版設定。</div>
+<div class="cal-note">9 種 R 級道具可分別設定數值；不改變抽卡機率或走路版設定。</div>
 </div>
 </div>
 </section>
@@ -1787,7 +1784,7 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 <button class="modal-close" data-close="modal-goal" type="button">×</button>
 </div>
 <div class="field-group">
-<label class="field-label" for="input-daily-goal">每天想划多少公尺？達標會在日曆上亮綠燈</label>
+<label class="field-label" for="input-daily-goal">每天想划多少公尺？達標自動獲得 100 能量及 250 M（每日一次）</label>
 <input id="input-daily-goal" class="field-input" type="number" min="500" step="500" value="8000" />
 <div class="preset-chips">
 <button class="preset-chip" data-goal-preset="5000" type="button">5,000 M</button>
@@ -1856,7 +1853,7 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 <div id="modal-item-settings" class="modal-backdrop">
 <div class="modal-card">
 <div class="modal-head"><div class="modal-title">🎁 道具數值設定</div><button class="modal-close" data-close="modal-item-settings" type="button">×</button></div>
-<p style="font-size:12px;color:var(--text-sub);line-height:1.6;margin-bottom:12px">🎁／💣：能量　🚣：M　填 0 則無效果。</p>
+<p style="font-size:12px;color:var(--text-sub);line-height:1.6;margin-bottom:12px">🎁：能量　🚣：M　填 0 則無效果。</p>
 <div id="item-settings-fields"></div>
 <div class="modal-actions"><button class="btn-full btn-secondary" data-close="modal-item-settings" type="button">取消</button><button id="btn-save-item-settings" class="btn-full btn-primary" type="button">儲存設定</button></div>
 </div></div>
@@ -1885,19 +1882,17 @@ const FIXED_COST_PER_PULL = 500;
 const OUTFIT_REDEEM_COST = 1000;
 const RARITY_ORDER = { SSR: 0, SR: 1, R: 2 };
 const DUPLICATE_ENERGY = { SSR: 100, SR: 50, R: 20 };
+const DAILY_GOAL_ENERGY = 100;
+const DAILY_GOAL_BONUS = 250;
 const RARITY_RATES = { SSR: 0.01, SR: 0.19, R: 0.80 };
 const byRarity = (a, b) => RARITY_ORDER[a.rarity] - RARITY_ORDER[b.rarity];
-// 13 種 R 卡即時生效道具（🎁 禮物 +10~+50、💣 炸彈 -5~-20、🚣 抽獎距離 +50~+250）
+// 9 種 R 卡即時生效道具（🎁 禮物 +10~+50、🚣 抽獎距離 +50~+250）
 const ITEM_DEFS = [
 { id: 'gift_10', type: 'gift', emoji: '🎁', delta: 10, rarity: 'R', shortVal: '+10', label: '+10' },
 { id: 'gift_20', type: 'gift', emoji: '🎁', delta: 20, rarity: 'R', shortVal: '+20', label: '+20' },
 { id: 'gift_30', type: 'gift', emoji: '🎁', delta: 30, rarity: 'R', shortVal: '+30', label: '+30' },
 { id: 'gift_40', type: 'gift', emoji: '🎁', delta: 40, rarity: 'R', shortVal: '+40', label: '+40' },
 { id: 'gift_50', type: 'gift', emoji: '🎁', delta: 50, rarity: 'R', shortVal: '+50', label: '+50' },
-{ id: 'bomb_5', type: 'bomb', emoji: '💣', delta: -5, rarity: 'R', shortVal: '-5', label: '-5' },
-{ id: 'bomb_10', type: 'bomb', emoji: '💣', delta: -10, rarity: 'R', shortVal: '-10', label: '-10' },
-{ id: 'bomb_15', type: 'bomb', emoji: '💣', delta: -15, rarity: 'R', shortVal: '-15', label: '-15' },
-{ id: 'bomb_20', type: 'bomb', emoji: '💣', delta: -20, rarity: 'R', shortVal: '-20', label: '-20' },
 { id: 'steps_50', type: 'steps', emoji: '🚣', delta: 50, rarity: 'R', shortVal: '+50', label: '距離 +50 M' },
 { id: 'steps_150', type: 'steps', emoji: '🚣', delta: 150, rarity: 'R', shortVal: '+150', label: '距離 +150 M' },
 { id: 'steps_200', type: 'steps', emoji: '🚣', delta: 200, rarity: 'R', shortVal: '+200', label: '距離 +200 M' },
@@ -1914,12 +1909,12 @@ function normalizeItemValues(raw) {
 }
 function configuredItem(item, values) {
  const n = values?.[item.id] ?? Math.abs(item.delta);
- const delta = item.type === 'bomb' ? -n : n;
- const shortVal = (item.type === 'bomb' ? '−' : '+') + n.toLocaleString();
+ const delta = n;
+ const shortVal = '+' + n.toLocaleString();
  return {...item, delta, shortVal, label: item.type === 'steps' ? '距離 ' + shortVal + ' M' : shortVal + ' 能量'};
 }
 function renderItemSettingsSummary() {
- const lines = [['gift','🎁'],['bomb','💣'],['steps','🚣']].map(([type,label]) => {
+ const lines = [['gift','🎁'],['steps','🚣']].map(([type,label]) => {
   const vals=ITEM_DEFS.filter(i=>i.type===type).map(i=>configuredItem(i,state.itemValues).shortVal).join('、');
   return label+'：'+vals+(type==='steps'?' M':' 能量');
  });
@@ -1927,14 +1922,14 @@ function renderItemSettingsSummary() {
 }
 function openItemSettings() {
  const host=$('item-settings-fields');host.replaceChildren();
- for(const [type,title,unit] of [['gift','禮物','能量'],['bomb','炸彈','能量'],['steps','距離','M']]) {
+ for(const [type,title,unit] of [['gift','禮物','能量'],['steps','距離','M']]) {
   const items=ITEM_DEFS.filter(i=>i.type===type);
   const row=document.createElement('div');row.className='item-number-row';row.dataset.type=type;
   const heading=document.createElement('span');heading.className='item-number-title';heading.textContent=items[0].emoji;heading.setAttribute('role','img');heading.setAttribute('aria-label',title);heading.title=title;
   const fields=document.createElement('div');fields.className='item-number-fields';fields.style.setProperty('--item-columns',String(items.length));
   items.forEach((item,index)=>{
    const field=document.createElement('label');field.className='item-number-cell';
-   const sign=document.createElement('span');sign.className='item-number-sign';sign.textContent=type==='bomb'?'−':'+';sign.setAttribute('aria-hidden','true');
+   const sign=document.createElement('span');sign.className='item-number-sign';sign.textContent='+';sign.setAttribute('aria-hidden','true');
    const input=document.createElement('input');input.id='item-value-'+item.id;input.className='field-input';input.type='number';input.inputMode='numeric';input.min='0';input.max=String(MAX_ITEM_VALUE);input.step='1';input.value=String(state.itemValues[item.id]);
    input.setAttribute('aria-label',title+' '+(index+1)+' '+unit);
    field.append(sign,input);fields.append(field);
@@ -2008,6 +2003,26 @@ function formatDateKey(dateObj) {
 return `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${String(dateObj.getDate()).padStart(2, '0')}`;
 }
 function getTodayKey() { return formatDateKey(new Date()); }
+// 獎勵日期記錄與個人進度一同儲存，舊存檔預設尚未領取。
+function normalizeDailyRewardClaims(raw) {
+ const claims={};
+ if(raw && typeof raw==='object')for(const [day,claimed] of Object.entries(raw)){
+  if(/^\d{4}-\d{2}-\d{2}$/.test(day) && claimed===true)claims[day]=true;
+ }
+ return claims;
+}
+function dailyGoalRewardDue(player, day) {
+ const goal=Number(player.dailyGoal), amount=Number(player.dailySteps?.[day]||0);
+ return Number.isFinite(goal)&&goal>0&&Number.isFinite(amount)&&amount>=goal&&!player.dailyRewardClaims?.[day];
+}
+function grantDailyGoalReward(player,day) {
+ if(!dailyGoalRewardDue(player,day))return false;
+ if(!player.dailyRewardClaims)player.dailyRewardClaims={};
+ player.dailyRewardClaims[day]=true;
+ player.sharedEnergy=(Number(player.sharedEnergy)||0)+DAILY_GOAL_ENERGY;
+ player.bankSteps=(Number(player.bankSteps)||0)+DAILY_GOAL_BONUS;
+ return true;
+}
 function isLeapYear(y) { return (y % 4 === 0 && y % 100 !== 0) || (y % 400 === 0); }
 function getDayOfYear(d) { return Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 86400000); }
 function createInitialState() {
@@ -2028,6 +2043,7 @@ theme: 'night',
 sharedEnergy: 0,
 dailySteps,
 dailyPulls: {},
+dailyRewardClaims: {},
 imageTransforms: {},
 selectedOwnedId: null,
 characters
@@ -2080,6 +2096,7 @@ function normalizeSave(raw){
  for(const k of ['dailySteps','dailyPulls','imageTransforms','dailyRowMetrics']) out[k]=p[k]&&typeof p[k]==='object'?p[k]:{};
  out.imageTransforms={...out.imageTransforms};
  out.itemValues=normalizeItemValues(p.itemValues);
+ out.dailyRewardClaims=normalizeDailyRewardClaims(p.dailyRewardClaims);
  out.activity="rowing"; out.dailyGoal=Math.max(500,Math.floor(Number(out.dailyGoal)||5000));
  out.characters=list.map((c,i)=>{
   const id=String(c.id||'legacy_'+i), old=imageRecord(c);
@@ -2161,7 +2178,7 @@ async function pushCloud(force=false,silent=false){
  finally{cloudBusy=false;if(changedDuring||revision!==start)scheduleCloudPush();}
 }
 async function pullCloud(force=false,silent=false){
- if(cloudBusy||imageBusy)return false;clearTimeout(cloudTimer);cloudBusy=true;const start=revision;let retry=false;
+ if(cloudBusy||imageBusy)return false;clearTimeout(cloudTimer);cloudBusy=true;const start=revision;let retry=false,rewardCheck=false;
  try{
   const url=endpoint();if(!url)throw Error('尚未設定 Firebase');cloudStatus('正在讀取划船進度與共用圖鑑…');
   const [{data},catalog]=await Promise.all([readRemote(url),getSharedCatalog()]);
@@ -2170,16 +2187,16 @@ async function pullCloud(force=false,silent=false){
   if(revision!==start)throw Error('本機同步期間有新變更，未覆蓋');
   const stamp=Number(data?.updatedAt||0), matching=metaMatches(), dirty=matching&&cloudMeta.dirty;
   if(!force&&data&&(dirty||(!matching&&Number(state.updatedAt||0)>0))){
-   if(dirty&&cloudMeta.remoteStamp===stamp){mergeSharedCatalog(state,catalog);localPersist();cloudReady=true;retry=true;renderAll();cloudStatus('圖鑑已更新；正在保留並同步本機划船進度');return true;}
+   if(dirty&&cloudMeta.remoteStamp===stamp){mergeSharedCatalog(state,catalog);localPersist();cloudReady=true;retry=true;rewardCheck=true;renderAll();cloudStatus('圖鑑已更新；正在保留並同步本機划船進度');return true;}
    cloudReady=false;cloudStatus('本機與雲端划船進度不同，請選擇保留本機或下載雲端');return false;
   }
   const next=mergeSharedCatalog(data?normalizeSave(data):(!force?state:normalizeSave(null)),catalog);
   if(data||force){if(!storeJSON(STORAGE_KEY+'_backup',state))throw Error('本機備份失敗，未覆蓋');}
-  state=next;localPersist();cloudReady=true;setMeta({remoteStamp:stamp,dirty:!data});renderAll();
+  state=next;localPersist();cloudReady=true;setMeta({remoteStamp:stamp,dirty:!data});rewardCheck=true;renderAll();
   const v=await verifyImages();const msg=v.failed?`圖鑑已同步，${v.failed}/${v.total} 張圖片載入失敗`:`圖鑑已同步 · ${v.total} 張圖片${data?' · 划船進度已下載':' · 尚未有雲端划船紀錄'}`;
   cloudStatus(msg);if(!silent)showToast(msg,v.failed?'error':'success');return true;
  }catch(e){cloudStatus('讀取失敗：'+e.message);if(!silent)showToast(e.message,'error');return false;}
- finally{cloudBusy=false;if(retry)scheduleCloudPush();}
+ finally{cloudBusy=false;if(rewardCheck)checkTodayGoalReward();if(retry)scheduleCloudPush();}
 }
 // 共用圖鑑只從原走路存檔讀取，絕不寫回走路存檔。
 function mergeSharedCatalog(player, source) {
@@ -2211,10 +2228,19 @@ function bindCloud(){
  on('btn-cloud-push','click',()=>{if(config())openConfirm('上傳本機','只覆蓋雲端划船進度，不影響走路版及共用圖鑑。',()=>pushCloud(true,false));});
  
 }
-async function startCloud(){if(safeEndpoint())await pullCloud(false,true);}
+async function startCloud(){if(safeEndpoint())await pullCloud(false,true);else checkTodayGoalReward();}
 function loadState(){const raw=readJSON(STORAGE_KEY);return normalizeSave(raw?.activity==='rowing'?raw:null);}
 let state=loadState();
-function saveState(){revision++;state.updatedAt=Date.now();setMeta({dirty:true});if(!localPersist())showToast('本機儲存空間不足，請勿關閉網頁','error');scheduleCloudPush();}
+function saveState(){
+ const awarded=grantDailyGoalReward(state,getTodayKey());
+ revision++;state.updatedAt=Date.now();setMeta({dirty:true});
+ if(!localPersist())showToast('本機儲存空間不足，請勿關閉網頁','error');
+ else if(awarded)showToast('🎉 今日達標！能量 +100 · 🚣 +250 M','success');
+ scheduleCloudPush();return awarded;
+}
+function checkTodayGoalReward(){
+ if(dailyGoalRewardDue(state,getTodayKey())){saveState();renderAll();}
+}
 // ==========================================
 // 3. 角色、服飾、縮放與計距離值輔助函式
 // ==========================================
@@ -2224,7 +2250,7 @@ function addRowSession(meters,seconds,kcal){
  state.dailySteps[key]=old+meters;state.bankSteps+=meters;
  function sumKnown(k,v){if(v===null||v===undefined)return null;if(!old)return v;return Number.isFinite(prev[k])?prev[k]+v:null;}
  state.dailyRowMetrics[key]={seconds:sumKnown('seconds',seconds),kcal:sumKnown('kcal',kcal)};
- saveState();renderAll();
+ const awarded=saveState();renderAll();return awarded;
 }
 function calcMetrics(meters,key){
  const s=Math.max(0,Number(meters)||0),r=state.dailyRowMetrics[key]||{};
@@ -2608,6 +2634,8 @@ fg.style.strokeDasharray = circ.toFixed(2);
 fg.style.strokeDashoffset = (circ * (1 - ratio)).toFixed(2);
 }
 setText('ring-pct', `${pct}%`);
+setText('daily-goal-reward-status',state.dailyRewardClaims?.[getTodayKey()]?'✓ 已領獎':'達標領獎');
+const rewardStatus=$('daily-goal-reward-status');if(rewardStatus)rewardStatus.style.color=state.dailyRewardClaims?.[getTodayKey()]?'var(--green)':'var(--text-sub)';
 setText('home-goal-label', `目標 ${state.dailyGoal.toLocaleString()} M`);
 setHtml('hero-today-steps', `${todaySteps.toLocaleString()}<span>M</span>`);
 setText('hero-dist', formatPace(m.pace));
@@ -2731,7 +2759,7 @@ const sm = calcMetrics(selSteps,selectedDateKey);
 setText('cal-selected-date', selectedDateKey + (selectedDateKey === todayKey ? '（今天）' : ''));
 const badge = $('cal-selected-badge');
 if (badge) {
-badge.textContent = selSteps >= state.dailyGoal ? '✓ 已達標' : '未達標';
+badge.textContent = state.dailyRewardClaims?.[selectedDateKey] ? (selSteps >= state.dailyGoal ? '✓ 已達標・已領獎' : '已領獎') : (selSteps >= state.dailyGoal ? '✓ 已達標' : '未達標');
 badge.className = 'goal-status-badge ' + (selSteps >= state.dailyGoal ? 'hit' : 'miss');
 }
 setText('cal-selected-steps', `${selSteps.toLocaleString()} M`);
@@ -2815,7 +2843,7 @@ renderItemSettingsSummary();
 
 }
 // ==========================================
-// 9. 抽獎機核心（道具抽到立刻生效：🎁/💣 調整能量條，🚣 增加抽獎距離）
+// 9. 抽獎機核心（道具抽到立刻生效：🎁 調整能量條，🚣 增加抽獎距離）
 // ==========================================
 function rollOneReward() {
 const ssrPool = state.characters.filter((c) => c.rarity === 'SSR').map((char) => ({ kind: 'char', char }));
@@ -2875,7 +2903,7 @@ if (it.type === 'steps') {
 state.bankSteps += it.delta;
 bonusStepsTotal += it.delta;
 } else {
-// 禮物／炸彈直接加減至能量條（最低 0）
+// 禮物直接增加至能量條
 energyItemCount += 1;
 state.sharedEnergy = Math.max(0, (state.sharedEnergy || 0) + it.delta);
 }
@@ -3079,8 +3107,8 @@ on('btn-sensor-toggle','click',()=>{
 on('btn-save-row-session','click',()=>{
  const meters=readOptionalNumber('row-session-distance',true), minutes=readOptionalNumber('row-session-minutes'), kcal=readOptionalNumber('row-session-kcal');
  if(!Number.isSafeInteger(meters)||meters<=0||meters>1000000||[minutes,kcal].some(Number.isNaN)){showToast('請輸入有效的距離、時間或熱量','error');return;}
- addRowSession(meters,minutes===null?null:Math.round(minutes*60),kcal);
- closeModal('modal-row-session');showToast(`已記錄 ${meters.toLocaleString()} M ♡`,'success');
+ const awarded=addRowSession(meters,minutes===null?null:Math.round(minutes*60),kcal);
+ closeModal('modal-row-session');if(!awarded)showToast(`已記錄 ${meters.toLocaleString()} M ♡`,'success');
 });
 // 首頁角色切換與觸控滑動
 const stepOwned = (delta) => {
@@ -3365,10 +3393,10 @@ const inp = $('input-daily-goal');
 const v = Number(inp ? inp.value : 0);
 if (!Number.isSafeInteger(v) || v < 500 || v > 1000000) { showToast('每日目標最少為 500 M', 'error'); return; }
 state.dailyGoal = v;
-saveState();
+const awarded=saveState();
 renderAll();
 closeModal('modal-goal');
-showToast(`每日目標更新為 ${v.toLocaleString()} M`, 'success');
+if(!awarded)showToast(`每日目標更新為 ${v.toLocaleString()} M`, 'success');
 });
 // 日曆平均基準、趨勢圖切換與翻頁
 document.querySelectorAll('#avg-mode-toggle .seg-btn').forEach((b) => {
@@ -3415,10 +3443,10 @@ else state.dailySteps[selectedDateKey] = newVal;
 if (chk && chk.checked && diff !== 0) {
 state.bankSteps = Math.max(0, state.bankSteps + diff);
 }
-saveState();
+const awarded=saveState();
 renderAll();
 closeModal('modal-day-edit');
-showToast(`已將 ${selectedDateKey} 更新為 ${newVal.toLocaleString()} M`, 'success');
+if(!awarded)showToast(`已將 ${selectedDateKey} 更新為 ${newVal.toLocaleString()} M`, 'success');
 });
 // 確認彈窗與通用彈窗關閉
 on('btn-confirm-ok', 'click', () => {
