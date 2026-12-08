@@ -1349,6 +1349,7 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 .monster-catalog-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.monster-catalog-cell{min-width:0;background:var(--bg-panel);border:1px solid var(--border);border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:4px;text-align:center;font-size:11px}.monster-catalog-thumb{height:76px;display:flex;align-items:center;justify-content:center;font-size:36px}.monster-catalog-thumb img{width:100%;height:100%;object-fit:contain}.monster-catalog-cell button{font-size:10px;padding:5px 3px}.monster-catalog-cell input{font-size:16px;padding:4px 3px;min-width:0;width:100%}
 
 
+.adv-status-row{display:flex;align-items:center;gap:6px;min-width:0}.adv-status-row .adv-status{flex:1;min-width:0}.adv-pause-btn{flex-shrink:0;padding:5px 8px;font-size:11px;touch-action:manipulation}.adv-pause-btn[aria-pressed="true"]{background:var(--pink-hot);color:#fff}
 .adv-open-bag{flex:1;text-align:center;min-width:0}.bag-battle-mark{position:absolute;bottom:6px;left:5px;padding:3px 6px;border-radius:6px;background:#a3296e;color:white;font-size:10px;font-weight:800;pointer-events:none;z-index:2}#btn-co-battle[hidden]{display:none!important}
 </style>
 </head>
@@ -1672,7 +1673,7 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 </div>
 </div>
 <div class="jirai-card"><div class="section-head"><div class="section-title">👾 怪物圖鑑</div><button id="btn-toggle-monsters" class="outline-btn" type="button">修改</button></div><div id="monster-catalog-body" class="roster-collapse-body"><div class="cal-note">共用怪物圖片；每十關出現首領，其他怪物輪流出現。</div><div id="monster-catalog-grid" class="monster-catalog-grid"></div></div></div>
-<div class="jirai-card settings-box"><div class="section-title">☁️ 雲端同步</div><div id="settings-cloud-status" style="font-size:12px;overflow-wrap:anywhere">尚未同步</div><button id="btn-open-cloud" class="primary-sm-btn" type="button">雲端同步連線設定</button><div class="section-title">🍎 iOS 健康捷徑</div><div style="font-size:11px;color:var(--text-sub);line-height:1.5">即時計步僅供參考，不儲存。正式步數、抽卡入帳與每日達標以健康捷徑同步為準。</div><div style="font-size:11px;overflow-wrap:anywhere;user-select:text">https://ciansi0716.github.io/game/?health_steps=</div><button id="btn-copy-health" class="outline-btn" type="button">複製同步網址前綴</button></div>
+<div class="jirai-card settings-box"><div class="section-title">☁️ 雲端同步</div><div id="settings-cloud-status" style="font-size:12px;overflow-wrap:anywhere">尚未同步</div><button id="btn-open-cloud" class="primary-sm-btn" type="button">雲端同步連線設定</button><div class="section-title">🍎 iOS 健康捷徑</div><div style="font-size:11px;color:var(--text-sub);line-height:1.5">首頁即時計步會暫時增加數字和圓環，不儲存。重新開啟或同步健康步數後，以健康資料校正；日曆、抽卡入帳與每日達標仍以健康捷徑同步為準。</div><div style="font-size:11px;overflow-wrap:anywhere;user-select:text">https://ciansi0716.github.io/game/?health_steps=</div><button id="btn-copy-health" class="outline-btn" type="button">複製同步網址前綴</button></div>
 <!-- 計步與遊戲設定 -->
 <div class="jirai-card settings-box">
 <div class="section-title">⚙️ 計步與遊戲設定</div>
@@ -1729,7 +1730,7 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 <div class="adv-upgrade"><div><strong>❤️ 生命</strong><small>等級 <span id="adv-lv-hp">1</span></small></div><button id="adv-buy-hp" class="primary-sm-btn" type="button">升級<span id="adv-cost-hp" class="adv-gold-icon"></span></button></div>
 <div class="adv-upgrade"><div><strong>💰 收益</strong><small>等級 <span id="adv-lv-gold">1</span></small></div><button id="adv-buy-gold" class="primary-sm-btn" type="button">升級<span id="adv-cost-gold" class="adv-gold-icon"></span></button></div>
 </div>
-<div id="adv-status" class="adv-status" aria-live="polite">準備中…</div>
+<div class="adv-status-row"><div id="adv-status" class="adv-status" aria-live="polite">準備中…</div><button id="adv-toggle-pause" class="outline-btn adv-pause-btn" type="button" aria-pressed="false">⏸ 暫停戰鬥</button></div>
 </div></section>
 
 </main>
@@ -2329,11 +2330,15 @@ function advCheckpoint(){if(!advDirty)return;advDirty=false;advLastSave=Date.now
 function advAnimate(r){if(!r||currentView!=='adventure')return;const fx=$('adv-fx');if(r.hit!==undefined){fx.textContent=(r.crit?'💥 暴擊 ':'−')+advFormat(r.hit);fx.classList.remove('pop');void fx.offsetWidth;fx.classList.add('pop');for(const [id,cl] of [['adv-player-portrait','swing'],['adv-enemy-portrait','hit']]){const e=$(id);e.classList.remove(cl);void e.offsetWidth;e.classList.add(cl);}}}
 // 戰鬥只使用本次可見網頁的即時計時，不使用存檔時間補算。
 let advClockAt=null,advClockState=null,advClockHero='',advPageSuspended=false;
+// 暫停是各裝置的操作偏好，不覆蓋雲端冒險存檔。
+const ADV_PAUSE_KEY=STORAGE_KEY+'_battle_paused';
+let advPaused=readJSON(ADV_PAUSE_KEY)===true;
+function advTogglePause(){if(!advReady)return;advPaused=!advPaused;storeJSON(ADV_PAUSE_KEY,advPaused);advResetClock();advRewardUntil=0;advMessage=advPaused?'已暫停戰鬥':'自動戰鬥中';if(advPaused){advCheckpoint();for(const [id,cl] of [['adv-fx','pop'],['adv-player-portrait','swing'],['adv-enemy-portrait','hit']])$(id).classList.remove(cl);}renderAdventure();}
 function advResetClock(){advClockAt=null;advClockState=null;advClockHero='';}
 function advSuspend(){advPageSuspended=true;advResetClock();advCheckpoint();}
 function advResume(){advPageSuspended=false;advResetClock();if(advReady&&currentView==='adventure')renderAdventure();}
 function advAdvance(now=Date.now(),silent=false){
- if(!advReady||cloudBusy||imageBusy||advPageSuspended||document.visibilityState!=='visible'){advResetClock();return;}
+ if(!advReady||advPaused||cloudBusy||imageBusy||advPageSuspended||document.visibilityState!=='visible'){advResetClock();return;}
  const a=state.adventure;
  if(advEnsureHero(a,state.characters,now)){advDirty=true;advResetClock();}
  if(!a.heroId){advResetClock();return;}
@@ -2363,9 +2368,9 @@ function renderAdventure(){const a=state.adventure;if(!a)return;const heroes=sta
  advShowPortrait($('adv-player-img'),$('adv-player-fallback'),hero?getCharImageSrc(hero):'');setText('adv-player-name',hero?getCharacterName(hero):'尚未獲得角色');
  const max=advMaxHp(a),emax=advMonsterHp(a);$('adv-player-hp').style.width=(hero?advPercent(a.playerHp,max):0)+'%';$('adv-monster-hp').style.width=advPercent(a.monsterHp,emax)+'%';setText('adv-player-hp-num',hero?advFormat(advInt(a.playerHp))+' / '+advFormat(max):'—');setText('adv-monster-hp-num',advFormat(advInt(a.monsterHp))+' / '+advFormat(emax));
  const locked=!advReady||cloudBusy||!hero;for(const [key,suffix] of [['atk','atk'],['hp','hp'],['goldLv','gold']]){setText('adv-lv-'+suffix,hero?advFormat(advPositive(a[key])):'—');const cost=advCost(a,key);setText('adv-cost-'+suffix,advFormat(cost));$('adv-buy-'+suffix).disabled=!advCanUpgrade()||advInt(a.gold)<cost;}
- $('adv-stage-input').disabled=locked;$('adv-go-stage').disabled=locked;const input=$('adv-stage-input');input.placeholder=advFormat(stage);input.title='已解鎖至第 '+a.maxStage+' 關';setText('adv-status',!hero?'抽到角色後自動開始戰鬥':cloudBusy?'同步中':(Date.now()<advRewardUntil?advRewardMessage:(advMessage||'自動戰鬥中'))+' · 本關戰敗 '+advFormat(advCurrentDeaths(a))+' 次');}
+ $('adv-stage-input').disabled=locked;$('adv-go-stage').disabled=locked;const input=$('adv-stage-input');input.placeholder=advFormat(stage);input.title='已解鎖至第 '+a.maxStage+' 關';const pauseBtn=$('adv-toggle-pause');pauseBtn.disabled=!advReady;pauseBtn.setAttribute('aria-pressed',String(advPaused));setText('adv-toggle-pause',advPaused?'▶ 繼續戰鬥':'⏸ 暫停戰鬥');setText('adv-status',!hero?(advPaused?'已暫停戰鬥':'抽到角色後自動開始戰鬥'):cloudBusy?'同步中':(advPaused?'已暫停戰鬥':Date.now()<advRewardUntil?advRewardMessage:(advMessage||'自動戰鬥中'))+' · 本關戰敗 '+advFormat(advCurrentDeaths(a))+' 次');}
 function advShowPortrait(img,fallback,src){if(!src){img.hidden=true;fallback.style.display='block';return;}if(img.getAttribute('src')!==src){img.dataset.failed='';img.src=src;}img.hidden=img.dataset.failed==='1';fallback.style.display=img.hidden?'block':'none';}
-function bindAdventure(){on('adv-open-bag','click',()=>switchView('bag'));
+function bindAdventure(){on('adv-toggle-pause','click',advTogglePause);on('adv-open-bag','click',()=>switchView('bag'));
  function goStage(){if(!advReady||cloudBusy||!state.adventure.heroId)return;advAdvance();const a=state.adventure,input=$('adv-stage-input');if(!advSetStage(a,input.value)){showToast('請輸入 1 至 '+a.maxStage+' 的已解鎖關卡','error');return;}input.value='';a.lastAt=Date.now();advMessage='已前往第 '+advFormat(a.stage)+' 關';advDirty=true;advCheckpoint();renderAdventure();}on('adv-go-stage','click',goStage);on('adv-stage-input','keydown',e=>{if(e.key==='Enter'){e.preventDefault();goStage();}});
  for(const [key,suffix] of [['atk','atk'],['hp','hp'],['goldLv','gold']])on('adv-buy-'+suffix,'click',()=>{if(!advCanUpgrade())return;advAdvance();const r=advBuy(state.adventure,key);if(r.n){advMessage='✨ 強化成功 +'+r.n+' 級';advDirty=true;advCheckpoint();renderAdventure();}});for(const [imgId,fallId] of [['adv-player-img','adv-player-fallback'],['adv-monster-img','adv-monster']]){const img=$(imgId);img.addEventListener('error',()=>{img.dataset.failed='1';img.hidden=true;$(fallId).style.display='block';});img.addEventListener('load',()=>{img.dataset.failed='';if(currentView==='adventure')renderAdventure();});}bindMonsterCatalog();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')advResume();else advSuspend();});window.addEventListener('pagehide',advSuspend);window.addEventListener('pageshow',advResume);document.addEventListener('freeze',advSuspend);document.addEventListener('resume',advResume);}
 
@@ -2375,7 +2380,7 @@ function renderMonsterCatalog(){const body=$('monster-catalog-body');body.classL
 grid.append(cell);}}
 function bindMonsterCatalog(){on('btn-toggle-monsters','click',()=>{monsterCatalogOpen=!monsterCatalogOpen;setText('btn-toggle-monsters',monsterCatalogOpen?'收合':'修改');renderMonsterCatalog();});}
 
-function initAdventure(){advReady=true;advLastSave=Date.now();advResetClock();advAdvance(Date.now(),true);if(advDirty)advCheckpoint();renderAdventure();setInterval(()=>{advAdvance();if(currentView==='adventure'&&(!state.adventure.heroId||cloudBusy))renderAdventure();},500);}
+function initAdventure(){advReady=true;advLastSave=Date.now();advResetClock();advAdvance(Date.now(),true);if(advDirty)advCheckpoint();renderAdventure();setInterval(()=>{advAdvance();if(currentView==='adventure'&&(!state.adventure.heroId||cloudBusy||advPaused))renderAdventure();},500);}
 
 // 健康步數是正式資料；感測器只作當次畫面預覽。
 function validHealthCount(v){return typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;}
@@ -2520,6 +2525,10 @@ async function pullCloud(force=false,silent=false){
     cloudStatus('本機與雲端版本不同，已保護雙方進度，請確認要保留哪一份');if(!silent)showToast('雲端版本衝突，尚未覆蓋任何資料','error');return false;
   }
   if(!storeJSON(STORAGE_KEY+'_backup',state))throw Error('本機備份失敗，未覆蓋');
+  const healthDay=getTodayKey();
+  const healthChanged=state.healthStepsByDay?.[healthDay]!==next.healthStepsByDay?.[healthDay] ||
+   (next.lastHealthSync?.day===healthDay && Number(next.lastHealthSync.capturedAt||0)>Number(state.lastHealthSync?.day===healthDay?state.lastHealthSync.capturedAt||0:0));
+  if(healthChanged)resetLiveSensorSteps();
   state=next;localPersist();cloudReady=true;setMeta({remoteStamp:Number(data.updatedAt||0),dirty:adventureNeedsReset(data.adventure)});rewardCheck=true;applyPendingHealth();renderAll();
   const v=await verifyImages();const msg=v.failed?`資料已下載，${v.failed}/${v.total} 張圖片載入失敗`:`雲端已同步 · ${v.total} 張圖片已載入`;cloudStatus(msg);if(!silent)showToast(msg,v.failed?'error':'success');return true;
  }catch(e){cloudStatus('讀取失敗：'+e.message);if(!silent)showToast(e.message,'error');return false;}finally{cloudBusy=false;const applied=applyPendingHealth();if(rewardCheck||applied)checkTodayGoalReward();if(cloudReady&&metaMatches()&&cloudMeta.dirty)scheduleCloudPush();}
@@ -2554,6 +2563,7 @@ function captureHealthFromURL(){
   const n=Number(cleaned),day=getTodayKey(),old=pendingHealthSample();
   const p=old&&old.day===day&&old.steps===n?old:{endpoint:safeEndpoint(),day,steps:n,capturedAt:Date.now()};
   volatileHealthSample=p;
+  resetLiveSensorSteps();
   // 確認待入帳資料已安全保存才清除網址，以免刷新時遺失。
   if(storeJSON(HEALTH_PENDING_KEY,p)){
    u.searchParams.delete('health_steps');u.searchParams.delete('daily_steps');
@@ -2570,7 +2580,7 @@ function applyPendingHealth(){
  if(h?.day===p.day&&h.capturedAt===p.capturedAt&&h.steps===p.steps&&state.healthStepsByDay[p.day]===p.steps&&state.healthLegacyCredits[p.day]===undefined)return false;
  const diff=applyHealthTotal(state,p.day,p.steps);
  state.lastHealthSync={day:p.day,timeStr:new Date(p.capturedAt).toLocaleString(),capturedAt:p.capturedAt,steps:p.steps,added:diff};
- liveSensorSteps=0;liveSensorDay=getTodayKey();
+ resetLiveSensorSteps();
  const awarded=saveState();renderAll();
  if(!awarded)showToast(`健康步數已更新：${p.steps.toLocaleString()} 步`,'success');
  if(!safeEndpoint()&&localPersist())clearHealthSample(p);
@@ -2692,12 +2702,14 @@ state.selectedOwnedId = found.id;
 return found;
 }
 let liveSensorSteps=0,liveSensorDay=getTodayKey();
-function getLiveSensorSteps(){if(liveSensorDay!==getTodayKey()){liveSensorDay=getTodayKey();liveSensorSteps=0;}return liveSensorSteps;}
+function resetLiveSensorSteps(){liveSensorSteps=0;liveSensorDay=getTodayKey();}
+function getLiveSensorSteps(){if(liveSensorDay!==getTodayKey())resetLiveSensorSteps();return liveSensorSteps;}
 function addWalkedSteps(amount) {
  if (!amount || amount <= 0) return;
  getLiveSensorSteps();liveSensorSteps+=amount;
- // 不寫入 state、不增加抽卡餘額、不觸發每日獎勵。
+ // 只更新首頁顯示，不寫入 state、不更新日曆、不增加抽卡餘額、不觸發每日獎勵。
  renderTopBar();
+ renderHomeMetrics();
 }
 function compressFileToDataUrl(file) {
 return new Promise((resolve, reject) => {
@@ -3149,8 +3161,10 @@ setText('stage-counter', `${ownedIdx + 1} / ${owned.length} · 圖鑑收錄 ${ow
 function renderHomeMetrics() {
 const day=getTodayKey(),p=pendingHealthSample();
 const h=state.lastHealthSync,preview=p&&p.day===day&&!(h?.day===day&&Number(h.capturedAt||0)>=p.capturedAt&&state.healthStepsByDay[day]===h.steps);
-const todaySteps = preview?p.steps:(state.dailySteps[day] || 0);
-setText('home-health-source',preview?'♡ 健康步數（入帳中）':Object.prototype.hasOwnProperty.call(state.healthStepsByDay,day)?'♡ 健康步數':'♡ 待同步健康步數');
+const healthSteps = preview?p.steps:(state.healthStepsByDay[day] || 0);
+const liveSteps = getLiveSensorSteps();
+const todaySteps = healthSteps + liveSteps;
+setText('home-health-source',liveSteps>0?'♡ 健康步數＋暫時計步':preview?'♡ 健康步數（入帳中）':Object.prototype.hasOwnProperty.call(state.healthStepsByDay,day)?'♡ 健康步數':'♡ 待同步健康步數');
 const m = calcMetrics(todaySteps);
 const circ = 2 * Math.PI * 42;
 const ratio = Math.min(1, todaySteps / state.dailyGoal);
@@ -4032,7 +4046,7 @@ if (e.target === bd) bd.classList.remove('open');
 // 初始化
 bindEvents();
 bindCloud();
-window.addEventListener('pageshow',e=>{if(e.persisted){liveSensorSteps=0;liveSensorDay=getTodayKey();if(sensorActive)stopSensor();captureHealthFromURL();if(!cloudBusy)applyPendingHealth();renderAll();}});
+window.addEventListener('pageshow',e=>{if(e.persisted){resetLiveSensorSteps();if(sensorActive)stopSensor();captureHealthFromURL();if(!cloudBusy)applyPendingHealth();renderAll();}});
 captureHealthFromURL();
 renderAll();
 Promise.resolve(startCloud()).catch(e=>console.error(e)).finally(initAdventure);
