@@ -1308,7 +1308,7 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 .adv-fighter.enemy .adv-hp>i{background:linear-gradient(90deg,#f03c78,#ffad74)}
 .adv-hp-num{font-size:10px;color:#fff;white-space:nowrap}
 .adv-fx{position:absolute;left:0;right:0;top:4px;text-align:center;font-size:24px;font-weight:1000;color:#fff0a0;text-shadow:0 2px 3px #000,0 0 12px #ff945a;pointer-events:none;opacity:0;z-index:3}
-.adv-fx.pop{animation:adv-pop .55s ease-out both}.adv-portrait.hit{animation:adv-hit .25s ease-out}.adv-portrait.swing{animation:adv-swing .25s ease-out}
+.adv-fx.pop{animation:adv-pop .28s ease-out both}.adv-portrait.hit{animation:adv-hit .25s ease-out}.adv-portrait.swing{animation:adv-swing .25s ease-out}
 @keyframes adv-pop{0%{opacity:0;transform:translateY(15px) scale(.7)}25%{opacity:1;transform:translateY(0) scale(1.2)}75%{opacity:1}100%{opacity:0;transform:translateY(-22px) scale(1)}}
 @keyframes adv-hit{25%{transform:translateX(5px) scale(.94);filter:brightness(1.7)}65%{transform:translateX(-3px)}}
 @keyframes adv-swing{35%{transform:translateX(9px) scale(1.06)}}
@@ -1712,6 +1712,11 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 <button id="btn-open-gacha-costs" class="outline-btn" type="button">修改</button>
 </div>
 <div class="settings-row">
+<label for="battle-interval-input" style="flex:1;min-width:0">攻擊間隔</label>
+<input id="battle-interval-input" class="field-input" type="number" inputmode="decimal" min="0.1" max="10" step="0.1" value="0.8" style="width:78px;min-width:0;text-align:center" aria-label="攻擊間隔秒數" />
+<span>秒</span><button id="btn-save-battle-interval" class="outline-btn" type="button">儲存</button>
+</div>
+<div class="settings-row">
 <span>每日達標獎勵</span>
 <span style="font-size:12px; color:var(--pink-soft); text-align:right;">⚡ +100 · 👟 +500 步<br>每天自動領取一次</span>
 </div>
@@ -2053,6 +2058,16 @@ const FIXED_COST_PER_PULL = 1000;
 const FIXED_TEN_PULL_COST = 8000;
 const DEFAULT_OUTFIT_REDEEM_COST = 1000;
 const MAX_GACHA_COST = 1000000000;
+const DEFAULT_BATTLE_INTERVAL_MS=800;
+function validBattleIntervalMs(n){return Number.isSafeInteger(n)&&n>=100&&n<=10000&&n%100===0;}
+function normalizeBattleIntervalMs(n){return validBattleIntervalMs(n)?n:DEFAULT_BATTLE_INTERVAL_MS;}
+function renderBattleIntervalSetting(){const input=$('battle-interval-input');if(input&&document.activeElement!==input)input.value=String(state.battleAttackIntervalMs/1000);}
+function saveBattleIntervalSetting(){
+ if(conflictGateActive()||(cloudBusy&&!advBackgroundPush)||imageBusy){showToast('正在同步，請稍後儲存','error');return;}
+ const input=$('battle-interval-input'), seconds=Number(input.value),ms=Math.round(seconds*1000);
+ if(!input.value.trim()||!Number.isFinite(seconds)||Math.abs(seconds*1000-ms)>0.00001||!validBattleIntervalMs(ms)){showToast('請輸入 0.1～10 秒，以 0.1 秒為單位','error');input.focus();return;}
+ state.battleAttackIntervalMs=ms;advResetClock();saveState();input.value=String(ms/1000);renderAdventure();showToast('攻擊間隔已設定為 '+ms/1000+' 秒','success');
+}
 function validGachaCost(n) { return Number.isSafeInteger(n) && n >= 1 && n <= MAX_GACHA_COST; }
 function normalizeGachaCosts(raw) {
  const defaults={single:FIXED_COST_PER_PULL,ten:FIXED_TEN_PULL_COST,energy:DEFAULT_OUTFIT_REDEEM_COST};
@@ -2241,6 +2256,7 @@ return {
 bankSteps: 0,
 costPerPull: FIXED_COST_PER_PULL,
 gachaCosts: normalizeGachaCosts(null),
+battleAttackIntervalMs: DEFAULT_BATTLE_INTERVAL_MS,
 dailyGoal: 8000,
 itemValues: normalizeItemValues(null),
 strideCm: 70,
@@ -2355,7 +2371,7 @@ function cloudSucceeded(){cloudConflict=false;cloudLastError='';cloudRetryDelay=
 function cloudWorkPending(){return !cloudReady||!!(metaMatches()&&cloudMeta.dirty);}
 function kickCloud(delay=0){if(cloudTimer){clearTimeout(cloudTimer);cloudTimer=null;}scheduleCloudPush(delay);}
 
-function localPersist(){return storeJSON(STORAGE_KEY,state);}
+function localPersist(){if(state.adventure)advStoreProfile(state.adventure);return storeJSON(STORAGE_KEY,state);}
 function driveId(v){return typeof v==='string'&&/^[A-Za-z0-9_-]+$/.test(v)?v:'';}
 function driveURL(id){return 'https://lh3.googleusercontent.com/d/'+id;}
 function safeImage(v){return typeof v==='string'&&(/^(https:\/\/[^\s"'<>]+|data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+)$/i.test(v))?v:'';}
@@ -2375,18 +2391,33 @@ const ADV_PROFILE_KEYS=['stage','atk','hp','goldLv','kills','deaths','stageDeath
 function normalizeStageDeaths(raw){const out={};if(raw&&typeof raw==='object'){for(const [key,count] of Object.entries(raw)){const stage=key.replace(/^s/,'');if(/^[1-9]\d*$/.test(stage)&&advInt(count)>0n)out['s'+stage]=String(advInt(count));}}return out;}
 function advCurrentDeaths(a){return advInt(a.stageDeaths?.['s'+a.stage]);}
 function advProfile(raw){const p=raw&&typeof raw==='object'?raw:{};const a={stage:String(advPositive(p.stage)),atk:String(advPositive(p.atk)),hp:String(advPositive(p.hp)),goldLv:String(advPositive(p.goldLv)),gold:String(advInt(p.gold)),kills:String(advInt(p.kills)),deaths:String(advInt(p.deaths)),stageDeaths:normalizeStageDeaths(p.stageDeaths),playerHp:String(advInt(p.playerHp,0n)),monsterHp:String(advInt(p.monsterHp,0n)),turn:Math.max(0,Math.min(3,Math.floor(Number(p.turn)||0))),retry:Math.max(0,Math.min(2,Math.floor(Number(p.retry)||0))),maxStage:String(advPositive(p.maxStage||p.stage)),balanceVersion:4};if(advPositive(a.maxStage)<advPositive(a.stage))a.maxStage=a.stage;const fresh=!p.stage||p.balanceVersion!==4;if(fresh){a.turn=0;a.retry=0;}if(fresh||advInt(a.playerHp)>advMaxHp(a))a.playerHp=String(advMaxHp(a));if(fresh||advInt(a.monsterHp)<=0n||advInt(a.monsterHp)>advMonsterHp(a))a.monsterHp=String(advMonsterHp(a));return a;}
-// 金幣獨立存檔：舊版共用金幣一次性歸入原出戰角色，不複製、不重置養成進度。
-// 只在本次正式平衡版升級時清空冒險，不影響其他遊戲資料。後續一般更新請保留此版本號。
+// 舊重置版本號只作為相容標記。任何讀檔、部署更新都不得清空戰鬥資料。
 const ADV_RESET_VERSION = 2;
-function adventureNeedsReset(raw){return Number(raw?.resetVersion||0)<ADV_RESET_VERSION;}
+function adventureNeedsMigration(raw){return !!raw&&typeof raw==='object'&&(Number(raw.resetVersion||0)<ADV_RESET_VERSION||(!Array.isArray(raw.profiles)&&raw.profiles&&typeof raw.profiles==='object'));}
 function normalizeAdventure(raw){
  const p=raw&&typeof raw==='object'?raw:{};
  const heroId=typeof p.heroId==='string'?p.heroId:'';
- const resetVersion=Math.max(ADV_RESET_VERSION,Number(p.resetVersion)||0);
- if(adventureNeedsReset(p))return {...advProfile(null),profiles:[],heroId,lastAt:0,legacyUnassigned:false,resetVersion};
- const profiles=Array.isArray(p.profiles)?p.profiles.filter(v=>v&&typeof v.id==='string').map(v=>({id:v.id,...advProfile(v)})):[];
- return {...advProfile(p),profiles,heroId,lastAt:0,legacyUnassigned:false,resetVersion};
+ const rows=Array.isArray(p.profiles)?p.profiles:p.profiles&&typeof p.profiles==='object'?Object.entries(p.profiles).map(([key,v])=>v&&typeof v==='object'?{...v,id:typeof v.id==='string'?v.id:key}:null):[];
+ const profiles=rows.filter(v=>v&&typeof v.id==='string'&&v.id).map(v=>({id:v.id,...advProfile(v)}));
+ const saved=profiles.find(x=>x.id===heroId);
+ // 活動中的角色以頂層資料為準；舊格式只有角色檔案時也能讀取。
+ let active=advProfile(p.stage?{...saved,...p}:saved||p);
+ if(saved&&['maxStage','atk','hp','goldLv','kills'].some(k=>advInt(saved[k])>advInt(active[k])))active=advProfile(saved);
+ const a={...active,profiles,heroId,lastAt:0,legacyUnassigned:!heroId&&!!p.stage&&(p.legacyUnassigned===true||!profiles.length),resetVersion:Math.max(ADV_RESET_VERSION,Number(p.resetVersion)||0)};
+ if(heroId)advStoreProfile(a);
+ return a;
 }
+function advProfileMap(a){const m=new Map((a?.profiles||[]).filter(Boolean).map(p=>[p.id,p]));if(a?.heroId)m.set(a.heroId,a);return m;}
+function advHasProgress(p){return !!p&&(['maxStage','atk','hp','goldLv'].some(k=>advPositive(p[k])>1n)||['kills','deaths','gold'].some(k=>advInt(p[k])>0n));}
+function advWouldRegress(local,remote){
+ const a=advProfileMap(local),b=advProfileMap(remote);
+ for(const [id,p] of a){if(!advHasProgress(p))continue;const q=b.get(id);
+  if(!q||!advHasProgress(q)||['maxStage','atk','hp','goldLv','kills','deaths'].some(k=>advInt(q[k])<advInt(p[k])))return true;
+ }
+ return !!(local?.legacyUnassigned&&advHasProgress(local)&&!remote?.heroId&&!advHasProgress(remote));
+}
+function advClearedFor(id){const a=state.adventure,p=a.heroId===id?a:a.profiles.find(x=>x.id===id);return advPositive(p?.maxStage)-1n;}
+function updateBagBattleLevels(){if(currentView!=='bag')return;document.querySelectorAll('[data-bag-battle-id]').forEach(el=>{const c=state.characters.find(x=>x.id===el.dataset.bagBattleId);if(c){const label=getCharacterName(c)+' LV.'+advClearedFor(c.id).toLocaleString('en-US');if(el.textContent!==label){el.textContent=label;el.title=label;}}});}
 function advStoreProfile(a){if(!a.heroId)return;const p={id:a.heroId};for(const k of ADV_PROFILE_KEYS)p[k]=a[k];const i=a.profiles.findIndex(x=>x.id===a.heroId);if(i>=0)a.profiles[i]=p;else a.profiles.push(p);}
 function advSelectHero(a,id,now=Date.now()){if(id===a.heroId)return false;advStoreProfile(a);const inherit=a.legacyUnassigned&&!a.heroId&&id;const p=inherit?advProfile(a):advProfile(a.profiles.find(x=>x.id===id));for(const k of ADV_PROFILE_KEYS)a[k]=p[k];a.heroId=id;a.legacyUnassigned=false;a.lastAt=now;return true;}
 function advEnsureHero(a,characters,now=Date.now()){const owned=characters.filter(c=>c.count>0);if(owned.some(c=>c.id===a.heroId))return false;return advSelectHero(a,owned[0]?.id||'',now);}
@@ -2418,29 +2449,32 @@ function advPercent(v,max){const n=advInt(v);return Number((n>max?max:n)*1000n/(
 let advReady=false,advDirty=false,advLastSave=0,advMessage='',advRewardUntil=0,advRewardMessage='';
 let advBackgroundPush=false;
 // 手動連點：背景上傳不鎖強化；下載或手動覆蓋仍保護存檔。
-function advCanUpgrade(){return !conflictGateActive()&&advReady&&(!cloudBusy||advBackgroundPush)&&state.characters.some(c=>c.id===state.adventure.heroId&&c.count>0);}
+function advCanUpgrade(){return !conflictGateActive()&&advReady&&advHasCloudBase()&&(!cloudBusy||advBackgroundPush)&&state.characters.some(c=>c.id===state.adventure.heroId&&c.count>0);}
 function advCheckpoint(){if(!advDirty)return;advDirty=false;advLastSave=Date.now();advStoreProfile(state.adventure);saveState();}
 function advAnimate(r){if(!r||currentView!=='adventure')return;const fx=$('adv-fx');if(r.hit!==undefined){fx.textContent=(r.crit?'💥 暴擊 ':'−')+advFormat(r.hit);fx.classList.remove('pop');void fx.offsetWidth;fx.classList.add('pop');for(const [id,cl] of [['adv-player-portrait','swing'],['adv-enemy-portrait','hit']]){const e=$(id);e.classList.remove(cl);void e.offsetWidth;e.classList.add(cl);}}}
 // 戰鬥只使用本次可見網頁的即時計時，不使用存檔時間補算。
-let advClockAt=null,advClockState=null,advClockHero='',advPageSuspended=false;
+let advClockAt=null,advClockState=null,advClockHero='',advPageSuspended=false,advLastPollAt=null;
 // 暫停是各裝置的操作偏好，不覆蓋雲端冒險存檔。
 const ADV_PAUSE_KEY=STORAGE_KEY+'_battle_paused';
 let advPaused=readJSON(ADV_PAUSE_KEY)===true;
 function advTogglePause(){if(!advReady)return;advPaused=!advPaused;storeJSON(ADV_PAUSE_KEY,advPaused);advResetClock();advRewardUntil=0;advMessage=advPaused?'已暫停戰鬥':'自動戰鬥中';if(advPaused){advCheckpoint();if(cloudWorkPending())kickCloud(0);for(const [id,cl] of [['adv-fx','pop'],['adv-player-portrait','swing'],['adv-enemy-portrait','hit']])$(id).classList.remove(cl);}renderAdventure();}
-function advResetClock(){advClockAt=null;advClockState=null;advClockHero='';}
+function advResetClock(){advClockAt=null;advClockState=null;advClockHero='';advLastPollAt=null;}
 function advSuspend(){advPageSuspended=true;advResetClock();advCheckpoint();if(!cloudBusy&&!imageBusy&&!cloudConflict&&safeEndpoint()&&metaMatches()&&cloudMeta.dirty&&typeof cloudMeta.remoteStamp==='number'){pushCloud(false,true);}else if(cloudWorkPending())kickCloud(0);}
 function advResume(){advPageSuspended=false;advResetClock();if(!conflictGateActive()&&cloudStartupDone&&!cloudBusy&&!imageBusy&&safeEndpoint()){if(cloudWorkPending())kickCloud(0);else pullCloud(false,true);}if(advReady&&currentView==='adventure')renderAdventure();}
+function advHasCloudBase(){return !safeEndpoint()||cloudReady||(metaMatches()&&typeof cloudMeta.remoteStamp==='number'&&!!readJSON(STORAGE_KEY));}
 function advAdvance(now=Date.now(),silent=false){
- if(conflictGateActive()||!advReady||advPaused||(cloudBusy&&!advBackgroundPush)||imageBusy||advPageSuspended||document.visibilityState!=='visible'){advResetClock();return;}
+ if(!advHasCloudBase()||conflictGateActive()||!advReady||advPaused||(cloudBusy&&!advBackgroundPush)||imageBusy||advPageSuspended||document.visibilityState!=='visible'){advResetClock();return;}
  const a=state.adventure;
  if(advEnsureHero(a,state.characters,now)){advDirty=true;advResetClock();}
  if(!a.heroId){advResetClock();return;}
+ const pollGap=advLastPollAt===null?0:now-advLastPollAt;advLastPollAt=now;
  if(advClockAt===null||advClockState!==a||advClockHero!==a.heroId){advClockAt=now;advClockState=a;advClockHero=a.heroId;return;}
- const elapsed=now-advClockAt;
- // 鎖屏、裝置休眠、計時器長時間中斷都不能在恢復時補打。
- if(elapsed<0||elapsed>1500){advClockAt=now;return;}
- if(elapsed<500)return;
- advClockAt=now;
+ const elapsed=now-advClockAt,interval=normalizeBattleIntervalMs(state.battleAttackIntervalMs);
+ // 以相鄰計時器觸發的間隔偵測休眠，允許設定超過 1.5 秒的攻擊間隔。
+ if(elapsed<0||pollGap<0||pollGap>1500){advClockAt=now;return;}
+ if(elapsed<interval)return;
+ // 一次只結算一次攻擊；不追補背景或休眠時間。
+ advClockAt=now-Math.min(elapsed-interval,99);
  const oldStage=a.stage,r=advStep(a,state.characters);
  a.lastAt=now;advDirty=true;
  if(r?.type==='death'){advMessage='戰敗！金幣 +'+advFormat(r.coins)+'，重打本關';}
@@ -2454,7 +2488,7 @@ function advAdvance(now=Date.now(),silent=false){
   }
  }else if(r?.type==='retry'){advMessage='重新挑戰本關';}
  else{advMessage='自動戰鬥中';}
- if(r?.type==='win'||r?.type==='death'||now-advLastSave>=2000)advCheckpoint();if(!silent)advAnimate(r);if(currentView==='adventure')renderAdventure();
+ if(r?.type==='win'||r?.type==='death'||now-advLastSave>=2000)advCheckpoint();if(r?.type==='win')updateBagBattleLevels();if(!silent)advAnimate(r);if(currentView==='adventure')renderAdventure();
 }
 function renderAdventure(){const a=state.adventure;if(!a)return;updateCloudBadge();const heroes=state.characters.filter(c=>c.count>0);if(!conflictGateActive()&&!cloudBusy&&advReady&&advEnsureHero(a,state.characters)){advDirty=true;}const hero=heroes.find(c=>c.id===a.heroId);const stage=advPositive(a.stage),boss=stage%10n===0n;setText('adv-stage','第 '+advFormat(stage)+' 關'+(boss?' · 首領':''));setText('adv-gold',advFormat(advInt(a.gold)));$('adv-arena').classList.toggle('boss',boss);
  const monsters=state.monsterCatalog;const m=monsters[boss?9:Number((stage-1n)%9n)];setText('adv-monster',m.emoji);setText('adv-monster-name',m.name);advShowPortrait($('adv-monster-img'),$('adv-monster'),m.imageUrl);
@@ -2508,7 +2542,7 @@ function renderMonsterCatalog(){const body=$('monster-catalog-body');body.classL
 grid.append(cell);}}
 function bindMonsterCatalog(){on('btn-toggle-monsters','click',()=>{monsterCatalogOpen=!monsterCatalogOpen;setText('btn-toggle-monsters',monsterCatalogOpen?'收合':'修改');renderMonsterCatalog();});}
 
-function initAdventure(){advReady=true;advLastSave=Date.now();advResetClock();advAdvance(Date.now(),true);if(advDirty)advCheckpoint();renderAdventure();setInterval(()=>{advAdvance();if(currentView==='adventure'&&(!state.adventure.heroId||cloudBusy||advPaused))renderAdventure();},500);}
+function initAdventure(){advReady=true;advLastSave=Date.now();advResetClock();advAdvance(Date.now(),true);if(advDirty)advCheckpoint();renderAdventure();setInterval(()=>{advAdvance();if(currentView==='adventure'&&(!state.adventure.heroId||cloudBusy||advPaused))renderAdventure();},100);}
 
 // 健康步數是正式資料；感測器只作當次畫面預覽。
 function validHealthCount(v){return typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;}
@@ -2556,6 +2590,7 @@ function normalizeSave(raw){
  out.imageTransforms={...out.imageTransforms};
  out.itemValues=normalizeItemValues(p.itemValues);
  out.gachaCosts=normalizeGachaCosts(p.gachaCosts);out.costPerPull=out.gachaCosts.single;
+ out.battleAttackIntervalMs=normalizeBattleIntervalMs(p.battleAttackIntervalMs);
  out.dailyRewardClaims=normalizeDailyRewardClaims(p.dailyRewardClaims);
  out.adventure=normalizeAdventure(p.adventure);
  out.monsterCatalog=normalizeMonsters(p.monsterCatalog);
@@ -2642,6 +2677,7 @@ async function pushCloud(force=false,silent=false){
   reconcilePendingWrite(remote.data);
   if(!force&&remote.data&&(!metaMatches()||cloudMeta.remoteStamp!==Number(remote.data.updatedAt||0)))throw cloudVersionConflict('雲端已有其他版本，請先同步或確認覆蓋');
   if(!force&&!remote.data&&metaMatches()&&Number(cloudMeta.remoteStamp||0)>0)throw cloudVersionConflict('雲端存檔不存在，請先確認資料，未自動覆蓋');
+  if(!force&&remote.data&&advWouldRegress(normalizeAdventure(remote.data.adventure),state.adventure))throw cloudVersionConflict('本機戰鬥資料較少或缺失，已保留雲端。請確認要保留哪份存檔');
   phase='Google Drive 舊圖片補傳';
   for(const c of state.characters)for(const o of c.outfits){if(o.imageUrl?.startsWith('data:image/')){const old=o.imageUrl;const result=await uploadDataURL(old,c.id+'_'+o.id);if(o.imageUrl===old)Object.assign(o,result);localPersist();}}
   for(const m of state.monsterCatalog){if(m.imageUrl?.startsWith('data:image/')){Object.assign(m,await uploadDataURL(m.imageUrl,'monster_'+m.id));localPersist();}}
@@ -2666,6 +2702,7 @@ async function pullCloud(force=false,silent=false){
   if(!Array.isArray(data.characters))throw Error('雲端角色資料格式異常，未覆蓋本機');
   if(revision!==start)throw Error('本機同步期間有新變更，未覆蓋');
   reconcilePendingWrite(data);const next=normalizeSave(data);
+  if(!force&&advWouldRegress(state.adventure,next.adventure)&&!(metaMatches()&&cloudMeta.dirty&&cloudMeta.remoteStamp===Number(data.updatedAt||0))){throw cloudVersionConflict('雲端戰鬥資料較少或缺失，已保留本機。請確認要保留哪份存檔');}
   if(!force&&((metaMatches()&&cloudMeta.dirty)||(!metaMatches()&&(hasUniqueLocalImages(next)||Number(state.updatedAt||0)>Number(data.updatedAt||0))))){
     cloudReady=metaMatches()&&cloudMeta.remoteStamp===Number(data.updatedAt||0);
     if(cloudReady){cloudSucceeded();cloudStatus('雲端版本一致，保留本機並繼續上傳');return true;}
@@ -2676,7 +2713,7 @@ async function pullCloud(force=false,silent=false){
   const healthChanged=state.healthStepsByDay?.[healthDay]!==next.healthStepsByDay?.[healthDay] ||
    (next.lastHealthSync?.day===healthDay && Number(next.lastHealthSync.capturedAt||0)>Number(state.lastHealthSync?.day===healthDay?state.lastHealthSync.capturedAt||0:0));
   if(healthChanged)resetLiveSensorSteps();
-  state=next;localPersist();cloudReady=true;cloudSucceeded();setMeta({remoteStamp:Number(data.updatedAt||0),pendingWriteId:null,dirty:adventureNeedsReset(data.adventure)});rewardCheck=true;applyPendingHealth();renderAll();
+  const previousState=state;state=next;if(!localPersist()){state=previousState;throw Error('本機儲存失敗，未取代原存檔');}cloudReady=true;cloudSucceeded();setMeta({remoteStamp:Number(data.updatedAt||0),pendingWriteId:null,dirty:adventureNeedsMigration(data.adventure)});rewardCheck=true;applyPendingHealth();renderAll();
   const v=await verifyImages();const msg=v.failed?`資料已下載，${v.failed}/${v.total} 張圖片載入失敗`:`雲端已同步 · ${v.total} 張圖片已載入`;cloudStatus(msg);if(!silent)showToast(msg,v.failed?'error':'success');return true;
  }catch(e){cloudFailed(e);cloudStatus('讀取失敗：'+e.message);if(!silent)showToast(e.message,'error');return false;}finally{cloudBusy=false;const applied=applyPendingHealth();if(rewardCheck||applied)checkTodayGoalReward();updateCloudBadge();if(cloudWorkPending())scheduleCloudPush();}
 }
@@ -2755,7 +2792,12 @@ async function startCloud(){try{if(metaMatches()&&cloudMeta.conflict){showCloudC
 function loadState(){const raw=readJSON(STORAGE_KEY)||[readJSON('step_gacha_state_v1'),readJSON('step_gacha_local_test_v11')].filter(Boolean).sort((a,b)=>Number(b.updatedAt||0)-Number(a.updatedAt||0))[0];return normalizeSave(raw);}
 let state=loadState();
 // 只儲存已存在的本機存檔，不製造新的時間戳或雲端衝突。
-if(readJSON(STORAGE_KEY)&&adventureNeedsReset(readJSON(STORAGE_KEY).adventure))localPersist();
+// 只轉換格式，不重置。保留原始本機存檔；等待雲端版本檢查後再寫入。
+const originalBattleSave=readJSON(STORAGE_KEY);
+if(originalBattleSave&&adventureNeedsMigration(originalBattleSave.adventure)){
+ const key=STORAGE_KEY+'_battle_migration_backup';
+ if(!readJSON(key))storeJSON(key,originalBattleSave.adventure);
+}
 function saveState(){
  const awarded=!conflictGateActive()&&grantDailyGoalReward(state,getTodayKey());
  revision++;state.updatedAt=Date.now();setMeta({dirty:true});
@@ -3506,6 +3548,8 @@ const item = document.createElement('div');
 item.className = `roster-item ${char.rarity}`;
 item.innerHTML = `<div class="roster-thumb"><img src="${getCharImageSrc(char)}" alt="角色圖片" /><span class="roster-rarity-dot ${char.rarity}">${char.rarity}</span><span class="roster-outfit-badge">👗 ${getUnlockedOutfits(char).length}/${char.outfits.length}</span><span class="roster-count">×${char.count}</span></div>`;
 appendCharacterName(item,char);
+const nameLabel=item.querySelector('.character-name-label');
+nameLabel.dataset.bagBattleId=char.id;nameLabel.textContent=getCharacterName(char)+' LV.'+advClearedFor(char.id).toLocaleString('en-US');nameLabel.title=nameLabel.textContent;
 if(state.adventure.heroId===char.id){const mark=document.createElement('span');mark.className='bag-battle-mark';mark.textContent='⚔️ 出戰中';item.querySelector('.roster-thumb').appendChild(mark);}
 item.addEventListener('click', () => openCharOutfitsModal(char.id));
 grid.appendChild(item);
@@ -3540,6 +3584,7 @@ setText('btn-open-goal-from-roster', `${state.dailyGoal.toLocaleString()} 步 ·
 setText('btn-open-body-settings', `步幅 ${state.strideCm}cm / ${state.weightKg}kg`);
 renderItemSettingsSummary();
 renderGachaCostSummary();
+renderBattleIntervalSetting();
 }
 // ==========================================
 // 9. 抽獎機核心（道具抽到立刻生效：🎁 調整能量條，👟 增加抽獎步數）
@@ -3778,6 +3823,8 @@ function bindEvents() {
 bindAdventure();
 on('btn-top-settings','click',()=>switchView('settings'));
 on('btn-open-gacha-costs','click',openGachaCosts);
+on('btn-save-battle-interval','click',saveBattleIntervalSetting);
+on('battle-interval-input','keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveBattleIntervalSetting();}});
 on('btn-save-gacha-costs','click',saveGachaCosts);
 on('btn-open-item-settings','click',openItemSettings);
 on('btn-save-item-settings','click',saveItemSettings);
