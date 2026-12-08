@@ -1688,7 +1688,6 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 </div>
 </div>
 <div class="jirai-card"><div class="section-head"><div class="section-title">👾 怪物圖鑑</div><button id="btn-toggle-monsters" class="outline-btn" type="button">修改</button></div><div id="monster-catalog-body" class="roster-collapse-body"><div class="cal-note">共用怪物圖片；每十關出現首領，其他怪物輪流出現。</div><div id="monster-catalog-grid" class="monster-catalog-grid"></div></div></div>
-<div class="jirai-card settings-box"><div class="section-title">遊戲重設</div><div class="cal-note">清空走路版所有遊戲進度，保留圖鑑、圖片及設定。</div><button id="btn-reset-all" class="btn-full btn-danger" type="button" style="width:100%;margin-top:8px;">↺ 全部重設</button></div>
 <div class="jirai-card settings-box"><div class="section-title">☁️ 雲端同步</div><div id="settings-cloud-status" style="font-size:12px;overflow-wrap:anywhere">尚未同步</div><button id="btn-open-cloud" class="primary-sm-btn" type="button">雲端同步連線設定</button><div class="section-title">🍎 iOS 健康捷徑</div><div style="font-size:11px;color:var(--text-sub);line-height:1.5">首頁即時計步會暫時增加數字和圓環，不儲存。重新開啟或同步健康步數後，以健康資料校正；日曆、抽卡入帳與每日達標仍以健康捷徑同步為準。</div><div style="font-size:11px;overflow-wrap:anywhere;user-select:text">https://ciansi0716.github.io/game/?health_steps=</div><button id="btn-copy-health" class="outline-btn" type="button">複製同步網址前綴</button></div>
 <!-- 計步與遊戲設定 -->
 <div class="jirai-card settings-box">
@@ -1751,7 +1750,7 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 <div class="adv-upgrade"><div><strong>❤️ 生命</strong><small>等級 <span id="adv-lv-hp">1</span></small></div><button id="adv-buy-hp" class="primary-sm-btn" type="button">升級<span id="adv-cost-hp" class="adv-gold-icon"></span></button></div>
 <div class="adv-upgrade"><div><strong>💰 收益</strong><small>等級 <span id="adv-lv-gold">1</span></small></div><button id="adv-buy-gold" class="primary-sm-btn" type="button">升級<span id="adv-cost-gold" class="adv-gold-icon"></span></button></div>
 </div>
-<div class="adv-status-row"><div id="adv-status" class="adv-status" aria-live="polite">準備中…</div><button id="adv-toggle-pause" class="outline-btn adv-pause-btn" type="button" aria-pressed="false">⏸ 暫停戰鬥</button></div>
+<div class="adv-status-row"><div id="adv-status" class="adv-status" aria-live="polite">準備中…</div><button id="adv-toggle-pause" class="outline-btn adv-pause-btn" type="button" aria-pressed="false">⏸ 暫停戰鬥</button><button id="btn-reset-hero" class="outline-btn adv-pause-btn" type="button" style="color:var(--red);border-color:var(--red);">↺ 重設角色</button></div>
 </div></section>
 
 </main>
@@ -2391,10 +2390,11 @@ function appendCharacterName(parent,char){
 function advInt(v, fallback=0n){try{const s=String(v??'');return /^\d+$/.test(s)?BigInt(s):fallback;}catch{return fallback;}}
 function advPositive(v){const n=advInt(v,1n);return n>0n?n:1n;}
 
-const ADV_PROFILE_KEYS=['stage','atk','hp','goldLv','kills','deaths','stageDeaths','playerHp','monsterHp','turn','retry','maxStage','balanceVersion','gold'];
+const ADV_PROFILE_KEYS=['stage','atk','hp','goldLv','kills','deaths','stageDeaths','playerHp','monsterHp','turn','retry','maxStage','balanceVersion','gold','heroResetAt'];
 function normalizeStageDeaths(raw){const out={};if(raw&&typeof raw==='object'){for(const [key,count] of Object.entries(raw)){const stage=key.replace(/^s/,'');if(/^[1-9]\d*$/.test(stage)&&advInt(count)>0n)out['s'+stage]=String(advInt(count));}}return out;}
 function advCurrentDeaths(a){return advInt(a.stageDeaths?.['s'+a.stage]);}
-function advProfile(raw){const p=raw&&typeof raw==='object'?raw:{};const a={stage:String(advPositive(p.stage)),atk:String(advPositive(p.atk)),hp:String(advPositive(p.hp)),goldLv:String(advPositive(p.goldLv)),gold:String(advInt(p.gold)),kills:String(advInt(p.kills)),deaths:String(advInt(p.deaths)),stageDeaths:normalizeStageDeaths(p.stageDeaths),playerHp:String(advInt(p.playerHp,0n)),monsterHp:String(advInt(p.monsterHp,0n)),turn:Math.max(0,Math.min(3,Math.floor(Number(p.turn)||0))),retry:Math.max(0,Math.min(2,Math.floor(Number(p.retry)||0))),maxStage:String(advPositive(p.maxStage||p.stage)),balanceVersion:4};if(advPositive(a.maxStage)<advPositive(a.stage))a.maxStage=a.stage;const fresh=!p.stage||p.balanceVersion!==4;if(fresh){a.turn=0;a.retry=0;}if(fresh||advInt(a.playerHp)>advMaxHp(a))a.playerHp=String(advMaxHp(a));if(fresh||advInt(a.monsterHp)<=0n||advInt(a.monsterHp)>advMonsterHp(a))a.monsterHp=String(advMonsterHp(a));return a;}
+function advResetStamp(p){const n=Number(p?.heroResetAt||0);return Number.isSafeInteger(n)&&n>0?n:0;}
+function advProfile(raw){const p=raw&&typeof raw==='object'?raw:{};const a={stage:String(advPositive(p.stage)),atk:String(advPositive(p.atk)),hp:String(advPositive(p.hp)),goldLv:String(advPositive(p.goldLv)),gold:String(advInt(p.gold)),kills:String(advInt(p.kills)),deaths:String(advInt(p.deaths)),stageDeaths:normalizeStageDeaths(p.stageDeaths),playerHp:String(advInt(p.playerHp,0n)),monsterHp:String(advInt(p.monsterHp,0n)),turn:Math.max(0,Math.min(3,Math.floor(Number(p.turn)||0))),retry:Math.max(0,Math.min(2,Math.floor(Number(p.retry)||0))),maxStage:String(advPositive(p.maxStage||p.stage)),balanceVersion:4,heroResetAt:advResetStamp(p)};if(advPositive(a.maxStage)<advPositive(a.stage))a.maxStage=a.stage;const fresh=!p.stage||p.balanceVersion!==4;if(fresh){a.turn=0;a.retry=0;}if(fresh||advInt(a.playerHp)>advMaxHp(a))a.playerHp=String(advMaxHp(a));if(fresh||advInt(a.monsterHp)<=0n||advInt(a.monsterHp)>advMonsterHp(a))a.monsterHp=String(advMonsterHp(a));return a;}
 // 舊重置版本號只作為相容標記。任何讀檔、部署更新都不得清空戰鬥資料。
 const ADV_RESET_VERSION = 2;
 function adventureNeedsMigration(raw){return !!raw&&typeof raw==='object'&&(Number(raw.resetVersion||0)<ADV_RESET_VERSION||(!Array.isArray(raw.profiles)&&raw.profiles&&typeof raw.profiles==='object'));}
@@ -2406,16 +2406,18 @@ function normalizeAdventure(raw){
  const saved=profiles.find(x=>x.id===heroId);
  // 活動中的角色以頂層資料為準；舊格式只有角色檔案時也能讀取。
  let active=advProfile(p.stage?{...saved,...p}:saved||p);
- if(saved&&['maxStage','atk','hp','goldLv','kills'].some(k=>advInt(saved[k])>advInt(active[k])))active=advProfile(saved);
+ if(saved&&(advResetStamp(saved)>advResetStamp(active)||(advResetStamp(saved)===advResetStamp(active)&&['maxStage','atk','hp','goldLv','kills'].some(k=>advInt(saved[k])>advInt(active[k])))))active=advProfile(saved);
  const a={...active,profiles,heroId,lastAt:0,legacyUnassigned:!heroId&&!!p.stage&&(p.legacyUnassigned===true||!profiles.length),resetVersion:Math.max(ADV_RESET_VERSION,Number(p.resetVersion)||0)};
  if(heroId)advStoreProfile(a);
  return a;
 }
 function advProfileMap(a){const m=new Map((a?.profiles||[]).filter(Boolean).map(p=>[p.id,p]));if(a?.heroId)m.set(a.heroId,a);return m;}
 function advHasProgress(p){return !!p&&(['maxStage','atk','hp','goldLv'].some(k=>advPositive(p[k])>1n)||['kills','deaths','gold'].some(k=>advInt(p[k])>0n));}
+// 每位角色的手動重設世代獨立，不會放行其他角色的進度倒退。
+function advHasNewerHeroReset(newer,older){const a=advProfileMap(newer),b=advProfileMap(older);for(const [id,p] of a)if(advResetStamp(p)>advResetStamp(b.get(id)))return true;return false;}
 function advWouldRegress(local,remote){
  const a=advProfileMap(local),b=advProfileMap(remote);
- for(const [id,p] of a){if(!advHasProgress(p))continue;const q=b.get(id);
+ for(const [id,p] of a){const q=b.get(id);if(advResetStamp(q)>advResetStamp(p))continue;if(advResetStamp(p)>advResetStamp(q))return true;if(!advHasProgress(p))continue;
   if(!q||!advHasProgress(q)||['maxStage','atk','hp','goldLv','kills','deaths'].some(k=>advInt(q[k])<advInt(p[k])))return true;
  }
  return !!(local?.legacyUnassigned&&advHasProgress(local)&&!remote?.heroId&&!advHasProgress(remote));
@@ -2502,7 +2504,7 @@ function renderAdventure(){const a=state.adventure;if(!a)return;updateCloudBadge
  advShowPortrait($('adv-player-img'),$('adv-player-fallback'),hero?getCharImageSrc(hero):'');setText('adv-player-name',hero?getCharacterName(hero):'尚未獲得角色');
  const max=advMaxHp(a),emax=advMonsterHp(a);$('adv-player-hp').style.width=(hero?advPercent(a.playerHp,max):0)+'%';$('adv-monster-hp').style.width=advPercent(a.monsterHp,emax)+'%';setText('adv-player-hp-num',hero?advFormat(advInt(a.playerHp))+' / '+advFormat(max):'—');setText('adv-monster-hp-num',advFormat(advInt(a.monsterHp))+' / '+advFormat(emax));
  const locked=!advReady||cloudBusy||!hero;for(const [key,suffix] of [['atk','atk'],['hp','hp'],['goldLv','gold']]){setText('adv-lv-'+suffix,hero?advFormat(advPositive(a[key])):'—');const cost=advCost(a,key);setText('adv-cost-'+suffix,advFormat(cost));$('adv-buy-'+suffix).disabled=!advCanUpgrade()||advInt(a.gold)<cost;}
- $('adv-stage-input').disabled=locked;$('adv-go-stage').disabled=locked;const input=$('adv-stage-input');input.placeholder=advFormat(stage);input.title='已解鎖至第 '+a.maxStage+' 關';const pauseBtn=$('adv-toggle-pause');pauseBtn.disabled=!advReady;pauseBtn.setAttribute('aria-pressed',String(advPaused));setText('adv-toggle-pause',advPaused?'▶ 繼續戰鬥':'⏸ 暫停戰鬥');setText('adv-status',!hero?(advPaused?'已暫停戰鬥':'抽到角色後自動開始戰鬥'):cloudBusy?'同步中':(advPaused?'已暫停戰鬥':Date.now()<advRewardUntil?advRewardMessage:(advMessage||'自動戰鬥中'))+' · 本關戰敗 '+advFormat(advCurrentDeaths(a))+' 次');}
+ $('adv-stage-input').disabled=locked;$('adv-go-stage').disabled=locked;const input=$('adv-stage-input');input.placeholder=advFormat(stage);input.title='已解鎖至第 '+a.maxStage+' 關';const pauseBtn=$('adv-toggle-pause');$('btn-reset-hero').disabled=locked||imageBusy||resetInProgress||conflictGateActive()||!cloudStartupDone;pauseBtn.disabled=!advReady;pauseBtn.setAttribute('aria-pressed',String(advPaused));setText('adv-toggle-pause',advPaused?'▶ 繼續戰鬥':'⏸ 暫停戰鬥');setText('adv-status',!hero?(advPaused?'已暫停戰鬥':'抽到角色後自動開始戰鬥'):cloudBusy?'同步中':(advPaused?'已暫停戰鬥':Date.now()<advRewardUntil?advRewardMessage:(advMessage||'自動戰鬥中'))+' · 本關戰敗 '+advFormat(advCurrentDeaths(a))+' 次');}
 function advShowPortrait(img,fallback,src){if(!src){img.hidden=true;fallback.style.display='block';return;}if(img.getAttribute('src')!==src){img.dataset.failed='';img.src=src;}img.hidden=img.dataset.failed==='1';fallback.style.display=img.hidden?'block':'none';}
 // 手機每次手指放開只觸發一次；不使用長按計時器或自動連發。
 function bindUpgradeTap(button, activate) {
@@ -2682,6 +2684,7 @@ async function pushCloud(force=false,silent=false){
  try{
   cloudStatus('正在儲存雲端…');const remote=await readRemote(url);
   if(isNewerGameReset(remote.data))throw cloudVersionConflict('其他裝置已全部重設，請選擇保留雲端進度；舊進度不可覆蓋重設後存檔');
+  if(remote.data&&advHasNewerHeroReset(normalizeAdventure(remote.data.adventure),state.adventure))throw cloudVersionConflict('其他裝置已重設角色冒險，請保留雲端存檔；舊角色進度不可覆蓋重設後資料');
   reconcilePendingWrite(remote.data);
   if(!force&&remote.data&&(!metaMatches()||cloudMeta.remoteStamp!==Number(remote.data.updatedAt||0)))throw cloudVersionConflict('雲端已有其他版本，請先同步或確認覆蓋');
   if(!force&&!remote.data&&metaMatches()&&Number(cloudMeta.remoteStamp||0)>0)throw cloudVersionConflict('雲端存檔不存在，請先確認資料，未自動覆蓋');
@@ -3831,64 +3834,59 @@ if (showHomeBtn) showHomeBtn.style.display = (char.count > 0 && isUnlocked) ? 'b
 // 11. 綁定全部事件監聽
 // ==========================================
 
-// 使用者明確按下重設才執行；部署、重新整理與一般讀檔永遠不觸發。
-function makeResetSave(old,stamp){
- const fresh=createInitialState();
- for(const key of ['gachaCosts','battleAttackIntervalMs','dailyGoal','itemValues','avgMode','chartRange','sensitivity','theme','imageTransforms','strideCm','weightKg'])if(old[key]!==undefined)fresh[key]=JSON.parse(JSON.stringify(old[key]));
- fresh.characters=old.characters.map(c=>{const copy=JSON.parse(JSON.stringify(c));copy.count=0;copy.outfits=copy.outfits.map(o=>({...o,unlocked:!!o.isDefault}));copy.activeOutfitId=(copy.outfits.find(o=>o.isDefault)||copy.outfits[0])?.id||'o_base';return copy;});
- fresh.monsterCatalog=JSON.parse(JSON.stringify(old.monsterCatalog));
- fresh.adventure=normalizeAdventure(null);
- fresh.progressResetAt=stamp;fresh.updatedAt=stamp;
- 
- // 健康 App 仍是實際步數來源；保留當日已入帳步數的校正基準，不讓舊步數重複變成抽卡餘額。
- const day=getTodayKey(),baseline=old.healthLegacyCredits?.[day]??old.healthStepsByDay?.[day];
- if(validHealthCount(baseline))fresh.healthLegacyCredits[day]=baseline;
- 
- return normalizeSave(fresh);
+// 只重設明確確認的當前出戰角色；不重建玩家存檔、不變更運動或資產。
+function makeHeroResetSave(old,heroId,stamp){
+ if(!heroId||old.adventure.heroId!==heroId||!old.characters.some(c=>c.id===heroId&&c.count>0))throw Error('目前出戰角色已變更，未重設');
+ const next=JSON.parse(JSON.stringify(old)),a=next.adventure;
+ const fresh=advProfile({heroResetAt:stamp});
+ for(const k of ADV_PROFILE_KEYS)a[k]=fresh[k];
+ a.lastAt=0;a.legacyUnassigned=false;advStoreProfile(a);
+ next.updatedAt=stamp;return next;
 }
-async function resetAllGameProgress(){
- if(resetInProgress||cloudBusy||imageBusy||conflictGateActive()||!cloudStartupDone){showToast('請等候目前同步完成後再重設','error');return;}
- if(advReady)advCheckpoint();
- clearTimeout(cloudTimer);cloudTimer=null;resetInProgress=true;cloudBusy=true;advResetClock();
- const shell=document.querySelector('.app-shell');shell.inert=true;
- $('btn-reset-all').disabled=true;
+function canResetHero(){return currentView==='adventure'&&!resetInProgress&&!cloudBusy&&!imageBusy&&!conflictGateActive()&&cloudStartupDone&&advReady&&advHasCloudBase()&&state.characters.some(c=>c.id===state.adventure.heroId&&c.count>0);}
+async function resetCurrentHero(heroId){
+ if(!canResetHero()||state.adventure.heroId!==heroId){showToast('出戰角色已變更或同步中，請重新確認','error');return;}
+ advCheckpoint();clearTimeout(cloudTimer);cloudTimer=null;resetInProgress=true;cloudBusy=true;advResetClock();
+ const shell=document.querySelector('.app-shell');shell.inert=true;$('btn-reset-hero').disabled=true;
  let committed=false;
  try{
   const url=safeEndpoint();let remote=null;
   if(url){
    cloudStatus('正在確認重設前的雲端版本…');remote=(await readRemote(url)).data;
    if(remote&&remote.activity==='rowing')throw Error('目標不是走路版存檔');
+   reconcilePendingWrite(remote);
    if(remote&&(!metaMatches()||cloudMeta.remoteStamp!==Number(remote.updatedAt||0)))throw cloudVersionConflict('重設前發現雲端版本不同，請先確認存檔再重設');
    if(!remote&&metaMatches()&&Number(cloudMeta.remoteStamp||0)>0)throw cloudVersionConflict('原雲端存檔不存在，請先確認資料');
+   if(remote&&(isNewerGameReset(remote)||advHasNewerHeroReset(normalizeAdventure(remote.adventure),state.adventure)||advWouldRegress(normalizeAdventure(remote.adventure),state.adventure)))throw cloudVersionConflict('雲端有較新或較完整的進度，請先確認存檔再重設');
   }
-  if(!storeJSON(STORAGE_KEY+'_before_manual_reset',state))throw Error('本機備份失敗，未執行重設');
-  const stamp=Math.max(Date.now(),Number(remote?.updatedAt||0)+1,Number(state.progressResetAt||0)+1);
-  const next=makeResetSave(state,stamp);
+  if(!storeJSON(STORAGE_KEY+'_before_hero_reset',state))throw Error('本機備份失敗，未執行重設');
+  const stamp=Math.max(Date.now(),Number(remote?.updatedAt||0)+1,Number(state.updatedAt||0)+1,advResetStamp(state.adventure)+1);
+  const next=makeHeroResetSave(state,heroId,stamp);
   if(url){
    for(const c of next.characters)for(const o of c.outfits)if(o.imageUrl?.startsWith('data:image/'))Object.assign(o,await uploadDataURL(o.imageUrl,c.id+'_'+o.id));for(const m of next.monsterCatalog)if(m.imageUrl?.startsWith('data:image/'))Object.assign(m,await uploadDataURL(m.imageUrl,'monster_'+m.id));
-   const payload=syncPayload(next);payload.cloudWriteId='reset_'+stamp+'_'+Math.random().toString(36).slice(2);
-   cloudStatus('正在將重設後的存檔寫入 Firebase…');await writeRemote(url,remote,payload);committed=true;
+   const payload=syncPayload(next);payload.cloudWriteId='hero_reset_'+stamp+'_'+Math.random().toString(36).slice(2);next.cloudWriteId=payload.cloudWriteId;
+   cloudStatus('正在保存角色重設結果…');await writeRemote(url,remote,payload);committed=true;
   }
   state=next;revision++;advDirty=false;advLastSave=Date.now();advRewardUntil=0;advMessage='';advResetClock();
-  const pending=pendingHealthSample();if(pending&&pending.capturedAt<=stamp)clearHealthSample(pending);resetLiveSensorSteps();
+  advPaused=true;storeJSON(ADV_PAUSE_KEY,true);
   const saved=localPersist();
   if(url){cloudReady=true;cloudSucceeded();setMeta({remoteStamp:stamp,pendingWriteId:null,dirty:false});}
   else setMeta({dirty:true});
-  switchView('home');renderAll();
-  cloudStatus(url?'已全部重設 · Firebase 已儲存':'已全部重設 · 僅本機保存');
-  showToast(saved?'已全部重設':'雲端已重設，但本機儲存失敗，請重新同步',saved?'success':'error');
+  $('adv-stage-input').value='';renderAll();
+  cloudStatus(url?'角色冒險已重設 · Firebase 已儲存':'角色冒險已重設 · 僅本機保存');
+  showToast(saved?'目前角色冒險已重設':'雲端已重設，但本機儲存失敗，請重新同步',saved?'success':'error');
  }catch(e){
   cloudFailed(e);cloudStatus('重設未確認：'+networkMessage(e));showToast('重設未確認，請先同步確認結果：'+networkMessage(e),'error');
   if(!committed)cloudReady=false;
  }finally{
-  resetInProgress=false;cloudBusy=false;$('btn-reset-all').disabled=false;
-  if(!conflictGateActive())shell.inert=false;advResetClock();updateCloudBadge();if(cloudWorkPending())scheduleCloudPush();
+  resetInProgress=false;cloudBusy=false;if(!conflictGateActive())shell.inert=false;advResetClock();updateCloudBadge();if(currentView==='adventure')renderAdventure();if(cloudWorkPending())scheduleCloudPush();
  }
 }
 function bindManualReset(){
- on('btn-reset-all','click',()=>{
-  if(resetInProgress||cloudBusy||imageBusy||conflictGateActive()||!cloudStartupDone){showToast('請等候目前同步完成後再重設','error');return;}
-  openConfirm('全部重設','確定清空走路版所有遊戲進度？持有角色、服飾解鎖、步數餘額、能量、運動及抽卡紀錄、戰鬥金幣、等級、關卡和領獎紀錄都會清空。圖鑑、圖片及設定保留。另一版本不受影響。',resetAllGameProgress);
+ on('btn-reset-hero','click',()=>{
+  if(!canResetHero()){showToast('請先選擇出戰角色並完成同步','error');return;}
+  const id=state.adventure.heroId,c=state.characters.find(x=>x.id===id);
+  openConfirm('重設目前出戰角色','確定重設「'+getCharacterName(c)+'」的冒險進度？僅清空此角色的金幣、強化等級、關卡、勝敗紀錄與通關資格。已入帳的獎勵、其他角色、運動及抽卡資料全部保留。重設後暫停戰鬥。',()=>resetCurrentHero(id));
  });
 }
 
