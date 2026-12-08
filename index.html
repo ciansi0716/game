@@ -1688,6 +1688,7 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 </div>
 </div>
 <div class="jirai-card"><div class="section-head"><div class="section-title">👾 怪物圖鑑</div><button id="btn-toggle-monsters" class="outline-btn" type="button">修改</button></div><div id="monster-catalog-body" class="roster-collapse-body"><div class="cal-note">共用怪物圖片；每十關出現首領，其他怪物輪流出現。</div><div id="monster-catalog-grid" class="monster-catalog-grid"></div></div></div>
+<div class="jirai-card settings-box"><div class="section-title">遊戲重設</div><div class="cal-note">清空走路版所有遊戲進度，保留圖鑑、圖片及設定。</div><button id="btn-reset-all" class="btn-full btn-danger" type="button" style="width:100%;margin-top:8px;">↺ 全部重設</button></div>
 <div class="jirai-card settings-box"><div class="section-title">☁️ 雲端同步</div><div id="settings-cloud-status" style="font-size:12px;overflow-wrap:anywhere">尚未同步</div><button id="btn-open-cloud" class="primary-sm-btn" type="button">雲端同步連線設定</button><div class="section-title">🍎 iOS 健康捷徑</div><div style="font-size:11px;color:var(--text-sub);line-height:1.5">首頁即時計步會暫時增加數字和圓環，不儲存。重新開啟或同步健康步數後，以健康資料校正；日曆、抽卡入帳與每日達標仍以健康捷徑同步為準。</div><div style="font-size:11px;overflow-wrap:anywhere;user-select:text">https://ciansi0716.github.io/game/?health_steps=</div><button id="btn-copy-health" class="outline-btn" type="button">複製同步網址前綴</button></div>
 <!-- 計步與遊戲設定 -->
 <div class="jirai-card settings-box">
@@ -1838,6 +1839,7 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 <button id="btn-co-show-home" class="btn-full btn-primary" type="button">✨ 設為首頁展示</button>
 </div>
 <button id="btn-co-battle" class="btn-full btn-primary" type="button" style="width:100%;margin-top:8px;" hidden>⚔️ 設為出戰角色</button>
+<button id="btn-co-remove-owned" class="btn-full btn-danger" type="button" style="width:100%;margin-top:8px;" hidden>🗑️ 從背包刪除角色</button>
 </div>
 </div>
 <!-- 彈窗：新增角色（名稱、圖片與稀有度） -->
@@ -2306,6 +2308,8 @@ let cloudMeta=readJSON(META_KEY)||{}, cloudReady=false, cloudBusy=false, cloudTi
 function metaMatches(){return cloudMeta.endpoint===safeEndpoint();}
 function setMeta(p){cloudMeta={...(metaMatches()?cloudMeta:{}),...p,endpoint:safeEndpoint()};storeJSON(META_KEY,cloudMeta);}
 let cloudConflict=false,cloudRetryDelay=0,cloudLastError='',cloudStartupDone=false;
+let resetInProgress=false;
+function isNewerGameReset(remote,local=state){return Number(remote?.progressResetAt||0)>Number(local?.progressResetAt||0);}
 let conflictResolving=false, conflictChoice='', conflictReason='';
 function conflictGateActive(){return cloudConflict||conflictResolving;}
 function conflictButtons(){
@@ -2421,6 +2425,9 @@ function updateBagBattleLevels(){if(currentView!=='bag')return;document.querySel
 function advStoreProfile(a){if(!a.heroId)return;const p={id:a.heroId};for(const k of ADV_PROFILE_KEYS)p[k]=a[k];const i=a.profiles.findIndex(x=>x.id===a.heroId);if(i>=0)a.profiles[i]=p;else a.profiles.push(p);}
 function advSelectHero(a,id,now=Date.now()){if(id===a.heroId)return false;advStoreProfile(a);const inherit=a.legacyUnassigned&&!a.heroId&&id;const p=inherit?advProfile(a):advProfile(a.profiles.find(x=>x.id===id));for(const k of ADV_PROFILE_KEYS)a[k]=p[k];a.heroId=id;a.legacyUnassigned=false;a.lastAt=now;return true;}
 function advEnsureHero(a,characters,now=Date.now()){const owned=characters.filter(c=>c.count>0);if(owned.some(c=>c.id===a.heroId))return false;return advSelectHero(a,owned[0]?.id||'',now);}
+// 背包移除只取消持有；保留圖鑑、服飾、歷史抽卡及每位角色的冒險檔案。
+function removeOwnedCharacter(s,id,now=Date.now()){const c=s.characters.find(x=>x.id===id&&x.count>0);if(!c)return false;c.count=0;if(s.selectedOwnedId===id)s.selectedOwnedId=s.characters.find(x=>x.count>0)?.id||null;advEnsureHero(s.adventure,s.characters,now);advStoreProfile(s.adventure);return true;}
+function canRemoveOwnedCharacter(){return currentView==='bag'&&!conflictGateActive()&&advReady&&advHasCloudBase()&&!imageBusy&&(!cloudBusy||advBackgroundPush);}
 function advSetStage(a,value){const s=String(value).trim();if(!/^\d+$/.test(s)||advInt(s)<1n)return false;const n=advInt(s);if(n>advPositive(a.maxStage))return false;a.stage=String(n);a.playerHp=String(advMaxHp(a));a.monsterHp=String(advMonsterHp(a));a.retry=0;a.turn=0;return true;}
 const MONSTER_DEFAULTS=[['slime','🟢','史萊姆'],['bat','🦇','暗影蝙蝠'],['wolf','🐺','疾風魔狼'],['ghost','👻','幽靈'],['scorpion','🦂','魔蠍'],['ogre','👹','惡鬼'],['dragon','🐲','幼龍'],['spider','🕷️','魔蛛'],['skeleton','💀','骸骨戰士'],['boss','🐉','深淵巨龍']];
 function normalizeMonsters(raw){return MONSTER_DEFAULTS.map(([id,emoji,name])=>{const r=Array.isArray(raw)?raw.find(x=>x&&x.id===id):null;const v=imageRecord(r||{});return {id,emoji,name:cleanCharacterName(r?.name)||name,imageUrl:v.imageUrl,driveFileId:v.driveFileId};});}
@@ -2432,7 +2439,7 @@ function advMonsterHp(a){return 85n+15n*advPositive(a.stage);}
 function advMonsterAttack(a){return 3n+2n*advPositive(a.stage);}
 function advReward(a){const s=advPositive(a.stage),l=advPositive(a.goldLv);return (12n+2n*s+3n*l)*(s%10n===0n?2n:1n);}
 function advFailureReward(a){const s=advPositive(a.stage),l=advPositive(a.goldLv);return ((8n+s+2n*(l-1n))*3n+1n)/2n;}
-function advCost(a,key){const l=advPositive(a[key]);return key==='goldLv'?15n+10n*l:8n+6n*l;}
+function advCost(a,key){const l=advPositive(a[key]);return key==='goldLv'?20n+12n*l+3n*l*(l-1n)/2n:10n+8n*l+l*(l-1n);}
 function advBuy(a,key){if(!['atk','hp','goldLv'].includes(key))return {n:0,spent:0n};const cost=advCost(a,key),money=advInt(a.gold);if(money<cost)return {n:0,spent:0n};const oldMax=advMaxHp(a);a.gold=String(money-cost);a[key]=String(advPositive(a[key])+1n);if(key==='hp'&&advInt(a.playerHp)>0n)a.playerHp=String(advInt(a.playerHp)+advMaxHp(a)-oldMax);return {n:1,spent:cost};}
 function advHeroBonus(a,characters){const c=characters.find(c=>c.id===a.heroId&&c.count>0);return c?.rarity==='SSR'?120n:c?.rarity==='SR'?110n:100n;}
 function advDamage(a,characters){return advAttack(a)*advHeroBonus(a,characters)/100n;}
@@ -2606,7 +2613,7 @@ function normalizeSave(raw){
  });
  return out;
 }
-function syncPayload(){advStoreProfile(state.adventure);const p=JSON.parse(JSON.stringify(state));p.characters.forEach(c=>{const b=c.outfits.find(o=>o.isDefault)||c.outfits[0];c.imageUrl=b?.imageUrl||'';c.driveFileId=b?.driveFileId||'';});return p;}
+function syncPayload(player=state){advStoreProfile(player.adventure);const p=JSON.parse(JSON.stringify(player));p.characters.forEach(c=>{const b=c.outfits.find(o=>o.isDefault)||c.outfits[0];c.imageUrl=b?.imageUrl||'';c.driveFileId=b?.driveFileId||'';});return p;}
 async function timedFetch(url,opts={},ms=18000){const c=new AbortController(), t=setTimeout(()=>c.abort(),ms);try{return await fetch(url,{...opts,signal:c.signal});}finally{clearTimeout(t);}}
 // Firebase SDK 的交易寫入，不依賴瀏覽器讀取跨網域 ETag。
 let firebaseModules;
@@ -2674,6 +2681,7 @@ async function pushCloud(force=false,silent=false){
  if(advReady)advCheckpoint();clearTimeout(cloudTimer);cloudTimer=null;cloudBusy=true;advBackgroundPush=silent&&!force;let changedDuring=false;let phase='Firebase 讀取';
  try{
   cloudStatus('正在儲存雲端…');const remote=await readRemote(url);
+  if(isNewerGameReset(remote.data))throw cloudVersionConflict('其他裝置已全部重設，請選擇保留雲端進度；舊進度不可覆蓋重設後存檔');
   reconcilePendingWrite(remote.data);
   if(!force&&remote.data&&(!metaMatches()||cloudMeta.remoteStamp!==Number(remote.data.updatedAt||0)))throw cloudVersionConflict('雲端已有其他版本，請先同步或確認覆蓋');
   if(!force&&!remote.data&&metaMatches()&&Number(cloudMeta.remoteStamp||0)>0)throw cloudVersionConflict('雲端存檔不存在，請先確認資料，未自動覆蓋');
@@ -2701,9 +2709,9 @@ async function pullCloud(force=false,silent=false){
   if(!data){if(force&&conflictGateActive())throw Error('目前沒有可下載的雲端存檔，請保留本機或重新嘗試');if(metaMatches()&&Number(cloudMeta.remoteStamp||0)>0)throw cloudVersionConflict('原雲端存檔不存在，請確認要保留哪份資料');cloudReady=true;cloudSucceeded();setMeta({remoteStamp:0,pendingWriteId:null,dirty:true});cloudStatus('雲端尚無存檔，將自動保存本機資料');return false;}
   if(!Array.isArray(data.characters))throw Error('雲端角色資料格式異常，未覆蓋本機');
   if(revision!==start)throw Error('本機同步期間有新變更，未覆蓋');
-  reconcilePendingWrite(data);const next=normalizeSave(data);
-  if(!force&&advWouldRegress(state.adventure,next.adventure)&&!(metaMatches()&&cloudMeta.dirty&&cloudMeta.remoteStamp===Number(data.updatedAt||0))){throw cloudVersionConflict('雲端戰鬥資料較少或缺失，已保留本機。請確認要保留哪份存檔');}
-  if(!force&&((metaMatches()&&cloudMeta.dirty)||(!metaMatches()&&(hasUniqueLocalImages(next)||Number(state.updatedAt||0)>Number(data.updatedAt||0))))){
+  reconcilePendingWrite(data);const next=normalizeSave(data);const newerReset=isNewerGameReset(data);
+  if(!force&&!newerReset&&advWouldRegress(state.adventure,next.adventure)&&!(metaMatches()&&cloudMeta.dirty&&cloudMeta.remoteStamp===Number(data.updatedAt||0))){throw cloudVersionConflict('雲端戰鬥資料較少或缺失，已保留本機。請確認要保留哪份存檔');}
+  if(!force&&!newerReset&&((metaMatches()&&cloudMeta.dirty)||(!metaMatches()&&(hasUniqueLocalImages(next)||Number(state.updatedAt||0)>Number(data.updatedAt||0))))){
     cloudReady=metaMatches()&&cloudMeta.remoteStamp===Number(data.updatedAt||0);
     if(cloudReady){cloudSucceeded();cloudStatus('雲端版本一致，保留本機並繼續上傳');return true;}
     showCloudConflict('本機與雲端版本不同，已保護雙方進度，請確認要保留哪一份');cloudStatus('本機與雲端版本不同，已保護雙方進度，請確認要保留哪一份');if(!silent)showToast('雲端版本衝突，尚未覆蓋任何資料','error');return false;
@@ -2757,8 +2765,9 @@ function captureHealthFromURL(){
  }catch(e){console.error('讀取健康捷徑失敗',e);return false;}
 }
 function applyPendingHealth(){
- if(conflictGateActive())return false;
+ if(conflictGateActive()||resetInProgress)return false;
  const p=pendingHealthSample();if(!p)return false;
+ if(p.capturedAt<=Number(state.progressResetAt||0)){clearHealthSample(p);return false;}
  const h=state.lastHealthSync;
  // 若雲端已保存同一筆或更晚的健康資料，不再重覆入帳。
  if(h?.day===p.day&&Number(h.capturedAt||0)>p.capturedAt){clearHealthSample(p);return false;}
@@ -3535,7 +3544,7 @@ redeemBadge.classList.remove('show');
 }
 // 已擁有角色網格
 const owned = getOwnedCharacters().slice().sort(byRarity);
-setText('bag-owned-count', `共 ${owned.length} 位 · 點擊切換或兌換服飾`);
+setText('bag-owned-count', `共 ${owned.length} 位 · 點擊出戰、換裝、兌換或刪除`);
 const cBox = $('bag-chars-container');
 if (cBox) {
 if (owned.length === 0) {
@@ -3813,14 +3822,79 @@ const equipBtn = $('btn-co-equip');
 if (equipBtn) equipBtn.style.display = (isUnlocked && !isEquipped) ? 'block' : 'none';
 const battleBtn = $('btn-co-battle');
 if (battleBtn) {battleBtn.hidden= currentView!=='bag'||char.count<=0; battleBtn.disabled=!advReady||cloudBusy; battleBtn.textContent=state.adventure.heroId===char.id?'⚔️ 目前出戰・前往冒險':'⚔️ 設為出戰角色';}
+const removeOwnedBtn = $('btn-co-remove-owned');
+if (removeOwnedBtn) removeOwnedBtn.hidden = currentView !== 'bag' || char.count <= 0;
 const showHomeBtn = $('btn-co-show-home');
 if (showHomeBtn) showHomeBtn.style.display = (char.count > 0 && isUnlocked) ? 'block' : 'none';
 }
 // ==========================================
 // 11. 綁定全部事件監聽
 // ==========================================
+
+// 使用者明確按下重設才執行；部署、重新整理與一般讀檔永遠不觸發。
+function makeResetSave(old,stamp){
+ const fresh=createInitialState();
+ for(const key of ['gachaCosts','battleAttackIntervalMs','dailyGoal','itemValues','avgMode','chartRange','sensitivity','theme','imageTransforms','strideCm','weightKg'])if(old[key]!==undefined)fresh[key]=JSON.parse(JSON.stringify(old[key]));
+ fresh.characters=old.characters.map(c=>{const copy=JSON.parse(JSON.stringify(c));copy.count=0;copy.outfits=copy.outfits.map(o=>({...o,unlocked:!!o.isDefault}));copy.activeOutfitId=(copy.outfits.find(o=>o.isDefault)||copy.outfits[0])?.id||'o_base';return copy;});
+ fresh.monsterCatalog=JSON.parse(JSON.stringify(old.monsterCatalog));
+ fresh.adventure=normalizeAdventure(null);
+ fresh.progressResetAt=stamp;fresh.updatedAt=stamp;
+ 
+ // 健康 App 仍是實際步數來源；保留當日已入帳步數的校正基準，不讓舊步數重複變成抽卡餘額。
+ const day=getTodayKey(),baseline=old.healthLegacyCredits?.[day]??old.healthStepsByDay?.[day];
+ if(validHealthCount(baseline))fresh.healthLegacyCredits[day]=baseline;
+ 
+ return normalizeSave(fresh);
+}
+async function resetAllGameProgress(){
+ if(resetInProgress||cloudBusy||imageBusy||conflictGateActive()||!cloudStartupDone){showToast('請等候目前同步完成後再重設','error');return;}
+ if(advReady)advCheckpoint();
+ clearTimeout(cloudTimer);cloudTimer=null;resetInProgress=true;cloudBusy=true;advResetClock();
+ const shell=document.querySelector('.app-shell');shell.inert=true;
+ $('btn-reset-all').disabled=true;
+ let committed=false;
+ try{
+  const url=safeEndpoint();let remote=null;
+  if(url){
+   cloudStatus('正在確認重設前的雲端版本…');remote=(await readRemote(url)).data;
+   if(remote&&remote.activity==='rowing')throw Error('目標不是走路版存檔');
+   if(remote&&(!metaMatches()||cloudMeta.remoteStamp!==Number(remote.updatedAt||0)))throw cloudVersionConflict('重設前發現雲端版本不同，請先確認存檔再重設');
+   if(!remote&&metaMatches()&&Number(cloudMeta.remoteStamp||0)>0)throw cloudVersionConflict('原雲端存檔不存在，請先確認資料');
+  }
+  if(!storeJSON(STORAGE_KEY+'_before_manual_reset',state))throw Error('本機備份失敗，未執行重設');
+  const stamp=Math.max(Date.now(),Number(remote?.updatedAt||0)+1,Number(state.progressResetAt||0)+1);
+  const next=makeResetSave(state,stamp);
+  if(url){
+   for(const c of next.characters)for(const o of c.outfits)if(o.imageUrl?.startsWith('data:image/'))Object.assign(o,await uploadDataURL(o.imageUrl,c.id+'_'+o.id));for(const m of next.monsterCatalog)if(m.imageUrl?.startsWith('data:image/'))Object.assign(m,await uploadDataURL(m.imageUrl,'monster_'+m.id));
+   const payload=syncPayload(next);payload.cloudWriteId='reset_'+stamp+'_'+Math.random().toString(36).slice(2);
+   cloudStatus('正在將重設後的存檔寫入 Firebase…');await writeRemote(url,remote,payload);committed=true;
+  }
+  state=next;revision++;advDirty=false;advLastSave=Date.now();advRewardUntil=0;advMessage='';advResetClock();
+  const pending=pendingHealthSample();if(pending&&pending.capturedAt<=stamp)clearHealthSample(pending);resetLiveSensorSteps();
+  const saved=localPersist();
+  if(url){cloudReady=true;cloudSucceeded();setMeta({remoteStamp:stamp,pendingWriteId:null,dirty:false});}
+  else setMeta({dirty:true});
+  switchView('home');renderAll();
+  cloudStatus(url?'已全部重設 · Firebase 已儲存':'已全部重設 · 僅本機保存');
+  showToast(saved?'已全部重設':'雲端已重設，但本機儲存失敗，請重新同步',saved?'success':'error');
+ }catch(e){
+  cloudFailed(e);cloudStatus('重設未確認：'+networkMessage(e));showToast('重設未確認，請先同步確認結果：'+networkMessage(e),'error');
+  if(!committed)cloudReady=false;
+ }finally{
+  resetInProgress=false;cloudBusy=false;$('btn-reset-all').disabled=false;
+  if(!conflictGateActive())shell.inert=false;advResetClock();updateCloudBadge();if(cloudWorkPending())scheduleCloudPush();
+ }
+}
+function bindManualReset(){
+ on('btn-reset-all','click',()=>{
+  if(resetInProgress||cloudBusy||imageBusy||conflictGateActive()||!cloudStartupDone){showToast('請等候目前同步完成後再重設','error');return;}
+  openConfirm('全部重設','確定清空走路版所有遊戲進度？持有角色、服飾解鎖、步數餘額、能量、運動及抽卡紀錄、戰鬥金幣、等級、關卡和領獎紀錄都會清空。圖鑑、圖片及設定保留。另一版本不受影響。',resetAllGameProgress);
+ });
+}
+
 function bindEvents() {
 bindAdventure();
+bindManualReset();
 on('btn-top-settings','click',()=>switchView('settings'));
 on('btn-open-gacha-costs','click',openGachaCosts);
 on('btn-save-battle-interval','click',saveBattleIntervalSetting);
@@ -4080,6 +4154,19 @@ saveState();
 renderAll();
 showToast('已刪除服飾');
 });
+});
+on('btn-co-remove-owned','click',()=>{
+ if(!canRemoveOwnedCharacter()){showToast('同步中或存檔尚未就緒，請稍後再試','error');return;}
+ const c=state.characters.find(x=>x.id===viewingCharId&&x.count>0);if(!c)return;
+ const id=c.id;
+ openConfirm('從背包刪除角色',`確定要移除【${getCharacterName(c)}】嗎？不退還抽卡消耗或能量，角色圖鑑、已解鎖服飾與戰鬥進度均保留；重新抽到即可恢復持有。`,()=>{
+  if(!canRemoveOwnedCharacter()){showToast('同步中或存檔尚未就緒，請稍後再試','error');return;}
+  if(!removeOwnedCharacter(state,id))return;
+  advResetClock();advRewardUntil=0;advMessage='已更新出戰角色';advDirty=false;advLastSave=Date.now();
+  viewingCharId=null;viewingOutfitId=null;closeModal('modal-char-outfits');
+  saveState();renderAll();if(cloudWorkPending())kickCloud(0);
+  showToast('已從背包移除角色，原有進度保留','success');
+ });
 });
 on('btn-co-del-char', 'click', () => {
 if (!canEditCharacter()) return;
