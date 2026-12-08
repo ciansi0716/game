@@ -299,6 +299,10 @@ font-size: 11px;
 font-weight: 700;
 cursor: pointer;
 }
+/* 首頁換裝固定於角色卡左下角，避開中央名稱及調整提示。 */
+#btn-home-switch-outfit {
+position: absolute; left: 12px; bottom: 44px; z-index: 13;
+}
 .quick-action-btn:active { transform: scale(0.95); }
 .quick-action-btn.active { background: var(--pink-hot); border-color: #fff; color: #fff; }
 .char-image-area {
@@ -1457,11 +1461,11 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 <span id="stage-owned-tag" class="char-owned-tag">×1</span>
 </div>
 <div class="card-top-actions">
-<button id="btn-home-switch-outfit" class="quick-action-btn" type="button" style="display:none;">👗 換裝</button>
 <button id="btn-toggle-adjust" class="quick-action-btn" type="button">🔍 調整</button>
 <button id="btn-quick-edit-img" class="quick-action-btn" type="button">👗 服飾</button>
 </div>
 </div>
+<button id="btn-home-switch-outfit" class="quick-action-btn" type="button" style="display:none;">👗 換裝</button>
 <div id="stage-img-area" class="char-image-area">
 <img id="stage-char-img" src="" alt="角色圖片" />
 <div id="stage-char-name" class="stage-char-name"></div>
