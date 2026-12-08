@@ -1550,7 +1550,7 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 </svg>
 <span>划船抽獎機</span>
 </div>
-<span class="outline-btn" style="cursor:default;">每抽 1,000 M</span>
+<span class="outline-btn" style="cursor:default;">每抽 500 M</span>
 </div>
 <div class="gacha-bank-row">
 <span style="font-size:12px; color:var(--text-sub); font-weight:700;">目前可用抽獎距離</span>
@@ -1559,11 +1559,11 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 <div class="gacha-btn-row">
 <button id="btn-pull-1" class="gacha-btn single" type="button">
 <span class="gacha-btn-title">🎀 抽 1 次</span>
-<span id="pull-1-cost" class="gacha-btn-cost">消耗 1,000 M</span>
+<span id="pull-1-cost" class="gacha-btn-cost">消耗 500 M</span>
 </button>
 <button id="btn-pull-10" class="gacha-btn multi" type="button">
 <span class="gacha-btn-title">✨ 10 連抽</span>
-<span id="pull-10-cost" class="gacha-btn-cost">消耗 10,000 M</span>
+<span id="pull-10-cost" class="gacha-btn-cost">消耗 5,000 M</span>
 </button>
 </div>
 </div>
@@ -1628,7 +1628,7 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 
 <div class="settings-row">
 <span>每抽所需距離</span>
-<span style="font-size:12px; color:var(--pink-soft); font-weight:800;">1,000 M</span>
+<span style="font-size:12px; color:var(--pink-soft); font-weight:800;">500 M</span>
 </div>
 <div class="settings-row">
 <span>抽卡機率說明</span>
@@ -1836,7 +1836,7 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 <div class="field-group"><label class="field-label" for="row-session-distance">本次划船距離（M，必填）</label><input id="row-session-distance" class="field-input" type="number" inputmode="numeric" min="1" max="1000000" step="1" placeholder="例如 3000" /></div>
 <div class="field-group"><label class="field-label" for="row-session-minutes">本次運動時間（分鐘，選填）</label><input id="row-session-minutes" class="field-input" type="number" inputmode="decimal" min="0" step="0.01" placeholder="例如 15" /></div>
 <div class="field-group"><label class="field-label" for="row-session-kcal">划船機顯示熱量（kcal，選填）</label><input id="row-session-kcal" class="field-input" type="number" inputmode="decimal" min="0" step="0.1" placeholder="例如 120" /></div>
-<p class="cal-note">每次輸入本次新增的距離，不是今日累計。相同運動不要重複登記。每 1,000 M 可抽一次；未填時間或熱量則不會自行估算。</p>
+<p class="cal-note">每次輸入本次新增的距離，不是今日累計。相同運動不要重複登記。每 500 M 可抽一次；未填時間或熱量則不會自行估算。</p>
 <div class="modal-actions"><button class="btn-full btn-secondary" data-close="modal-row-session" type="button">取消</button><button id="btn-save-row-session" class="btn-full btn-primary" type="button">儲存運動</button></div></div></div>
 <!-- 自訂確認彈窗（取代原生 confirm） -->
 <div id="modal-confirm" class="modal-backdrop" style="z-index:200;">
@@ -1881,7 +1881,7 @@ if (el) el.innerHTML = html;
 };
 // 沿用舊儲存鍵以保留既有玩家資料及自行上傳的立繪。
 const STORAGE_KEY = 'step_gacha_rowing_release_v1';
-const FIXED_COST_PER_PULL = 1000;
+const FIXED_COST_PER_PULL = 500;
 const OUTFIT_REDEEM_COST = 1000;
 const RARITY_ORDER = { SSR: 0, SR: 1, R: 2 };
 const DUPLICATE_ENERGY = { SSR: 100, SR: 50, R: 20 };
