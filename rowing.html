@@ -1351,6 +1351,21 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 
 .adv-status-row{display:flex;align-items:center;gap:6px;min-width:0}.adv-status-row .adv-status{flex:1;min-width:0}.adv-pause-btn{flex-shrink:0;padding:5px 8px;font-size:11px;touch-action:manipulation}.adv-pause-btn[aria-pressed="true"]{background:var(--pink-hot);color:#fff}
 .adv-open-bag{flex:1;text-align:center;min-width:0}.bag-battle-mark{position:absolute;bottom:6px;left:5px;padding:3px 6px;border-radius:6px;background:#a3296e;color:white;font-size:10px;font-weight:800;pointer-events:none;z-index:2}#btn-co-battle[hidden]{display:none!important}
+
+/* 強化按鈕：禁止 iOS 選字、長按選單與雙擊縮放，不影響其他輸入欄。 */
+.adv-upgrades, .adv-upgrades *, .adv-upgrade button, .adv-upgrade button * {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+}
+.adv-upgrade button, .adv-upgrade button * {
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-drag: none;
+}
+.adv-upgrade button * { pointer-events: none; }
+.adv-upgrade button.is-touch-pressed:not(:disabled) { transform: scale(.97); filter: brightness(1.12); }
+
 </style>
 </head>
 <body>
@@ -1716,7 +1731,7 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 
 <section id="view-adventure" class="view">
 <div id="adventure-board" class="view-inner">
-<div class="adv-head"><div id="adv-stage" class="adv-stage">第 1 關</div><div id="adv-gold" class="adv-coins adv-gold-icon">100</div></div>
+<div class="adv-head"><div id="adv-stage" class="adv-stage">第 1 關</div><button id="adv-save-state" type="button" class="outline-btn" style="font-size:10px;padding:3px 6px;white-space:nowrap" aria-label="查看雲端存檔狀態">等待連線</button><div id="adv-gold" class="adv-coins adv-gold-icon">100</div></div>
 <div class="adv-control"><button id="adv-open-bag" class="outline-btn adv-open-bag" type="button">🎒 背包選角</button><label for="adv-stage-input">關卡</label><input id="adv-stage-input" class="field-input adv-stage-input" type="text" inputmode="numeric" pattern="[0-9]+" placeholder="關數" aria-label="輸入關卡"/><button id="adv-go-stage" class="outline-btn" type="button">前往</button></div>
 <div id="adv-arena" class="adv-arena">
 <div class="adv-fighter"><div id="adv-player-portrait" class="adv-portrait"><img id="adv-player-img" alt="出戰角色" hidden/><span id="adv-player-fallback" class="adv-fallback" style="display:block">🔒</span></div><div id="adv-player-name" class="adv-name">尚未獲得角色</div><div class="adv-hp"><i id="adv-player-hp"></i></div><div id="adv-player-hp-num" class="adv-hp-num"></div></div>
@@ -2200,7 +2215,16 @@ function safeEndpoint(){try{return endpoint();}catch{return '';}}
 let cloudMeta=readJSON(META_KEY)||{}, cloudReady=false, cloudBusy=false, cloudTimer=null, revision=0, imageBusy=false;
 function metaMatches(){return cloudMeta.endpoint===safeEndpoint();}
 function setMeta(p){cloudMeta={...(metaMatches()?cloudMeta:{}),...p,endpoint:safeEndpoint()};storeJSON(META_KEY,cloudMeta);}
-function cloudStatus(msg){setText('settings-cloud-status',msg);setText('cloud-sync-info',msg);}
+let cloudConflict=false,cloudRetryDelay=0,cloudLastError='',cloudStartupDone=false;
+function updateCloudBadge(){const el=$('adv-save-state');if(!el)return;const dirty=!!(metaMatches()&&cloudMeta.dirty);const pending=dirty||advDirty;let text,color;if(cloudConflict){text='⚠ 存檔衝突';color='var(--red)';}else if(!safeEndpoint()){text='僅本機保存';color='var(--gold)';}else if(cloudLastError){text='待重試';color='var(--gold)';}else if(cloudBusy){text='同步中';color='var(--text-sub)';}else if(!cloudReady){text='等待連線';color='var(--gold)';}else if(pending){text='待同步';color='var(--gold)';}else{text='☁ 已保存';color='var(--green)';}el.textContent=text;el.style.color=color;el.title=cloudLastError||'點此查看雲端同步設定';}
+function cloudStatus(msg){setText('settings-cloud-status',msg);setText('cloud-sync-info',msg);updateCloudBadge();}
+function cloudVersionConflict(message){cloudConflict=true;cloudReady=false;return Error(message);}
+function reconcilePendingWrite(remote){if(metaMatches()&&cloudMeta.pendingWriteId&&remote?.cloudWriteId===cloudMeta.pendingWriteId){setMeta({remoteStamp:Number(remote.updatedAt||0),pendingWriteId:null,dirty:true});return true;}return false;}
+function cloudFailed(e){cloudLastError=networkMessage(e);cloudRetryDelay=Math.min(60000,Math.max(5000,cloudRetryDelay*2));}
+function cloudSucceeded(){cloudConflict=false;cloudLastError='';cloudRetryDelay=0;}
+function cloudWorkPending(){return !cloudReady||!!(metaMatches()&&cloudMeta.dirty);}
+function kickCloud(delay=0){if(cloudTimer){clearTimeout(cloudTimer);cloudTimer=null;}scheduleCloudPush(delay);}
+
 function localPersist(){return storeJSON(STORAGE_KEY,state);}
 function driveId(v){return typeof v==='string'&&/^[A-Za-z0-9_-]+$/.test(v)?v:'';}
 function driveURL(id){return 'https://lh3.googleusercontent.com/d/'+id;}
@@ -2272,12 +2296,12 @@ let advClockAt=null,advClockState=null,advClockHero='',advPageSuspended=false;
 // 暫停是各裝置的操作偏好，不覆蓋雲端冒險存檔。
 const ADV_PAUSE_KEY=STORAGE_KEY+'_battle_paused';
 let advPaused=readJSON(ADV_PAUSE_KEY)===true;
-function advTogglePause(){if(!advReady)return;advPaused=!advPaused;storeJSON(ADV_PAUSE_KEY,advPaused);advResetClock();advRewardUntil=0;advMessage=advPaused?'已暫停戰鬥':'自動戰鬥中';if(advPaused){advCheckpoint();for(const [id,cl] of [['adv-fx','pop'],['adv-player-portrait','swing'],['adv-enemy-portrait','hit']])$(id).classList.remove(cl);}renderAdventure();}
+function advTogglePause(){if(!advReady)return;advPaused=!advPaused;storeJSON(ADV_PAUSE_KEY,advPaused);advResetClock();advRewardUntil=0;advMessage=advPaused?'已暫停戰鬥':'自動戰鬥中';if(advPaused){advCheckpoint();if(cloudWorkPending())kickCloud(0);for(const [id,cl] of [['adv-fx','pop'],['adv-player-portrait','swing'],['adv-enemy-portrait','hit']])$(id).classList.remove(cl);}renderAdventure();}
 function advResetClock(){advClockAt=null;advClockState=null;advClockHero='';}
-function advSuspend(){advPageSuspended=true;advResetClock();advCheckpoint();}
-function advResume(){advPageSuspended=false;advResetClock();if(advReady&&currentView==='adventure')renderAdventure();}
+function advSuspend(){advPageSuspended=true;advResetClock();advCheckpoint();if(!cloudBusy&&!imageBusy&&!cloudConflict&&safeEndpoint()&&metaMatches()&&cloudMeta.dirty&&typeof cloudMeta.remoteStamp==='number'){pushCloud(false,true);}else if(cloudWorkPending())kickCloud(0);}
+function advResume(){advPageSuspended=false;advResetClock();if(cloudStartupDone&&!cloudBusy&&!imageBusy&&safeEndpoint()){if(cloudWorkPending())kickCloud(0);else pullCloud(false,true);}if(advReady&&currentView==='adventure')renderAdventure();}
 function advAdvance(now=Date.now(),silent=false){
- if(!advReady||advPaused||cloudBusy||imageBusy||advPageSuspended||document.visibilityState!=='visible'){advResetClock();return;}
+ if(!advReady||advPaused||(cloudBusy&&!advBackgroundPush)||imageBusy||advPageSuspended||document.visibilityState!=='visible'){advResetClock();return;}
  const a=state.adventure;
  if(advEnsureHero(a,state.characters,now)){advDirty=true;advResetClock();}
  if(!a.heroId){advResetClock();return;}
@@ -2300,18 +2324,53 @@ function advAdvance(now=Date.now(),silent=false){
   }
  }else if(r?.type==='retry'){advMessage='重新挑戰本關';}
  else{advMessage='自動戰鬥中';}
- if(!silent)advAnimate(r);if(currentView==='adventure')renderAdventure();if(now-advLastSave>=30000)advCheckpoint();
+ if(r?.type==='win'||r?.type==='death'||now-advLastSave>=2000)advCheckpoint();if(!silent)advAnimate(r);if(currentView==='adventure')renderAdventure();
 }
-function renderAdventure(){const a=state.adventure;if(!a)return;const heroes=state.characters.filter(c=>c.count>0);if(!cloudBusy&&advReady&&advEnsureHero(a,state.characters)){advDirty=true;}const hero=heroes.find(c=>c.id===a.heroId);const stage=advPositive(a.stage),boss=stage%10n===0n;setText('adv-stage','第 '+advFormat(stage)+' 關'+(boss?' · 首領':''));setText('adv-gold',advFormat(advInt(a.gold)));$('adv-arena').classList.toggle('boss',boss);
+function renderAdventure(){const a=state.adventure;if(!a)return;updateCloudBadge();const heroes=state.characters.filter(c=>c.count>0);if(!cloudBusy&&advReady&&advEnsureHero(a,state.characters)){advDirty=true;}const hero=heroes.find(c=>c.id===a.heroId);const stage=advPositive(a.stage),boss=stage%10n===0n;setText('adv-stage','第 '+advFormat(stage)+' 關'+(boss?' · 首領':''));setText('adv-gold',advFormat(advInt(a.gold)));$('adv-arena').classList.toggle('boss',boss);
  const monsters=state.monsterCatalog;const m=monsters[boss?9:Number((stage-1n)%9n)];setText('adv-monster',m.emoji);setText('adv-monster-name',m.name);advShowPortrait($('adv-monster-img'),$('adv-monster'),m.imageUrl);
  advShowPortrait($('adv-player-img'),$('adv-player-fallback'),hero?getCharImageSrc(hero):'');setText('adv-player-name',hero?getCharacterName(hero):'尚未獲得角色');
  const max=advMaxHp(a),emax=advMonsterHp(a);$('adv-player-hp').style.width=(hero?advPercent(a.playerHp,max):0)+'%';$('adv-monster-hp').style.width=advPercent(a.monsterHp,emax)+'%';setText('adv-player-hp-num',hero?advFormat(advInt(a.playerHp))+' / '+advFormat(max):'—');setText('adv-monster-hp-num',advFormat(advInt(a.monsterHp))+' / '+advFormat(emax));
  const locked=!advReady||cloudBusy||!hero;for(const [key,suffix] of [['atk','atk'],['hp','hp'],['goldLv','gold']]){setText('adv-lv-'+suffix,hero?advFormat(advPositive(a[key])):'—');const cost=advCost(a,key);setText('adv-cost-'+suffix,advFormat(cost));$('adv-buy-'+suffix).disabled=!advCanUpgrade()||advInt(a.gold)<cost;}
  $('adv-stage-input').disabled=locked;$('adv-go-stage').disabled=locked;const input=$('adv-stage-input');input.placeholder=advFormat(stage);input.title='已解鎖至第 '+a.maxStage+' 關';const pauseBtn=$('adv-toggle-pause');pauseBtn.disabled=!advReady;pauseBtn.setAttribute('aria-pressed',String(advPaused));setText('adv-toggle-pause',advPaused?'▶ 繼續戰鬥':'⏸ 暫停戰鬥');setText('adv-status',!hero?(advPaused?'已暫停戰鬥':'抽到角色後自動開始戰鬥'):cloudBusy?'同步中':(advPaused?'已暫停戰鬥':Date.now()<advRewardUntil?advRewardMessage:(advMessage||'自動戰鬥中'))+' · 本關戰敗 '+advFormat(advCurrentDeaths(a))+' 次');}
 function advShowPortrait(img,fallback,src){if(!src){img.hidden=true;fallback.style.display='block';return;}if(img.getAttribute('src')!==src){img.dataset.failed='';img.src=src;}img.hidden=img.dataset.failed==='1';fallback.style.display=img.hidden?'block':'none';}
-function bindAdventure(){on('adv-toggle-pause','click',advTogglePause);on('adv-open-bag','click',()=>switchView('bag'));
+// 手機每次手指放開只觸發一次；不使用長按計時器或自動連發。
+function bindUpgradeTap(button, activate) {
+  let touch = null;
+  const clear = () => { touch = null; button.classList.remove('is-touch-pressed'); };
+  for (const type of ['contextmenu','selectstart','dragstart']) {
+    button.addEventListener(type, e => e.preventDefault());
+  }
+  button.addEventListener('touchstart', e => {
+    if (e.cancelable) e.preventDefault(); // 阻止 Safari 長按複製與合成滑鼠事件
+    if (button.disabled || e.touches.length !== 1) { clear(); return; }
+    const t = e.changedTouches[0];
+    touch = { id:t.identifier, x:t.clientX, y:t.clientY };
+    button.classList.add('is-touch-pressed');
+  }, {passive:false});
+  button.addEventListener('touchmove', e => {
+    if (e.cancelable) e.preventDefault();
+    if (!touch) return;
+    const t = Array.from(e.touches).find(x => x.identifier === touch.id);
+    if (!t || e.touches.length !== 1 || Math.hypot(t.clientX-touch.x,t.clientY-touch.y)>14) clear();
+  }, {passive:false});
+  button.addEventListener('touchcancel', clear);
+  button.addEventListener('touchend', e => {
+    if (e.cancelable) e.preventDefault();
+    if (!touch) return;
+    const t = Array.from(e.changedTouches).find(x => x.identifier === touch.id);
+    if (!t) return;
+    const rect = button.getBoundingClientRect();
+    const inside = t.clientX>=rect.left && t.clientX<=rect.right && t.clientY>=rect.top && t.clientY<=rect.bottom;
+    const moved = Math.hypot(t.clientX-touch.x,t.clientY-touch.y)>14;
+    clear();
+    if (!button.disabled && inside && !moved) activate();
+  }, {passive:false});
+  // 滑鼠及鍵盤仍走原生 click；觸控已由 preventDefault 取消合成 click。
+  button.addEventListener('click', e => { if (!button.disabled && !e.sourceCapabilities?.firesTouchEvents) activate(); });
+}
+function bindAdventure(){on('adv-save-state','click',()=>{switchView('settings');$('btn-open-cloud').click();});on('adv-toggle-pause','click',advTogglePause);on('adv-open-bag','click',()=>switchView('bag'));
  function goStage(){if(!advReady||cloudBusy||!state.adventure.heroId)return;advAdvance();const a=state.adventure,input=$('adv-stage-input');if(!advSetStage(a,input.value)){showToast('請輸入 1 至 '+a.maxStage+' 的已解鎖關卡','error');return;}input.value='';a.lastAt=Date.now();advMessage='已前往第 '+advFormat(a.stage)+' 關';advDirty=true;advCheckpoint();renderAdventure();}on('adv-go-stage','click',goStage);on('adv-stage-input','keydown',e=>{if(e.key==='Enter'){e.preventDefault();goStage();}});
- for(const [key,suffix] of [['atk','atk'],['hp','hp'],['goldLv','gold']])on('adv-buy-'+suffix,'click',()=>{if(!advCanUpgrade())return;advAdvance();const r=advBuy(state.adventure,key);if(r.n){advMessage='✨ 強化成功 +'+r.n+' 級';advDirty=true;advCheckpoint();renderAdventure();}});for(const [imgId,fallId] of [['adv-player-img','adv-player-fallback'],['adv-monster-img','adv-monster']]){const img=$(imgId);img.addEventListener('error',()=>{img.dataset.failed='1';img.hidden=true;$(fallId).style.display='block';});img.addEventListener('load',()=>{img.dataset.failed='';if(currentView==='adventure')renderAdventure();});}bindMonsterCatalog();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')advResume();else advSuspend();});window.addEventListener('pagehide',advSuspend);window.addEventListener('pageshow',advResume);document.addEventListener('freeze',advSuspend);document.addEventListener('resume',advResume);}
+ for(const [key,suffix] of [['atk','atk'],['hp','hp'],['goldLv','gold']])bindUpgradeTap($('adv-buy-'+suffix),()=>{if(!advCanUpgrade())return;advAdvance();const r=advBuy(state.adventure,key);if(r.n){advMessage='✨ 強化成功 +'+r.n+' 級';advDirty=true;advCheckpoint();renderAdventure();}});for(const [imgId,fallId] of [['adv-player-img','adv-player-fallback'],['adv-monster-img','adv-monster']]){const img=$(imgId);img.addEventListener('error',()=>{img.dataset.failed='1';img.hidden=true;$(fallId).style.display='block';});img.addEventListener('load',()=>{img.dataset.failed='';if(currentView==='adventure')renderAdventure();});}bindMonsterCatalog();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')advResume();else advSuspend();});window.addEventListener('pagehide',advSuspend);window.addEventListener('pageshow',advResume);document.addEventListener('freeze',advSuspend);document.addEventListener('resume',advResume);}
 
 let monsterCatalogOpen=false,monsterCatalogSignature='';
 function renderMonsterCatalog(){const body=$('monster-catalog-body');body.classList.toggle('open',monsterCatalogOpen);if(!monsterCatalogOpen)return;const grid=$('monster-catalog-grid'),sig=JSON.stringify(state.monsterCatalog);if(monsterCatalogSignature===sig&&grid.children.length)return;monsterCatalogSignature=sig;grid.replaceChildren();for(const m of state.monsterCatalog){const cell=document.createElement('div');cell.className='monster-catalog-cell';const thumb=document.createElement('div');thumb.className='monster-catalog-thumb';if(m.imageUrl){const img=document.createElement('img');img.src=m.imageUrl;img.alt=m.name;img.onerror=()=>{thumb.textContent=m.emoji;};thumb.append(img);}else thumb.textContent=m.emoji;cell.append(thumb);const label=document.createElement('span');label.textContent=m.name;cell.append(label);
@@ -2392,24 +2451,43 @@ async function uploadDataURL(src,key){
 }
 function probeImage(src){return new Promise(resolve=>{const im=new Image(),timer=setTimeout(()=>resolve(false),12000);im.onload=()=>{clearTimeout(timer);resolve(true);};im.onerror=()=>{clearTimeout(timer);resolve(false);};im.src=src;});}
 async function verifyImages(){const all=[...state.characters.flatMap(c=>c.outfits),...state.monsterCatalog].filter(o=>o.imageUrl||o.driveFileId);const urls=[...new Set(all.map(o=>o.imageUrl))];const results=await Promise.all(urls.map(probeImage));return {total:urls.length,failed:results.filter(x=>!x).length};}
-function scheduleCloudPush(){if(cloudTimer||!cloudReady||cloudBusy||imageBusy||!safeEndpoint())return;cloudTimer=setTimeout(()=>{cloudTimer=null;pushCloud(false,true);},1800);}
+// 本機即時保存；合併短時間內的變動，避免每次連點都建立一個雲端請求。
+function scheduleCloudPush(delay=5000){
+ if(cloudTimer||cloudBusy||imageBusy||cloudConflict||!safeEndpoint()||!cloudWorkPending()||!cloudStartupDone)return;
+ cloudTimer=setTimeout(()=>{cloudTimer=null;if(cloudBusy||imageBusy){scheduleCloudPush();return;}if(cloudConflict||!cloudWorkPending())return;
+  if(metaMatches()&&cloudMeta.dirty&&typeof cloudMeta.remoteStamp==='number')pushCloud(false,true);
+  else pullCloud(false,true);
+ },Math.max(delay,cloudRetryDelay));
+ updateCloudBadge();
+}
+function bindAutoCloud(){
+ window.addEventListener('online',()=>{cloudRetryDelay=0;if(cloudWorkPending())kickCloud(0);});
+ // 涵蓋圖片處理、短暫網路失敗、瀏覽器重新取得前景等情況。
+ setInterval(()=>{if(document.visibilityState==='visible'&&cloudWorkPending())scheduleCloudPush();},5000);
+}
 async function pushCloud(force=false,silent=false){
  if(cloudBusy||imageBusy)return false;
  clearTimeout(cloudTimer);cloudTimer=null;let url;try{url=endpoint();if(!url)throw Error('尚未設定 Firebase');}catch(e){cloudStatus(e.message);return false;}
- cloudBusy=true;advBackgroundPush=silent&&!force;let changedDuring=false;const start=revision;let phase='Firebase 讀取';
+ if(advReady)advCheckpoint();clearTimeout(cloudTimer);cloudTimer=null;cloudBusy=true;advBackgroundPush=silent&&!force;let changedDuring=false;let phase='Firebase 讀取';
  try{
   cloudStatus('正在儲存划船進度…');const remote=await readRemote(url);
   if(remote.data&&remote.data.activity!=='rowing')throw Error('目標不是划船存檔，已停止寫入');
-  if(!force&&remote.data&&(!metaMatches()||cloudMeta.remoteStamp!==Number(remote.data.updatedAt||0)))throw Error('雲端已有其他版本，請先同步或確認覆蓋');
+  reconcilePendingWrite(remote.data);
+  if(!force&&remote.data&&(!metaMatches()||cloudMeta.remoteStamp!==Number(remote.data.updatedAt||0)))throw cloudVersionConflict('雲端已有其他版本，請先同步或確認覆蓋');
+  if(!force&&!remote.data&&metaMatches()&&Number(cloudMeta.remoteStamp||0)>0)throw cloudVersionConflict('雲端存檔不存在，請先確認資料，未自動覆蓋');
   phase='共用圖鑑讀取';
   const catalog=await getSharedCatalog();mergeSharedCatalog(state,catalog);localPersist();
+  if(advDirty){advDirty=false;advLastSave=Date.now();advStoreProfile(state.adventure);saveState();}
   const sentRevision=revision;state.updatedAt=Math.max(Date.now(),Number(remote.data?.updatedAt||0)+1);const payload=syncPayload();
+  // 用唯一寫入標記確認「伺服器已收到但回應遺失」，避免自動重試誤判成其他裝置的存檔。
+  payload.cloudWriteId=Date.now().toString(36)+'_'+Math.random().toString(36).slice(2)+'_'+Math.random().toString(36).slice(2);
+  setMeta({pendingWriteId:payload.cloudWriteId,dirty:true});localPersist();
   phase='Firebase 寫入';cloudStatus('正在寫入 Firebase…');await writeRemote(url,remote.data,payload);
-  changedDuring=revision!==sentRevision;setMeta({remoteStamp:payload.updatedAt,dirty:changedDuring});cloudReady=true;localPersist();renderAll();
+  changedDuring=revision!==sentRevision||advDirty;setMeta({remoteStamp:payload.updatedAt,pendingWriteId:null,dirty:changedDuring});cloudReady=true;cloudSucceeded();if(advDirty)advStoreProfile(state.adventure);localPersist();renderAll();
   cloudStatus('已儲存 Firebase · '+new Date().toLocaleTimeString());
   if(!silent){const v=await verifyImages();showToast(v.failed?`資料已儲存，${v.failed} 張圖片無法載入，請檢查 Drive 權限`:`☁️ 雲端已儲存（${v.total} 張圖片）`,v.failed?'error':'success');}return true;
- }catch(e){if(phase==='Firebase 寫入')cloudReady=false;setMeta({dirty:true});const msg=phase+'失敗：'+networkMessage(e);cloudStatus('未同步：'+msg);if(!silent)showToast(msg,'error');return false;}
- finally{advBackgroundPush=false;cloudBusy=false;if(currentView==='adventure')renderAdventure();if(changedDuring||revision!==start)scheduleCloudPush();}
+ }catch(e){if(phase==='Firebase 寫入')cloudReady=false;cloudFailed(e);setMeta({dirty:true});const msg=phase+'失敗：'+networkMessage(e);cloudStatus('未同步：'+msg);if(!silent)showToast(msg,'error');return false;}
+ finally{advBackgroundPush=false;cloudBusy=false;updateCloudBadge();if(currentView==='adventure')renderAdventure();if(cloudWorkPending())scheduleCloudPush();}
 }
 async function pullCloud(force=false,silent=false){
  if(advReady&&!cloudBusy)advCheckpoint();
@@ -2420,18 +2498,19 @@ async function pullCloud(force=false,silent=false){
   if(!catalog||!Array.isArray(catalog.characters))throw Error('共用圖鑑尚未同步，請先在走路版確認雲端存檔');
   if(data&&data.activity!=='rowing')throw Error('雲端存檔不是划船版，已停止同步以保護資料');
   if(revision!==start)throw Error('本機同步期間有新變更，未覆蓋');
-  const stamp=Number(data?.updatedAt||0), matching=metaMatches(), dirty=matching&&cloudMeta.dirty;
+  if(!force&&!data&&metaMatches()&&Number(cloudMeta.remoteStamp||0)>0)throw cloudVersionConflict('原雲端划船存檔不存在，請先確認資料');
+  reconcilePendingWrite(data);const stamp=Number(data?.updatedAt||0), matching=metaMatches(), dirty=matching&&cloudMeta.dirty;
   if(!force&&data&&(dirty||(!matching&&Number(state.updatedAt||0)>0))){
-   if(dirty&&cloudMeta.remoteStamp===stamp){mergeSharedCatalog(state,catalog);localPersist();cloudReady=true;retry=true;rewardCheck=true;renderAll();cloudStatus('圖鑑已更新；正在保留並同步本機划船進度');return true;}
-   cloudReady=false;cloudStatus('本機與雲端划船進度不同，請選擇保留本機或下載雲端');return false;
+   if(dirty&&cloudMeta.remoteStamp===stamp){mergeSharedCatalog(state,catalog);localPersist();cloudReady=true;cloudSucceeded();retry=true;rewardCheck=true;renderAll();cloudStatus('圖鑑已更新；正在保留並同步本機划船進度');return true;}
+   cloudReady=false;cloudConflict=true;cloudStatus('本機與雲端划船進度不同，請選擇保留本機或下載雲端');return false;
   }
   const next=mergeSharedCatalog(data?normalizeSave(data):(!force?state:normalizeSave(null)),catalog);
   if(data||force){if(!storeJSON(STORAGE_KEY+'_backup',state))throw Error('本機備份失敗，未覆蓋');}
-  state=next;localPersist();cloudReady=true;setMeta({remoteStamp:stamp,dirty:!data||adventureNeedsReset(data.adventure)});rewardCheck=true;renderAll();
+  state=next;localPersist();cloudReady=true;cloudSucceeded();setMeta({remoteStamp:stamp,pendingWriteId:null,dirty:!data||adventureNeedsReset(data.adventure)});rewardCheck=true;renderAll();
   const v=await verifyImages();const msg=v.failed?`圖鑑已同步，${v.failed}/${v.total} 張圖片載入失敗`:`圖鑑已同步 · ${v.total} 張圖片${data?' · 划船進度已下載':' · 尚未有雲端划船紀錄'}`;
   cloudStatus(msg);if(!silent)showToast(msg,v.failed?'error':'success');return true;
- }catch(e){cloudStatus('讀取失敗：'+e.message);if(!silent)showToast(e.message,'error');return false;}
- finally{cloudBusy=false;if(rewardCheck)checkTodayGoalReward();if(retry||(cloudReady&&metaMatches()&&cloudMeta.dirty))scheduleCloudPush();}
+ }catch(e){cloudFailed(e);cloudStatus('讀取失敗：'+e.message);if(!silent)showToast(e.message,'error');return false;}
+ finally{cloudBusy=false;if(rewardCheck)checkTodayGoalReward();updateCloudBadge();if(retry||cloudWorkPending())scheduleCloudPush();}
 }
 // 共用圖鑑只從原走路存檔讀取，絕不寫回走路存檔。
 function mergeSharedCatalog(player, source) {
@@ -2451,20 +2530,20 @@ function mergeSharedCatalog(player, source) {
 async function getSharedCatalog(){const url=catalogEndpoint();if(!url)throw Error('尚未設定共用圖鑑');return (await readRemote(url)).data;}
 function bindCloud(){
  on('btn-open-cloud','click',()=>{$('input-firebase-url').value=cloudCfg.firebaseDbUrl||'';$('input-sync-key').value=cloudCfg.syncKey||'main';$('input-gas-url').value=cloudCfg.gasUploadUrl||'';openModal('modal-cloud');});
- function config(){if(cloudBusy||imageBusy){showToast('同步或圖片處理中，請稍後再操作');return false;}const next={firebaseDbUrl:$('input-firebase-url').value.trim(),syncKey:$('input-sync-key').value.trim(),gasUploadUrl:$('input-gas-url').value.trim()};if(!/^[\w-]+$/.test(next.syncKey)){showToast('同步代碼僅限英數字、底線、連字號','error');return false;}const prev=safeEndpoint(),old=cloudCfg;cloudCfg=next;try{endpoint();}catch(e){cloudCfg=old;showToast(e.message,'error');return false;}if(prev!==safeEndpoint()){clearTimeout(cloudTimer);cloudTimer=null;cloudReady=false;}storeJSON(CLOUD_CFG_KEY,cloudCfg);return true;}
+ function config(){if(cloudBusy||imageBusy){showToast('同步或圖片處理中，請稍後再操作');return false;}const next={firebaseDbUrl:$('input-firebase-url').value.trim(),syncKey:$('input-sync-key').value.trim(),gasUploadUrl:$('input-gas-url').value.trim()};if(!/^[\w-]+$/.test(next.syncKey)){showToast('同步代碼僅限英數字、底線、連字號','error');return false;}const prev=safeEndpoint(),old=cloudCfg;cloudCfg=next;try{endpoint();}catch(e){cloudCfg=old;showToast(e.message,'error');return false;}if(prev!==safeEndpoint()){clearTimeout(cloudTimer);cloudTimer=null;cloudReady=false;cloudSucceeded();}storeJSON(CLOUD_CFG_KEY,cloudCfg);return true;}
  on('btn-cloud-test','click',async()=>{
  if(!config())return;cloudBusy=true;clearTimeout(cloudTimer);cloudTimer=null;let fb='',gas='';
  try{cloudStatus('正在測試 Firebase…');const r=await readRemote(endpoint());const c=await getSharedCatalog();if(!c||!Array.isArray(c.characters))throw Error('找不到共用圖鑑');fb='Firebase 正常（共用圖鑑 '+c.characters.length+' 位；'+(r.data?'有划船存檔':'尚無划船存檔')+'）';}catch(e){fb='Firebase：'+networkMessage(e);}
  cloudStatus(fb+'；正在測試 Apps Script…');
  try{const r=await timedFetch(cloudCfg.gasUploadUrl,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const v=await r.json();if(!v.ok)throw Error(v.error||'API 回應異常');gas='Apps Script 正常 v'+(v.version||'?');}catch(e){gas='Apps Script：'+networkMessage(e);}
- cloudStatus(fb+'；'+gas);cloudBusy=false;if(cloudReady&&metaMatches()&&cloudMeta.dirty)scheduleCloudPush();
+ cloudStatus(fb+'；'+gas);cloudBusy=false;updateCloudBadge();if(cloudWorkPending())scheduleCloudPush();
  });
  on('btn-cloud-sync','click',async()=>{if(!config())return;if(advReady)advCheckpoint();if(metaMatches()&&cloudMeta.dirty&&typeof cloudMeta.remoteStamp==='number'){await pushCloud(false,false);}else await pullCloud(false,false);});
  on('btn-cloud-pull','click',()=>{if(config())openConfirm('下載雲端','將覆蓋本機划船進度，並保留一份本機備份。不影響走路版。',()=>pullCloud(true,false));});
  on('btn-cloud-push','click',()=>{if(config())openConfirm('上傳本機','只覆蓋雲端划船進度，不影響走路版及共用圖鑑。',()=>pushCloud(true,false));});
  
 }
-async function startCloud(){if(safeEndpoint())await pullCloud(false,true);else checkTodayGoalReward();}
+async function startCloud(){try{if(safeEndpoint())await pullCloud(false,true);else checkTodayGoalReward();}finally{cloudStartupDone=true;bindAutoCloud();if(cloudWorkPending())scheduleCloudPush();}}
 function loadState(){const raw=readJSON(STORAGE_KEY);return normalizeSave(raw?.activity==='rowing'?raw:null);}
 let state=loadState();
 // 只儲存已存在的本機存檔，不製造新的時間戳或雲端衝突。
@@ -2474,7 +2553,7 @@ function saveState(){
  revision++;state.updatedAt=Date.now();setMeta({dirty:true});
  if(!localPersist())showToast('本機儲存空間不足，請勿關閉網頁','error');
  else if(awarded)showToast('🎉 今日達標！能量 +100 · 🚣 +250 M','success');
- scheduleCloudPush();return awarded;
+ scheduleCloudPush();updateCloudBadge();return awarded;
 }
 function checkTodayGoalReward(){
  if(dailyGoalRewardDue(state,getTodayKey())){saveState();renderAll();}
@@ -3728,7 +3807,7 @@ bindEvents();
 bindCloud();
 renderAll();
 Promise.resolve(startCloud()).catch(e=>console.error(e)).finally(initAdventure);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!cloudBusy&&!imageBusy&&safeEndpoint())pullCloud(false,true);});
+
 })();
 </script>
 </body>
