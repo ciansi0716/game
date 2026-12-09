@@ -1416,8 +1416,7 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 
 .monster-catalog-cell{color:var(--text-main,inherit);font-family:inherit;cursor:pointer;align-items:stretch;overflow-wrap:anywhere}.monster-catalog-cell:active{transform:scale(.97)}.monster-catalog-grid{gap:10px}.monster-catalog-cell{padding:0;gap:0;border-radius:16px;overflow:hidden}.monster-catalog-cell .monster-catalog-thumb{height:auto;aspect-ratio:3 / 4;background:var(--bg-panel);font-size:44px}.monster-catalog-cell .monster-catalog-thumb img{padding:6px;pointer-events:none}.monster-catalog-cell>span{padding:7px 4px;font-weight:700}.monster-catalog-cell:focus-visible{outline:2px solid var(--pink);outline-offset:2px}#monster-editor-delete[hidden]{display:none!important}.monster-editor-preview{width:100%;height:clamp(120px,31dvh,260px);background:var(--bg-panel);border:1px solid var(--border);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:70px;overflow:hidden}.monster-editor-preview img{width:100%;height:100%;object-fit:contain}.monster-editor-preview [hidden]{display:none!important}.monster-editor-upload{display:flex;flex-direction:column;align-items:center;gap:7px;cursor:pointer;margin-bottom:10px}.monster-editor-upload .outline-btn{display:block;text-align:center}
 
-/* 圖鑑可預覽所有服飾，解鎖狀態仍由遊戲邏輯判斷。 */
-#roster-grid .roster-item.locked .roster-thumb img,
+/* 設定圖鑑列表的未獲得角色維持變暗；只有點開的圖鑑編輯視窗完整預覽所有服飾。 */
 #modal-char-outfits.catalog-preview .outfit-modal-preview.locked img,
 #modal-char-outfits.catalog-preview .outfit-thumb-btn.locked .outfit-thumb-img img {filter:none;}
 #modal-char-outfits.catalog-preview .outfit-lock-overlay {display:none;}
