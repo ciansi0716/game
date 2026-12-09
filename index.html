@@ -1406,6 +1406,24 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 
 
 .monster-catalog-cell{color:var(--text-main,inherit);font-family:inherit;cursor:pointer;align-items:stretch;overflow-wrap:anywhere}.monster-catalog-cell:active{transform:scale(.97)}.monster-catalog-grid{gap:10px}.monster-catalog-cell{padding:0;gap:0;border-radius:16px;overflow:hidden}.monster-catalog-cell .monster-catalog-thumb{height:auto;aspect-ratio:3 / 4;background:var(--bg-panel);font-size:44px}.monster-catalog-cell .monster-catalog-thumb img{padding:6px;pointer-events:none}.monster-catalog-cell>span{padding:7px 4px;font-weight:700}.monster-catalog-cell:focus-visible{outline:2px solid var(--pink);outline-offset:2px}#monster-editor-delete[hidden]{display:none!important}.monster-editor-preview{width:100%;height:clamp(120px,31dvh,260px);background:var(--bg-panel);border:1px solid var(--border);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:70px;overflow:hidden}.monster-editor-preview img{width:100%;height:100%;object-fit:contain}.monster-editor-preview [hidden]{display:none!important}.monster-editor-upload{display:flex;flex-direction:column;align-items:center;gap:7px;cursor:pointer;margin-bottom:10px}.monster-editor-upload .outline-btn{display:block;text-align:center}
+
+/* 圖鑑可預覽所有服飾，解鎖狀態仍由遊戲邏輯判斷。 */
+#roster-grid .roster-item.locked .roster-thumb img,
+#modal-char-outfits.catalog-preview .outfit-modal-preview.locked img,
+#modal-char-outfits.catalog-preview .outfit-thumb-btn.locked .outfit-thumb-img img {filter:none;}
+#modal-char-outfits.catalog-preview .outfit-lock-overlay {display:none;}
+#co-preview-img.can-view-original {pointer-events:auto;cursor:zoom-in;}
+#modal-original-image {z-index:190;padding:0;background:rgba(8,6,12,.96);backdrop-filter:none;}
+.original-image-card {width:100%;height:100%;height:100dvh;display:flex;flex-direction:column;min-height:0;padding:calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom));color:#fff;}
+.original-image-head {display:flex;align-items:center;gap:10px;justify-content:space-between;flex:none;padding:4px 2px 10px;}
+.original-image-head strong {min-width:0;overflow-wrap:anywhere;}
+.original-image-scroll {flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-x pan-y pinch-zoom;text-align:center;background:rgba(255,255,255,.045);border-radius:10px;}
+#original-image {display:block;margin:auto;width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-in;}
+.original-image-scroll.native #original-image {max-width:none;max-height:none;cursor:zoom-out;}
+.original-image-tools {display:flex;align-items:center;justify-content:center;gap:8px;flex:none;padding-top:9px;}
+.original-image-tools .outline-btn {color:#fff;border-color:#bca9bb;}
+#original-image-info {font-size:11px;color:#e1cfe0;text-align:center;padding:4px;}
+
 </style>
 </head>
 <body>
@@ -1897,6 +1915,11 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 <button id="btn-co-battle" class="btn-full btn-primary" type="button" style="width:100%;margin-top:8px;" hidden>⚔️ 設為出戰角色</button>
 </div>
 </div>
+<div id="modal-original-image" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="original-image-title">
+<div class="original-image-card"><div class="original-image-head"><strong id="original-image-title">原圖預覽</strong><button class="modal-close" data-close="modal-original-image" type="button" aria-label="關閉原圖">×</button></div>
+<div id="original-image-scroll" class="original-image-scroll"><img id="original-image" alt="原圖" /></div>
+<div id="original-image-info" aria-live="polite"></div><div class="original-image-tools"><button id="original-image-fit" class="outline-btn" type="button">適應螢幕</button><button id="original-image-native" class="outline-btn" type="button">原始尺寸 100%</button></div></div></div>
+
 <!-- 彈窗：新增角色（名稱、圖片與稀有度） -->
 <div id="modal-add-char" class="modal-backdrop">
 <div class="modal-card">
@@ -3157,7 +3180,8 @@ if (el) el.classList.add('open');
 function closeModal(id) {
 if(id==='modal-monster-editor'&&monsterEditorSaving)return;
 if(id==='modal-save-conflict'&&conflictGateActive())return;
-if (id === 'modal-char-outfits') characterEditMode = false;
+if (id === 'modal-char-outfits') {characterEditMode=false;closeModal('modal-original-image');}
+if (id === 'modal-original-image') {const img=$('original-image');img.onload=null;img.onerror=null;img.removeAttribute('src');}
 const el = $(id);
 if (el) el.classList.remove('open');
 }
@@ -3731,7 +3755,7 @@ grid.className = 'roster-grid';
 owned.forEach((char) => {
 const item = document.createElement('div');
 item.className = `roster-item ${char.rarity}`;
-item.innerHTML = `<div class="roster-thumb"><img src="${getCharImageSrc(char)}" alt="角色圖片" /><span class="roster-rarity-dot ${char.rarity}">${char.rarity}</span><span class="roster-outfit-badge">👗 ${getUnlockedOutfits(char).length}/${char.outfits.length}</span><span class="roster-count">×${char.count}</span></div>`;
+item.innerHTML = `<div class="roster-thumb"><img src="${getCharImageSrc(char)}" alt="角色圖片" loading="lazy" decoding="async" /><span class="roster-rarity-dot ${char.rarity}">${char.rarity}</span><span class="roster-outfit-badge">👗 ${getUnlockedOutfits(char).length}/${char.outfits.length}</span><span class="roster-count">×${char.count}</span></div>`;
 appendCharacterName(item,char);
 const nameLabel=item.querySelector('.character-name-label');
 nameLabel.dataset.bagBattleId=char.id;nameLabel.textContent=getCharacterName(char)+' LV.'+advClearedFor(char.id).toLocaleString('en-US');nameLabel.title=nameLabel.textContent;
@@ -3759,7 +3783,7 @@ state.characters.slice().sort(byRarity).forEach((char) => {
 const unlocked = char.count > 0;
 const item = document.createElement('div');
 item.className = `roster-item ${char.rarity}` + (unlocked ? '' : ' locked');
-item.innerHTML = `<div class="roster-thumb"><img src="${getCharImageSrc(char)}" alt="角色圖片" /><span class="roster-rarity-dot ${char.rarity}">${char.rarity}</span><span class="roster-outfit-badge">👗 ${getUnlockedOutfits(char).length}/${char.outfits.length}</span><span class="roster-count">${unlocked ? '×' + char.count : '未獲得'}</span></div>`;
+item.innerHTML = `<div class="roster-thumb"><img src="${getCharImageSrc(char)}" alt="角色圖片" loading="lazy" decoding="async" /><span class="roster-rarity-dot ${char.rarity}">${char.rarity}</span><span class="roster-outfit-badge">👗 ${getUnlockedOutfits(char).length}/${char.outfits.length}</span><span class="roster-count">${unlocked ? '×' + char.count : '未獲得'}</span></div>`;
 appendCharacterName(item,char);
 item.addEventListener('click', () => openCharOutfitsModal(char.id, null, true));
 grid.appendChild(item);
@@ -3899,6 +3923,18 @@ openModal('modal-gacha');
 // ==========================================
 // 10. 角色服飾與共用能量兌換彈窗
 // ==========================================
+function setOriginalImageMode(native){const box=$('original-image-scroll');box.classList.toggle('native',native);box.scrollLeft=0;box.scrollTop=0;$('original-image-fit').setAttribute('aria-pressed',String(!native));$('original-image-native').setAttribute('aria-pressed',String(native));}
+function openOriginalImage(){
+ if(conflictGateActive()||!$('modal-char-outfits').classList.contains('open'))return;
+ const c=state.characters.find(x=>x.id===viewingCharId),o=c?.outfits.find(x=>x.id===viewingOutfitId);
+ if(!o||(!characterEditMode&&!o.isDefault&&!o.unlocked))return;
+ const img=$('original-image'),src=getOutfitImageSrc(c,o);
+ setText('original-image-title',getCharacterName(c)+' · '+getOutfitLabel(c,o));setText('original-image-info','載入圖片中…');setOriginalImageMode(false);
+ img.onload=()=>setText('original-image-info',(o.imageUrl||o.driveFileId?'原圖尺寸：':'尚未上傳原圖 · 預設圖片：')+img.naturalWidth+' × '+img.naturalHeight+' px');
+ img.onerror=()=>setText('original-image-info','圖片無法載入，請檢查網路或 Drive 權限。');
+ img.src=src;openModal('modal-original-image');if(img.complete&&img.naturalWidth)img.onload();
+}
+
 function openCharOutfitsModal(charId, preferredOutfitId = null, edit = false) {
 const char = state.characters.find((c) => c.id === charId);
 if (!char) return;
@@ -3935,8 +3971,9 @@ if (rSel) rSel.value = char.rarity;
 const previewBox = $('co-preview-box');
 if (previewBox) previewBox.classList.toggle('locked', !isUnlocked);
 const previewImg = $('co-preview-img');
-if (previewImg) previewImg.src = getOutfitImageSrc(char, outfit);
-setText('co-outfit-tag', getOutfitLabel(char, outfit) + (isEquipped ? ' · 目前穿著' : ''));
+$('modal-char-outfits').classList.toggle('catalog-preview',characterEditMode);
+if (previewImg) {const src=getOutfitImageSrc(char,outfit);if(previewImg.getAttribute('src')!==src)previewImg.src=src;const canView=characterEditMode||isUnlocked;previewImg.classList.toggle('can-view-original',canView);previewImg.tabIndex=canView?0:-1;previewImg.setAttribute('role','button');previewImg.setAttribute('aria-label',canView?'查看原圖':'未解鎖服飾');previewImg.title=canView?'點擊查看原圖':'';}
+setText('co-outfit-tag', getOutfitLabel(char, outfit) + (isEquipped ? ' · 目前穿著' : !isUnlocked?' · 未解鎖':''));
 setText('co-lock-text', `消耗 ${state.gachaCosts.energy.toLocaleString()} 能量即可兌換`);
 // 橫向服飾切換列
 const strip = $('co-outfit-strip');
@@ -3948,7 +3985,7 @@ const oEq = char.activeOutfitId === o.id;
 const btn = document.createElement('button');
 btn.type = 'button';
 btn.className = 'outfit-thumb-btn' + (o.id === outfit.id ? ' selected' : '') + (!oUn ? ' locked' : '');
-btn.innerHTML = `<div class="outfit-thumb-img"><img src="${getOutfitImageSrc(char, o)}" alt="服飾縮圖" />${!oUn ? '<span class="outfit-thumb-badge">🔒</span>' : (oEq ? '<span class="outfit-thumb-badge equipped">✓</span>' : '')}</div><div class="outfit-thumb-label">${getOutfitLabel(char, o)}</div>`;
+btn.innerHTML = `<div class="outfit-thumb-img"><img src="${getOutfitImageSrc(char, o)}" alt="服飾縮圖" loading="lazy" decoding="async" />${!oUn ? '<span class="outfit-thumb-badge">🔒</span>' : (oEq ? '<span class="outfit-thumb-badge equipped">✓</span>' : '')}</div><div class="outfit-thumb-label">${getOutfitLabel(char, o)}</div>`;
 btn.addEventListener('click', () => { viewingOutfitId = o.id; renderCharOutfitsModal(); });
 strip.appendChild(btn);
 });
@@ -4090,6 +4127,12 @@ function bindManualReset(){
 }
 
 function bindEvents() {
+on('co-preview-img','click',openOriginalImage);
+on('co-preview-img','keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openOriginalImage();}});
+on('original-image-fit','click',()=>setOriginalImageMode(false));
+on('original-image-native','click',()=>setOriginalImageMode(true));
+on('original-image','click',()=>setOriginalImageMode(!$('original-image-scroll').classList.contains('native')));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('modal-original-image').classList.contains('open'))closeModal('modal-original-image');});
 bindAdventure();
 bindManualReset();
 bindOwnedManager();
@@ -4516,7 +4559,7 @@ btn.addEventListener('click', () => closeModal(btn.dataset.close));
 });
 document.querySelectorAll('.modal-backdrop').forEach((bd) => {
 bd.addEventListener('click', (e) => {
-if (e.target === bd && bd.id!=='modal-save-conflict') {if(bd.id==='modal-monster-editor')closeModal(bd.id);else bd.classList.remove('open');}
+if (e.target === bd && bd.id!=='modal-save-conflict') closeModal(bd.id);
 });
 });
 }
