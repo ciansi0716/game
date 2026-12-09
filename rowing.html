@@ -1420,7 +1420,8 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 #modal-char-outfits.catalog-preview .outfit-modal-preview.locked img,
 #modal-char-outfits.catalog-preview .outfit-thumb-btn.locked .outfit-thumb-img img {filter:none;}
 #modal-char-outfits.catalog-preview .outfit-lock-overlay {display:none;}
-#co-preview-img.can-view-original {pointer-events:auto;cursor:zoom-in;}
+#co-preview-img.can-view-original, #monster-editor-img.can-view-original {pointer-events:auto;cursor:zoom-in;}
+#monster-editor-img:focus-visible {outline:2px solid var(--pink);outline-offset:-3px;}
 #modal-original-image {z-index:190;padding:0;background:rgba(8,6,12,.96);backdrop-filter:none;}
 .original-image-card {width:100%;height:100%;height:100dvh;display:flex;flex-direction:column;min-height:0;padding:calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom));color:#fff;}
 .original-image-head {display:flex;align-items:center;gap:10px;justify-content:space-between;flex:none;padding:4px 2px 10px;}
@@ -1857,7 +1858,7 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 <!-- Toast 通知 -->
 <div id="toast" class="toast"></div>
 <!-- 彈窗：角色名稱、服飾與兌換解鎖 -->
-<div id="modal-monster-editor" class="modal-backdrop"><div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="monster-editor-title"><div class="modal-head"><div id="monster-editor-title" class="modal-title">怪物圖鑑</div><button class="modal-close" data-close="modal-monster-editor" type="button" aria-label="關閉">×</button></div><div class="monster-editor-preview"><img id="monster-editor-img" alt="怪物圖片" hidden><span id="monster-editor-emoji" aria-hidden="true">👾</span></div><div id="monster-editor-name" style="font-weight:800;text-align:center;margin:10px 0;overflow-wrap:anywhere"></div><p class="cal-note">共用圖鑑，請至走路版新增、刪除或修改名稱及圖片。</p><div class="modal-actions"><button class="btn-full btn-secondary" data-close="modal-monster-editor" type="button">關閉</button></div></div></div>
+<div id="modal-monster-editor" class="modal-backdrop"><div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="monster-editor-title"><div class="modal-head"><div id="monster-editor-title" class="modal-title">怪物圖鑑</div><button class="modal-close" data-close="modal-monster-editor" type="button" aria-label="關閉">×</button></div><div class="monster-editor-preview"><img id="monster-editor-img" class="can-view-original" alt="怪物圖片" role="button" tabindex="0" aria-label="查看原圖" title="點擊查看原圖" hidden><span id="monster-editor-emoji" aria-hidden="true">👾</span></div><div id="monster-editor-name" style="font-weight:800;text-align:center;margin:10px 0;overflow-wrap:anywhere"></div><p class="cal-note">共用圖鑑，請至走路版新增、刪除或修改名稱及圖片。</p><div class="modal-actions"><button class="btn-full btn-secondary" data-close="modal-monster-editor" type="button">關閉</button></div></div></div>
 <div id="modal-char-outfits" class="modal-backdrop">
 <div class="modal-card">
 <div class="modal-head">
@@ -2994,6 +2995,7 @@ if (el) el.classList.add('open');
 function closeModal(id) {
 if(id==='modal-save-conflict'&&conflictGateActive())return;
 if (id === 'modal-char-outfits') {characterEditMode=false;closeModal('modal-original-image');}
+if (id === 'modal-monster-editor') closeModal('modal-original-image');
 if (id === 'modal-original-image') {const img=$('original-image');img.onload=null;img.onerror=null;img.removeAttribute('src');}
 const el = $(id);
 if (el) el.classList.remove('open');
@@ -3587,15 +3589,26 @@ openModal('modal-gacha');
 // 10. 角色服飾與共用能量兌換彈窗
 // ==========================================
 function setOriginalImageMode(native){const box=$('original-image-scroll');box.classList.toggle('native',native);box.scrollLeft=0;box.scrollTop=0;$('original-image-fit').setAttribute('aria-pressed',String(!native));$('original-image-native').setAttribute('aria-pressed',String(native));}
+function showOriginalImage(src,title,hasOriginal=true){
+ if(conflictGateActive()||!src)return;
+ const img=$('original-image');
+ setText('original-image-title',title);setText('original-image-info','載入圖片中…');setOriginalImageMode(false);
+ img.onload=()=>setText('original-image-info',(hasOriginal?'原圖尺寸：':'尚未上傳原圖 · 預設圖片：')+img.naturalWidth+' × '+img.naturalHeight+' px');
+ img.onerror=()=>setText('original-image-info','圖片無法載入，請檢查網路或 Drive 權限。');
+ img.src=src;openModal('modal-original-image');if(img.complete&&img.naturalWidth)img.onload();
+}
 function openOriginalImage(){
  if(conflictGateActive()||!$('modal-char-outfits').classList.contains('open'))return;
  const c=state.characters.find(x=>x.id===viewingCharId),o=c?.outfits.find(x=>x.id===viewingOutfitId);
  if(!o||(!characterEditMode&&!o.isDefault&&!o.unlocked))return;
- const img=$('original-image'),src=getOutfitImageSrc(c,o);
- setText('original-image-title',getCharacterName(c)+' · '+getOutfitLabel(c,o));setText('original-image-info','載入圖片中…');setOriginalImageMode(false);
- img.onload=()=>setText('original-image-info',(o.imageUrl||o.driveFileId?'原圖尺寸：':'尚未上傳原圖 · 預設圖片：')+img.naturalWidth+' × '+img.naturalHeight+' px');
- img.onerror=()=>setText('original-image-info','圖片無法載入，請檢查網路或 Drive 權限。');
- img.src=src;openModal('modal-original-image');if(img.complete&&img.naturalWidth)img.onload();
+ showOriginalImage(getOutfitImageSrc(c,o),getCharacterName(c)+' · '+getOutfitLabel(c,o),!!(o.imageUrl||o.driveFileId));
+}
+function openMonsterOriginalImage(){
+ if(conflictGateActive()||!$('modal-monster-editor').classList.contains('open'))return;
+ const preview=$('monster-editor-img'),src=preview.getAttribute('src');
+ if(preview.hidden||!src)return;
+ const name=$('monster-editor-name').textContent.trim();
+ showOriginalImage(src,name||'怪物原圖');
 }
 
 function openCharOutfitsModal(charId, preferredOutfitId = null, edit = false) {
@@ -3791,6 +3804,8 @@ function bindManualReset(){
 
 function bindEvents() {
 on('co-preview-img','click',openOriginalImage);
+on('monster-editor-img','click',openMonsterOriginalImage);
+on('monster-editor-img','keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openMonsterOriginalImage();}});
 on('co-preview-img','keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openOriginalImage();}});
 on('original-image-fit','click',()=>setOriginalImageMode(false));
 on('original-image-native','click',()=>setOriginalImageMode(true));
