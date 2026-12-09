@@ -573,7 +573,7 @@ justify-content: center; gap: 2px; cursor: pointer; padding: 2px; position: rela
 .cal-legend { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 10px; font-size: 10px; color: var(--text-sub); }
 .legend-item { display: inline-flex; align-items: center; gap: 4px; }
 .legend-dot { width: 8px; height: 8px; border-radius: 3px; }
-.day-pulls-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+.day-pulls-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 10px; align-items: stretch; }
 .day-pull-tile {
 background: rgba(13, 8, 17, 0.72); border: 1px solid var(--border); border-radius: 13px;
 overflow: hidden; cursor: pointer; position: relative; display: flex; flex-direction: column;
@@ -581,11 +581,20 @@ overflow: hidden; cursor: pointer; position: relative; display: flex; flex-direc
 .day-pull-tile.SSR { border-color: rgba(255, 217, 125, 0.7); }
 .day-pull-tile.SR { border-color: rgba(224, 163, 255, 0.6); }
 .day-pull-tile.R { border-color: rgba(255, 133, 192, 0.45); }
+/* 日曆抽卡：固定圖片框及底部名稱，原圖比例不影響卡片高度。 */
+.day-pull-tile { min-width: 0; }
 .day-pull-thumb {
-aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; padding: 5px;
+position: relative; width: 100%; aspect-ratio: 3 / 4; flex: 0 0 auto; min-height: 0; overflow: hidden;
 background: radial-gradient(circle, rgba(255, 133, 192, 0.12), transparent 72%);
 }
-.day-pull-thumb img { max-width: 100%; max-height: 100%; object-fit: contain; pointer-events: none; }
+.day-pull-thumb img {
+position: absolute; top: 5px; left: 5px; width: calc(100% - 10px); height: calc(100% - 10px);
+object-fit: contain; object-position: center bottom; display: block; pointer-events: none;
+}
+.day-pull-tile > .character-name-label {
+margin-top: auto; flex: 0 0 30px; height: 30px; min-width: 0;
+line-height: 18px; padding: 6px 4px; border-top: 1px solid rgba(255, 133, 192, 0.12);
+}
 .day-pull-count {
 position: absolute; top: 4px; right: 4px; pointer-events: none;
 background: linear-gradient(135deg, var(--pink-hot), #a62568);
@@ -1425,20 +1434,24 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 #original-image-info {font-size:11px;color:#e1cfe0;text-align:center;padding:4px;}
 
 </style>
+<style>
+/* 左側未達成步數與右側抽獎步數採同一款膠囊；窄螢幕不擠出導覽。 */
+.top-bar{gap:4px;padding-left:8px;padding-right:8px}
+.top-bar #unmet-steps-pill,.top-bar #btn-bank-pill{min-width:0;flex-direction:column;gap:1px;padding:4px 8px;line-height:1.15;white-space:nowrap;max-width:40vw;overflow:hidden}
+.top-bar #unmet-steps-pill{flex:0 1 auto}
+.top-bar #unmet-steps-display,.top-bar #bank-steps-display{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.top-bar .top-right-group{min-width:0;flex-shrink:1}
+.top-bar .icon-mini-btn{flex-shrink:0}
+@media(max-width:360px){.top-bar #unmet-steps-pill,.top-bar #btn-bank-pill{padding:4px 5px;font-size:12px}.top-bar .top-right-group{gap:3px}}
+</style>
 </head>
 <body>
 <div class="app-shell">
 <!-- 頂部狀態列 -->
 <header class="top-bar">
-<div class="brand-title">
-<svg class="bow-svg" width="24" height="16" viewBox="0 0 36 24" aria-hidden="true">
-<path d="M18 12 C11 3 3 3 2 10 C1 16 8 19 18 13 Z" fill="#ff5ca8" stroke="#ffd1ea" stroke-width="1.2"/>
-<path d="M18 12 C25 3 33 3 34 10 C35 16 28 19 18 13 Z" fill="#ff5ca8" stroke="#ffd1ea" stroke-width="1.2"/>
-<path d="M16 13 L10 23 L15 21 L18 14 Z" fill="#c73882"/>
-<path d="M20 13 L26 23 L21 21 L18 14 Z" fill="#c73882"/>
-<circle cx="18" cy="12" r="3.4" fill="#180d1d" stroke="#ffd1ea" stroke-width="1.2"/>
-</svg>
-<span>步步抽卡</span>
+<div id="unmet-steps-pill" class="bank-pill" title="已結算的未達成目標步數；冒險每十關首通可隨機扣除">
+<span class="bank-label">未達成步數</span>
+<span id="unmet-steps-display">0</span>
 </div>
 <div class="top-right-group">
 <button id="btn-top-settings" class="icon-mini-btn" data-view="settings" type="button" title="設定" aria-label="設定">⚙️</button>
@@ -2338,6 +2351,40 @@ function formatDateKey(dateObj) {
 return `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${String(dateObj.getDate()).padStart(2, '0')}`;
 }
 function getTodayKey() { return formatDateKey(new Date()); }
+// 未達成步數：只累計啟用後已結束日期；不修改運動紀錄、抽卡餘額或日獎勵。
+const UNMET_CLEAR_MIN=10,UNMET_CLEAR_MAX=100;
+function validUnmetDay(day){if(typeof day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(day))return false;const t=Date.parse(day+'T00:00:00Z');return Number.isFinite(t)&&new Date(t).toISOString().slice(0,10)===day;}
+function nextUnmetDay(day){return new Date(Date.parse(day+'T00:00:00Z')+86400000).toISOString().slice(0,10);}
+function unmetInt(n){return Number.isSafeInteger(n)&&n>=0?n:0;}
+function normalizeUnmet(raw){
+ if(!raw||!validUnmetDay(raw.startDay))return null;
+ const startDay=raw.startDay, nextDay=validUnmetDay(raw.nextDay)&&raw.nextDay>=startDay?raw.nextDay:startDay;
+ const days={};for(const [day,v] of Object.entries(raw.days||{}))if(validUnmetDay(day)&&day>=startDay&&day<nextDay&&v&&typeof v==='object'){
+  const goal=unmetInt(v.goal),shortfall=Math.min(goal,unmetInt(v.shortfall));days[day]={goal,shortfall,paid:Math.min(shortfall,unmetInt(v.paid))};
+ }
+ return {startDay,nextDay,days};
+}
+function unmetBalance(player){return Object.values(player.unmetSteps?.days||{}).reduce((sum,d)=>sum+d.shortfall-d.paid,0);}
+function unmetActual(player,day){return unmetInt(player.dailySteps?.[day]);}
+function settleUnmetSteps(player,today=getTodayKey(),allowStart=true){
+ if(!validUnmetDay(today))return false;let changed=false;
+ if(!player.unmetSteps){if(!allowStart)return false;player.unmetSteps={startDay:today,nextDay:today,days:{}};changed=true;}
+ const ledger=player.unmetSteps,goal=unmetInt(player.dailyGoal);
+ if(!goal)return changed;
+ while(ledger.nextDay<today){const day=ledger.nextDay;ledger.days[day]={goal,shortfall:Math.max(0,goal-unmetActual(player,day)),paid:0};ledger.nextDay=nextUnmetDay(day);changed=true;}
+ return changed;
+}
+// 回補歷史實際步數時，依當日原目標重新結算；已扣除金額不會變成未來預存額度。
+function correctUnmetDay(player,day){const row=player.unmetSteps?.days?.[day];if(!row)return false;const shortfall=Math.max(0,row.goal-unmetActual(player,day));if(shortfall===row.shortfall)return false;row.shortfall=shortfall;row.paid=Math.min(row.paid,shortfall);return true;}
+function deductUnmetSteps(player,rng=Math.random){
+ const available=unmetBalance(player);if(available<=0)return 0;
+ const amount=Math.min(available,UNMET_CLEAR_MIN+Math.min(UNMET_CLEAR_MAX-UNMET_CLEAR_MIN,Math.floor(rng()*(UNMET_CLEAR_MAX-UNMET_CLEAR_MIN+1))));let remaining=amount;
+ for(const day of Object.keys(player.unmetSteps.days).sort()){const row=player.unmetSteps.days[day],n=Math.min(remaining,row.shortfall-row.paid);row.paid+=n;remaining-=n;if(!remaining)break;}
+ return amount;
+}
+function canSettleUnmet(){return !conflictGateActive()&&!resetInProgress&&(!safeEndpoint()||cloudReady);}
+function checkUnmetSteps(){if(!canSettleUnmet()||cloudBusy)return;if(settleUnmetSteps(state)){saveState();renderTopBar();}}
+
 // 獎勵日期記錄與個人進度一同儲存，舊存檔預設尚未領取。
 function normalizeDailyRewardClaims(raw) {
  const claims={};
@@ -2396,6 +2443,7 @@ healthLegacyCredits: {},
 healthSourceVersion: 1,
 dailyPulls: {},
 dailyRewardClaims: {},
+unmetSteps: null,
 imageTransforms: {},
 battlePictureScales: {},
 battlePictureOffsets: {},
@@ -2585,7 +2633,7 @@ function advStep(a,characters,clearReward=DEFAULT_BATTLE_CLEAR_REWARD,rng=Math.r
  if(advInt(a.playerHp)<=0n){a.playerHp=String(advMaxHp(a));a.monsterHp=String(advMonsterHp(a));a.turn=0;}
  a.turn=(a.turn+1)%4; // 舊存檔欄位保留，不再決定暴擊。
  const playerMiss=rng()<cfg.playerMiss/100,crit=!playerMiss&&rng()<cfg.playerCrit/100,hit=playerMiss?0n:advRollDamage(advDamage(a,characters),rng,cfg.playerMin,cfg.playerMax,crit?cfg.playerCritMult:1),enemy=advInt(a.monsterHp);
- if(hit>=enemy){const coins=advReward(a),cleared=advPositive(a.stage),oldMax=advPositive(a.maxStage);a.gold=String(advInt(a.gold)+coins);a.kills=String(advInt(a.kills)+1n);a.stage=String(cleared+1n);let steps=0n;if(advPositive(a.stage)>oldMax){a.maxStage=a.stage;if(cleared%10n===0n){steps=BigInt(normalizeBattleClearReward(clearReward));}}a.monsterHp=String(advMonsterHp(a));a.playerHp=String(advMaxHp(a));a.turn=0;return {type:'win',hit,crit,playerMiss,monsterMiss:false,monsterCrit:false,hurt:0n,coins,steps,cleared};}
+ if(hit>=enemy){const coins=advReward(a),cleared=advPositive(a.stage),oldMax=advPositive(a.maxStage);a.gold=String(advInt(a.gold)+coins);a.kills=String(advInt(a.kills)+1n);a.stage=String(cleared+1n);let steps=0n,firstMilestone=false;if(advPositive(a.stage)>oldMax){a.maxStage=a.stage;if(cleared%10n===0n){firstMilestone=true;steps=BigInt(normalizeBattleClearReward(clearReward));}}a.monsterHp=String(advMonsterHp(a));a.playerHp=String(advMaxHp(a));a.turn=0;return {type:'win',hit,crit,playerMiss,monsterMiss:false,monsterCrit:false,hurt:0n,coins,steps,cleared,firstMilestone};}
  a.monsterHp=String(enemy-hit);const hp=advInt(a.playerHp),monsterMiss=rng()<cfg.monsterMiss/100,monsterCrit=!monsterMiss&&rng()<cfg.monsterCrit/100,hurt=monsterMiss?0n:advRollDamage(advMonsterAttack(a),rng,cfg.monsterMin,cfg.monsterMax,monsterCrit?cfg.monsterCritMult:1);
  if(hurt>=hp){a.playerHp='0';a.deaths=String(advInt(a.deaths)+1n);a.stageDeaths['s'+a.stage]=String(advCurrentDeaths(a)+1n);a.retry=2;const coins=advFailureReward(a);a.gold=String(advInt(a.gold)+coins);return {type:'death',hit,crit,playerMiss,monsterMiss,monsterCrit,hurt,coins};}
  a.playerHp=String(hp-hurt);return {type:'hit',hit,crit,playerMiss,monsterMiss,monsterCrit,hurt};
@@ -2633,10 +2681,14 @@ function advAdvance(now=Date.now(),silent=false){
  if(r?.type==='death'){advMessage='戰敗！金幣 +'+advFormat(r.coins)+'，重打本關';}
  else if(r?.type==='win'||oldStage!==a.stage){
   advMessage='關卡突破！金幣 +'+advFormat(r.coins);
-  if(r.steps>0n){
-   // 關卡及抽卡餘額同一份存檔立即入帳，不計入實際運動紀錄。
-   state.bankSteps+=Number(r.steps);
-   advRewardMessage='首次通過第 '+advFormat(r.cleared)+' 關！抽卡步數 +'+r.steps.toLocaleString('en-US')+' 步';advRewardUntil=now+4500;
+  if(r.firstMilestone){
+   // 同一份存檔寫入首通紀錄、抽卡獎勵及未達成步數扣除，避免重複領取。
+   if(canSettleUnmet())settleUnmetSteps(state);
+   else if(state.unmetSteps)settleUnmetSteps(state,getTodayKey(),false);
+   const deducted=deductUnmetSteps(state),parts=[];
+   if(r.steps>0n){state.bankSteps+=Number(r.steps);parts.push('抽卡 +'+r.steps.toLocaleString('en-US')+' 步');}
+   if(deducted>0)parts.push('未達成 −'+deducted.toLocaleString('en-US')+' 步');
+   if(parts.length){advRewardMessage='首通 '+advFormat(r.cleared)+' 關！'+parts.join(' · ');advRewardUntil=now+4500;}
    advCheckpoint();renderTopBar();renderGachaMachine();
   }
  }else if(r?.type==='retry'){advMessage='重新挑戰本關';}
@@ -2821,6 +2873,7 @@ function normalizeSave(raw){
  out.battleClearReward=normalizeBattleClearReward(p.battleClearReward);
  out.battleRandom=normalizeBattleRandom(p.battleRandom);
  out.dailyRewardClaims=normalizeDailyRewardClaims(p.dailyRewardClaims);
+ out.unmetSteps=normalizeUnmet(p.unmetSteps);
  out.adventure=normalizeAdventure(p.adventure);
  out.monsterCatalog=normalizeMonsters(p.monsterCatalog);
  out.characters=list.map((c,i)=>{
@@ -2895,7 +2948,7 @@ function scheduleCloudPush(delay=5000){
 function bindAutoCloud(){
  window.addEventListener('online',()=>{cloudRetryDelay=0;if(cloudWorkPending())kickCloud(0);});
  // 涵蓋圖片處理、短暫網路失敗、瀏覽器重新取得前景等情況。
- setInterval(()=>{if(document.visibilityState==='visible'&&cloudWorkPending())scheduleCloudPush();},5000);
+ setInterval(()=>{if(document.visibilityState==='visible'){checkUnmetSteps();if(cloudWorkPending())scheduleCloudPush();}},5000);
 }
 async function pushCloud(force=false,silent=false){
  if(cloudBusy||imageBusy||(cloudConflict&&!force))return false;
@@ -2946,7 +2999,7 @@ async function pullCloud(force=false,silent=false){
   if(healthChanged)resetLiveSensorSteps();
   const previousState=state;state=next;if(!localPersist()){state=previousState;throw Error('本機儲存失敗，未取代原存檔');}cloudReady=true;cloudSucceeded();setMeta({remoteStamp:Number(data.updatedAt||0),pendingWriteId:null,dirty:adventureNeedsMigration(data.adventure)});rewardCheck=true;applyPendingHealth();renderAll();
   const v=await verifyImages();const msg=v.failed?`資料已下載，${v.failed}/${v.total} 張圖片載入失敗`:`雲端已同步 · ${v.total} 張圖片已載入`;cloudStatus(msg);if(!silent)showToast(msg,v.failed?'error':'success');return true;
- }catch(e){cloudFailed(e);cloudStatus('讀取失敗：'+e.message);if(!silent)showToast(e.message,'error');return false;}finally{cloudBusy=false;const applied=applyPendingHealth();if(rewardCheck||applied)checkTodayGoalReward();updateCloudBadge();if(cloudWorkPending())scheduleCloudPush();}
+ }catch(e){cloudFailed(e);cloudStatus('讀取失敗：'+e.message);if(!silent)showToast(e.message,'error');return false;}finally{cloudBusy=false;const applied=applyPendingHealth();if(rewardCheck||applied)checkTodayGoalReward();else checkUnmetSteps();updateCloudBadge();if(cloudWorkPending())scheduleCloudPush();}
 }
 // 將舊版 IndexedDB 中未上傳的圖片找回，不刪除原資料。
 async function recoverLegacyImages(){
@@ -2996,6 +3049,7 @@ function applyPendingHealth(){
  if(h?.day===p.day&&Number(h.capturedAt||0)>p.capturedAt){clearHealthSample(p);return false;}
  if(h?.day===p.day&&h.capturedAt===p.capturedAt&&h.steps===p.steps&&state.healthStepsByDay[p.day]===p.steps&&state.healthLegacyCredits[p.day]===undefined)return false;
  const diff=applyHealthTotal(state,p.day,p.steps);
+ correctUnmetDay(state,p.day);
  state.lastHealthSync={day:p.day,timeStr:new Date(p.capturedAt).toLocaleString(),capturedAt:p.capturedAt,steps:p.steps,added:diff};
  resetLiveSensorSteps();
  const awarded=saveState();renderAll();
@@ -3031,15 +3085,17 @@ if(originalBattleSave&&adventureNeedsMigration(originalBattleSave.adventure)){
  if(!readJSON(key))storeJSON(key,originalBattleSave.adventure);
 }
 function saveState(){
+ if(canSettleUnmet())settleUnmetSteps(state);
  const awarded=!conflictGateActive()&&grantDailyGoalReward(state,getTodayKey());
  revision++;state.updatedAt=Date.now();setMeta({dirty:true});
  if(!localPersist())showToast('本機儲存空間不足，請勿關閉網頁','error');
  else if(awarded)showToast('🎉 今日達標！能量 +100 · 👟 +500 步','success');
- scheduleCloudPush();updateCloudBadge();return awarded;
+ scheduleCloudPush();updateCloudBadge();setText('unmet-steps-display',unmetBalance(state).toLocaleString());return awarded;
 }
 function checkTodayGoalReward(){
  if(conflictGateActive())return;
  if(dailyGoalRewardDue(state,getTodayKey())){saveState();renderAll();}
+ checkUnmetSteps();
 }
 // ==========================================
 // 3. 角色、服飾、縮放與計步數值輔助函式
@@ -3476,6 +3532,8 @@ updateDiagUI();
 }
 function renderTopBar() {
 setText('bank-steps-display', state.bankSteps.toLocaleString());
+setText('unmet-steps-display',unmetBalance(state).toLocaleString());
+const debtPill=$('unmet-steps-pill');if(debtPill)debtPill.title='未達成步數 '+unmetBalance(state).toLocaleString()+' 步（不含今日）；每十關首通隨機扣除 10～100 步';
 const btn = $('btn-sensor-toggle');
 if (btn) btn.classList.toggle('active', sensorActive);
 const live=getLiveSensorSteps();
@@ -4470,6 +4528,7 @@ on('btn-save-goal', 'click', () => {
 const inp = $('input-daily-goal');
 const v = parseInt(inp ? inp.value : '0', 10);
 if (!v || v < 500) { showToast('每日目標最少為 500 步', 'error'); return; }
+if(canSettleUnmet()||state.unmetSteps)settleUnmetSteps(state,getTodayKey(),canSettleUnmet());
 state.dailyGoal = v;
 const awarded=saveState();
 renderAll();
@@ -4534,9 +4593,11 @@ if(selectedDateKey===getTodayKey()){closeModal('modal-day-edit');showToast('今�
 const inp = $('input-day-steps');
 const chk = $('check-sync-bank');
 const newVal = Math.max(0, parseInt(inp ? inp.value : '0', 10) || 0);
+if(canSettleUnmet()||state.unmetSteps)settleUnmetSteps(state,getTodayKey(),canSettleUnmet());
 const diff = newVal - (state.dailySteps[selectedDateKey] || 0);
 if (newVal === 0) delete state.dailySteps[selectedDateKey];
 else state.dailySteps[selectedDateKey] = newVal;
+correctUnmetDay(state,selectedDateKey);
 if (chk && chk.checked && diff !== 0) {
 state.bankSteps = Math.max(0, state.bankSteps + diff);
 }
