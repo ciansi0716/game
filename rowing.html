@@ -1748,7 +1748,7 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 已收錄 0 / 8
 </div>
 </div>
-<button id="btn-toggle-roster" class="outline-btn" type="button">修改</button>
+<button id="btn-toggle-roster" class="outline-btn" type="button">查看</button>
 </div>
 <div id="roster-collapse-body" class="roster-collapse-body">
 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px;">
@@ -2499,10 +2499,10 @@ const ADV_PROFILE_KEYS=['stage','atk','hp','goldLv','kills','deaths','stageDeath
 function normalizeStageDeaths(raw){const out={};if(raw&&typeof raw==='object'){for(const [key,count] of Object.entries(raw)){const stage=key.replace(/^s/,'');if(/^[1-9]\d*$/.test(stage)&&advInt(count)>0n)out['s'+stage]=String(advInt(count));}}return out;}
 function advCurrentDeaths(a){return advInt(a.stageDeaths?.['s'+a.stage]);}
 function advResetStamp(p){const n=Number(p?.heroResetAt||0);return Number.isSafeInteger(n)&&n>0?n:0;}
-function advProfile(raw){const p=raw&&typeof raw==='object'?raw:{};const a={stage:String(advPositive(p.stage)),atk:String(advPositive(p.atk)),hp:String(advPositive(p.hp)),goldLv:String(advPositive(p.goldLv)),gold:String(advInt(p.gold)),kills:String(advInt(p.kills)),deaths:String(advInt(p.deaths)),stageDeaths:normalizeStageDeaths(p.stageDeaths),playerHp:String(advInt(p.playerHp,0n)),monsterHp:String(advInt(p.monsterHp,0n)),turn:Math.max(0,Math.min(3,Math.floor(Number(p.turn)||0))),retry:Math.max(0,Math.min(2,Math.floor(Number(p.retry)||0))),maxStage:String(advPositive(p.maxStage||p.stage)),balanceVersion:7,heroResetAt:advResetStamp(p),...rpgProfile(p)};if(advPositive(a.maxStage)<advPositive(a.stage))a.maxStage=a.stage;const oldBalance=Number(p.balanceVersion);const fresh=!p.stage||(![4,5,6,7].includes(oldBalance));if(fresh){a.turn=0;a.healTurn=0;a.retry=0;}else if(oldBalance===4&&advInt(a.playerHp)>0n){/* 保留已受傷量，僅補上新舊最大生命差。 */a.playerHp=String(advInt(a.playerHp)+6n*(advPositive(a.hp)-1n));}if(fresh||advInt(a.playerHp)>advMaxHp(a))a.playerHp=String(advMaxHp(a));if(!fresh&&oldBalance<6&&advInt(a.monsterHp)>0n){const oldMax=85n+15n*advPositive(a.stage),remaining=advInt(a.monsterHp);a.monsterHp=String(((remaining>oldMax?oldMax:remaining)*advMonsterHp(a)+oldMax-1n)/oldMax);}if(!fresh&&oldBalance===6&&advInt(a.monsterHp)>0n){const oldMax=260n+38n*(advPositive(a.stage)-1n);a.monsterHp=String(rpgCeil(advInt(a.monsterHp)*advMonsterHp(a),oldMax));}if(fresh||advInt(a.monsterHp)<=0n||advInt(a.monsterHp)>advMonsterHp(a))a.monsterHp=String(advMonsterHp(a));return a;}
+function advProfile(raw){const p=raw&&typeof raw==='object'?raw:{};const a={stage:String(advPositive(p.stage)),atk:String(advPositive(p.atk)),hp:String(advPositive(p.hp)),goldLv:String(advPositive(p.goldLv)),gold:String(advInt(p.gold)),kills:String(advInt(p.kills)),deaths:String(advInt(p.deaths)),stageDeaths:normalizeStageDeaths(p.stageDeaths),playerHp:String(advInt(p.playerHp,0n)),monsterHp:String(advInt(p.monsterHp,0n)),turn:Math.max(0,Math.min(3,Math.floor(Number(p.turn)||0))),retry:Math.max(0,Math.min(2,Math.floor(Number(p.retry)||0))),maxStage:String(advPositive(p.maxStage||p.stage)),balanceVersion:8,heroResetAt:advResetStamp(p),...rpgProfile(p)};if(advPositive(a.maxStage)<advPositive(a.stage))a.maxStage=a.stage;const oldBalance=Number(p.balanceVersion);const fresh=!p.stage||(![4,5,6,7,8].includes(oldBalance));if(fresh){a.turn=0;a.healTurn=0;a.retry=0;}else if(oldBalance===4&&advInt(a.playerHp)>0n){/* 保留已受傷量，僅補上新舊最大生命差。 */a.playerHp=String(advInt(a.playerHp)+6n*(advPositive(a.hp)-1n));}if(fresh||advInt(a.playerHp)>advMaxHp(a))a.playerHp=String(advMaxHp(a));if(!fresh&&oldBalance<6&&advInt(a.monsterHp)>0n){const oldMax=85n+15n*advPositive(a.stage),remaining=advInt(a.monsterHp);a.monsterHp=String(((remaining>oldMax?oldMax:remaining)*advMonsterHp(a)+oldMax-1n)/oldMax);}if(!fresh&&oldBalance===6&&advInt(a.monsterHp)>0n){const oldMax=260n+38n*(advPositive(a.stage)-1n);a.monsterHp=String(rpgCeil(advInt(a.monsterHp)*advMonsterHp(a),oldMax));}if(!fresh&&oldBalance===7&&advInt(a.monsterHp)>0n){const oldMax=advMonsterHpV7(a),remaining=advInt(a.monsterHp);a.monsterHp=String(rpgCeil((remaining>oldMax?oldMax:remaining)*advMonsterHp(a),oldMax));}if(fresh||advInt(a.monsterHp)<=0n||advInt(a.monsterHp)>advMonsterHp(a))a.monsterHp=String(advMonsterHp(a));return a;}
 // 舊重置版本號只作為相容標記。任何讀檔、部署更新都不得清空戰鬥資料。
 const ADV_RESET_VERSION = 2;
-function adventureNeedsMigration(raw){return !!raw&&typeof raw==='object'&&(Number(raw.resetVersion||0)<ADV_RESET_VERSION||Number(raw.balanceVersion||0)<7||(!Array.isArray(raw.profiles)&&raw.profiles&&typeof raw.profiles==='object'));}
+function adventureNeedsMigration(raw){return !!raw&&typeof raw==='object'&&(Number(raw.resetVersion||0)<ADV_RESET_VERSION||Number(raw.balanceVersion||0)<8||(!Array.isArray(raw.profiles)&&raw.profiles&&typeof raw.profiles==='object'));}
 function normalizeAdventure(raw){
  const p=raw&&typeof raw==='object'?raw:{};
  const heroId=typeof p.heroId==='string'?p.heroId:'';
@@ -2537,12 +2537,44 @@ function removeOwnedCharacter(s,id,now=Date.now()){const c=s.characters.find(x=>
 function canRemoveOwnedCharacter(){return currentView==='settings'&&!conflictGateActive()&&advReady&&advHasCloudBase()&&!imageBusy&&!resetInProgress&&(!cloudBusy||advBackgroundPush);}
 function advSetStage(a,value){const s=String(value).trim();if(!/^\d+$/.test(s)||advInt(s)<1n)return false;const n=advInt(s);if(n>advPositive(a.maxStage))return false;a.stage=String(n);a.playerHp=String(advMaxHp(a));a.monsterHp=String(advMonsterHp(a));a.retry=0;a.turn=0;a.healTurn=0;return true;}
 const MONSTER_DEFAULTS=[['slime','🟢','史萊姆'],['bat','🦇','暗影蝙蝠'],['wolf','🐺','疾風魔狼'],['ghost','👻','幽靈'],['scorpion','🦂','魔蠍'],['ogre','👹','惡鬼'],['dragon','🐲','幼龍'],['spider','🕷️','魔蛛'],['skeleton','💀','骸骨戰士'],['boss','🐉','深淵巨龍']];
+function monsterRows(raw){
+ if(Array.isArray(raw))return raw.filter(Boolean);
+ if(!raw||typeof raw!=='object')return null;
+ return Object.entries(raw).map(([id,v])=>v&&typeof v==='object'?{...v,id:typeof v.id==='string'?v.id:id}:null).filter(Boolean);
+}
+function monsterCatalogRevision(raw){const n=Number(raw?.monsterCatalogRevision||0);return Number.isSafeInteger(n)&&n>0?n:0;}
+function validMonsterCatalog(raw){
+ const rows=monsterRows(raw);if(!rows||!rows.length)return false;
+ const ids=new Set();for(const m of rows){if(!m||typeof m.id!=='string'||! /^[A-Za-z0-9_-]{1,160}$/.test(m.id)||ids.has(m.id))return false;ids.add(m.id);}
+ return rows.some(m=>m.id==='boss'||m.boss===true)&&rows.some(m=>m.id!=='boss'&&m.boss!==true);
+}
+// 圖鑑版本獨立於運動及戰鬥存檔。只接受完整圖鑑，新版本優先；明確刪除不合併回舊項目。
+function monsterCatalogLoses(previous,incoming){
+ if(!validMonsterCatalog(previous?.monsterCatalog))return false;
+ if(!validMonsterCatalog(incoming?.monsterCatalog))return true;
+ const next=new Map(normalizeMonsters(incoming.monsterCatalog).map(m=>[m.id,m]));
+ return normalizeMonsters(previous.monsterCatalog).some(m=>{const n=next.get(m.id);return !n||((m.imageUrl||m.driveFileId)&&!(n.imageUrl||n.driveFileId));});
+}
+function preserveMonsterCatalog(target,source,preferSource=false){
+ const sourceOK=validMonsterCatalog(source?.monsterCatalog),targetOK=validMonsterCatalog(target?.monsterCatalog);
+ const sv=monsterCatalogRevision(source),tv=monsterCatalogRevision(target);
+ if(!sourceOK&&sv>tv)throw Error('較新版怪物圖鑑格式不完整，已停止覆蓋');
+ let useSource=sourceOK&&(!targetOK||sv>tv||(sv===tv&&preferSource));
+ if(sourceOK&&targetOK&&sv===tv&&sv>0){
+  const sourceLoses=monsterCatalogLoses(target,source),targetLoses=monsterCatalogLoses(source,target);
+  if(sourceLoses&&targetLoses)throw Error('同版本怪物圖鑑資料不一致，已停止覆蓋');
+  if(sourceLoses)useSource=false;else if(targetLoses)useSource=true;
+ }
+ if(useSource){target.monsterCatalog=normalizeMonsters(source.monsterCatalog);target.monsterCatalogRevision=sv;}
+ return target;
+}
+function touchMonsterCatalog(player){player.monsterCatalogRevision=Math.max(Date.now(),monsterCatalogRevision(player)+1);}
 function normalizeMonsters(raw){
- const list=Array.isArray(raw)?raw:[],defaults=new Map(MONSTER_DEFAULTS.map(r=>[r[0],r])),seen=new Set(),out=[];
+ const rows=monsterRows(raw),list=rows||[],defaults=new Map(MONSTER_DEFAULTS.map(r=>[r[0],r])),seen=new Set(),out=[];
  function add(r,id,emoji,name,boss){const v=imageRecord(r||{});out.push({id,emoji,name:cleanCharacterName(r?.name)||name,boss,imageUrl:v.imageUrl,driveFileId:v.driveFileId});seen.add(id);}
  // 只有尚未建立圖鑑的舊存檔才補入預設怪物；已儲存的清單是權威資料，不復活已刪除的預設怪物。
- if(!Array.isArray(raw)){for(const [id,emoji,name] of MONSTER_DEFAULTS)add(null,id,emoji,name,id==='boss');return out;}
- for(const r of list){if(!r||typeof r.id!=='string'||seen.has(r.id))continue;const def=defaults.get(r.id);if(def){add(r,r.id,def[1],def[2],r.id==='boss');continue;}if(!/^m_[A-Za-z0-9_-]+$/.test(r.id))continue;const boss=r.boss===true;add(r,r.id,boss?'🐉':'👾',boss?'新頭目':'新怪物',boss);}
+ if(rows===null){for(const [id,emoji,name] of MONSTER_DEFAULTS)add(null,id,emoji,name,id==='boss');return out;}
+ for(const r of list){if(!r||typeof r.id!=='string'||seen.has(r.id))continue;const def=defaults.get(r.id);if(def){add(r,r.id,def[1],def[2],r.id==='boss');continue;}if(!/^[A-Za-z0-9_-]{1,160}$/.test(r.id))continue;const boss=r.boss===true;add(r,r.id,boss?'🐉':'👾',boss?'新頭目':'新怪物',boss);}
  return out;
 }
 // 普通與頭目分開輪替；頭目關不消耗普通怪物的輪替序號。
@@ -2551,7 +2583,8 @@ function monsterForStage(catalog,value){const stage=advPositive(value),boss=stag
 // 高金幣測試數值正式版：保留角色成長和升級費用，套用測試怪物難度及金幣倍率。
 function advAttack(a){const l=advPositive(a.atk);return 14n+6n*l;}
 function advMaxHp(a){const l=advPositive(a.hp);return rpgScale(84n+18n*l,rpgGear(a,1),rpgSkill(a,1));}
-function advMonsterHp(a){return rpgCeil((260n+38n*(advPositive(a.stage)-1n))*(20000n+35n*rpgRamp(a)),20000n);}
+function advMonsterHpV7(a){return rpgCeil((260n+38n*(advPositive(a.stage)-1n))*(20000n+35n*rpgRamp(a)),20000n);}
+function advMonsterHp(a){const normal=rpgCeil((260n+38n*(advPositive(a.stage)-1n))*(20000n+35n*rpgRamp(a))*125n,2000000n);return normal*(advPositive(a.stage)%10n===0n?2n:1n);}
 function advMonsterAttack(a){const n=advPositive(a.stage)+6n;return rpgCeil((n>12n?n:12n)*(20000n+15n*rpgRamp(a)),20000n);}
 function advReward(a){const s=advPositive(a.stage),l=advPositive(a.goldLv);return rpgCoins(((12n+2n*s+3n*l)*(s%10n===0n?2n:1n)*(100n+s)*3n+99n)/100n,a,true);}
 function advFailureReward(a){const s=advPositive(a.stage),l=advPositive(a.goldLv);return rpgCoins(((8n+s+2n*(l-1n))*6n*(100n+s)+99n)/100n,a,false);}
@@ -2721,7 +2754,7 @@ function normalizeSave(raw){
  out.battleRandom=normalizeBattleRandom(p.battleRandom);
  out.dailyRewardClaims=normalizeDailyRewardClaims(p.dailyRewardClaims);
  out.adventure=normalizeAdventure(p.adventure);out.equipmentInventory=rpgInventory(p.equipmentInventory);out.equipmentTickets=String(advInt(p.equipmentTickets));out.specialWeapons=rpgCatalog(p.specialWeapons);
- out.monsterCatalog=normalizeMonsters(p.monsterCatalog);
+ out.monsterCatalog=normalizeMonsters(p.monsterCatalog);out.monsterCatalogRevision=monsterCatalogRevision(p);
  out.activity="rowing"; out.dailyGoal=Math.max(500,Math.floor(Number(out.dailyGoal)||5000));
  out.characters=list.map((c,i)=>{
   const id=String(c.id||'legacy_'+i), old=imageRecord(c);
@@ -2841,7 +2874,9 @@ async function pullCloud(force=false,silent=false){
    if(dirty&&cloudMeta.remoteStamp===stamp){mergeSharedCatalog(state,catalog);localPersist();cloudReady=true;cloudSucceeded();retry=true;rewardCheck=true;renderAll();cloudStatus('圖鑑已更新；正在保留並同步本機划船進度');return true;}
    showCloudConflict('本機與雲端划船進度不同，請選擇保留本機或下載雲端');cloudStatus('本機與雲端划船進度不同，請選擇保留本機或下載雲端');return false;
   }
-  const next=mergeSharedCatalog(data?normalizeSave(data):(!force?state:normalizeSave(null)),catalog);
+  const next=data?normalizeSave(data):(!force?state:normalizeSave(null));
+  if(!newerReset){const chosen={monsterCatalog:state.monsterCatalog,monsterCatalogRevision:monsterCatalogRevision(state)};preserveMonsterCatalog(chosen,data,true);next.monsterCatalog=chosen.monsterCatalog;next.monsterCatalogRevision=chosen.monsterCatalogRevision;}
+  mergeSharedCatalog(next,catalog);
   if(!force&&!newerReset&&data&&(advWouldRegress(state.adventure,next.adventure)||rpgWouldLoseInventory(state,next))){throw cloudVersionConflict('雲端戰鬥資料較少或缺失，已保留本機。請確認要保留哪份存檔');}
   if(data||force){if(!storeJSON(STORAGE_KEY+'_backup',state))throw Error('本機備份失敗，未覆蓋');}
   const previousState=state;state=next;if(!localPersist()){state=previousState;throw Error('本機儲存失敗，未取代原存檔');}cloudReady=true;cloudSucceeded();setMeta({remoteStamp:stamp,pendingWriteId:null,dirty:!data||adventureNeedsMigration(data.adventure)});rewardCheck=true;renderAll();
@@ -2861,7 +2896,9 @@ function mergeSharedCatalog(player, source) {
   return {...c,count:old?.count||0,activeOutfitId:active.id,outfits};
  });
  player.characters=next;
- player.monsterCatalog=normalizeMonsters(source.monsterCatalog);player.specialWeapons=rpgCatalog(source.specialWeapons);
+ 
+ preserveMonsterCatalog(player,source,true);
+ player.specialWeapons=rpgCatalog(source.specialWeapons);
  if(!next.some(c=>c.id===player.selectedOwnedId&&c.count>0))player.selectedOwnedId=null;
  return player;
 }
@@ -2886,7 +2923,8 @@ const RPG_ADV_VIEWS=['adventure','rpg-equip','rpg-draw','rpg-tree'];
 let rpgFilter=-1,rpgSelectedSkill=0,rpgDrawResults=[],rpgCatalogOpen=false,rpgEditId='',rpgLastCatalog='';
 function rpgIsAdventure(){return RPG_ADV_VIEWS.includes(currentView);}
 function rpgHeader(){if(!$('rpg-header'))return;setText('rpg-gold',advFormat(state.adventure.gold));setText('rpg-tickets',advFormat(state.equipmentTickets));setText('rpg-points',advFormat(state.adventure.skillPoints));}
-function rpgMode(){const active=rpgIsAdventure();document.querySelector('.app-shell').classList.toggle('rpg-mode',active);rpgHeader();}
+let rpgSettingsOpen=false;
+function rpgMode(){const active=rpgIsAdventure()||(currentView==='settings'&&rpgSettingsOpen);document.querySelector('.app-shell').classList.toggle('rpg-mode',active);const btn=$('btn-top-settings'),host=active?$('rpg-header'):document.querySelector('.top-right-group');if(btn.parentElement!==host){if(active)host.append(btn);else host.prepend(btn);}rpgHeader();}
 function rpgName(id){const c=state.characters.find(x=>x.id===id);return c?getCharacterName(c):'未收錄角色';}
 function rpgItemName(i){return i.r==='SSR'?rpgName(i.ownerId)+'專武':({R:['鐵劍','皮革護甲','水晶項鍊','銀戒指','輕便短靴','幸運符'],SR:['月光之刃','薔薇護甲','星輝項鍊','精靈戒指','疾風之靴','祝福水晶']})[i.r][i.k];}
 function rpgEffect(i){return RPG_EFFECTS[i.k]+' +'+RPG_VALUES[i.r][i.k]+'%';}
@@ -2908,6 +2946,9 @@ function rpgBind(){on('rpg-catalog-toggle','click',()=>{rpgCatalogOpen=!rpgCatal
 
 function loadState(){const raw=readJSON(STORAGE_KEY);return normalizeSave(raw?.activity==='rowing'?raw:null);}
 let state=loadState();
+
+
+
 // 只儲存已存在的本機存檔，不製造新的時間戳或雲端衝突。
 // 只轉換格式，不重置。保留原始本機存檔；等待雲端版本檢查後再寫入。
 const originalBattleSave=readJSON(STORAGE_KEY);
@@ -3067,6 +3108,8 @@ confirmCallback = cb;
 openModal('modal-confirm');
 }
 function switchView(target) {
+if(conflictGateActive()&&target!=='home')return;
+if(target==='settings')rpgSettingsOpen=rpgIsAdventure()||(currentView==='settings'&&rpgSettingsOpen);else rpgSettingsOpen=false;
 if(rpgIsAdventure()&&!RPG_ADV_VIEWS.includes(target)){advPaused=true;advResetClock();advCheckpoint();}
 
 if(conflictGateActive()&&target!=='home')return;
