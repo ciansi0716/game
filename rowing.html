@@ -1433,6 +1433,10 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 .original-image-tools .outline-btn {color:#fff;border-color:#bca9bb;}
 #original-image-info {font-size:11px;color:#e1cfe0;text-align:center;padding:4px;}
 
+
+/* RPG mode: same theme, separate resource bar and navigation */
+#rpg-header{display:none;flex:1;gap:6px;align-items:center}#rpg-header .bank-pill{flex:1;text-align:center;min-width:0;padding:4px 6px}#rpg-header .bank-pill span:last-child{font-size:15px;overflow-wrap:anywhere}.rpg-mode .top-bar> :not(#rpg-header){display:none!important}.rpg-mode #rpg-header{display:flex}.rpg-mode .bottom-nav{grid-template-columns:repeat(5,minmax(0,1fr))}.rpg-mode .bottom-nav .sport-nav{display:none}.bottom-nav .rpg-nav{display:none}.rpg-mode .bottom-nav .rpg-nav{display:flex}.rpg-mode #adv-gold{display:none}.rpg-grid2,.rpg-grid3,.rpg-grid4,.rpg-grid6{display:grid;gap:6px;margin:6px 0}.rpg-grid2{grid-template-columns:repeat(2,minmax(0,1fr))}.rpg-grid3{grid-template-columns:repeat(3,minmax(0,1fr))}.rpg-grid4{grid-template-columns:repeat(4,minmax(0,1fr))}.rpg-grid6{grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}.rpg-item,.rpg-node,.rpg-slot,.rpg-hero-card{position:relative;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:5px 2px;color:var(--text-main,var(--pink-soft));background:rgba(145,100,150,.12);border:1px solid rgba(180,130,170,.45);border-radius:8px;font:inherit;text-align:center;cursor:pointer}.rpg-item{height:76px;overflow:hidden}.rpg-item img{width:100%;height:42px;object-fit:contain}.rpg-item small,.rpg-slot small,.rpg-node small{font-size:10px;line-height:1.2}.rpg-item.R{border-color:#819fbc}.rpg-item.SR{border-color:#a484cf}.rpg-item.SSR{border-color:#d3b168}.rpg-item.R>small:first-child{color:#86a9d0}.rpg-item.SR>small:first-child{color:#b38be3}.rpg-item.SSR>small:first-child{color:#d3ab58}.rpg-used{position:absolute;right:3px;top:2px;color:#73c79a;font-weight:bold}.rpg-icon{font-size:24px;line-height:1.1}.rpg-slot{min-height:49px}.rpg-slot .rpg-icon{font-size:18px}.rpg-node{min-height:68px}.rpg-node strong{font-size:11px}.rpg-node.locked{opacity:.48}.rpg-node.chosen,.rpg-slot.chosen{outline:2px solid var(--pink);outline-offset:-2px}.rpg-arrow{text-align:center;color:var(--text-sub);opacity:.45;font-size:20px;line-height:20px}.rpg-arrow.lit{opacity:1;color:var(--pink)}.rpg-big-icon{text-align:center;font-size:42px}.rpg-draw-banner{text-align:center;padding:18px 8px}.rpg-preview{display:block;max-width:100%;max-height:260px;object-fit:contain;margin:8px auto;cursor:pointer}.rpg-preview[hidden]{display:none}.rpg-hero-card img{height:90px;width:100%;object-fit:contain}.rpg-hero-card strong{font-size:11px;overflow-wrap:anywhere}.rpg-modal-body{padding:10px;display:flex;flex-direction:column;gap:8px}.rpg-editor-file{max-width:100%}.rpg-mode .nav-tab{font-size:10px}.rpg-mode #adv-open-bag{white-space:nowrap}.rpg-mode #rpg-costume-toggle{font-size:10px;padding:4px 6px}.rpg-mode #rpg-costume-toggle[hidden]{display:none}
+
 </style>
 </head>
 <body>
@@ -1458,7 +1462,7 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 <span id="bank-steps-display">0</span>
 </div>
 </div>
-</header>
+<div id="rpg-header"><div class="bank-pill"><span class="bank-label">🪙 金幣</span><span id="rpg-gold">0</span></div><div class="bank-pill"><span class="bank-label">🎟 裝備券</span><span id="rpg-tickets">0</span></div><div class="bank-pill"><span class="bank-label">✨ 技能點</span><span id="rpg-points">0</span></div></div></header>
 <div class="lace-strip-down"></div>
 <!-- 頁面內容區 -->
 <main class="views-container">
@@ -1755,7 +1759,7 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 </div>
 </div>
 <div class="jirai-card"><div class="section-head"><div><div class="section-title">👾 怪物圖鑑</div><div id="monster-catalog-count" style="font-size:11px;color:var(--text-sub);margin-top:2px"></div></div><button id="btn-toggle-monsters" class="outline-btn" type="button">查看</button></div><div id="monster-catalog-body" class="roster-collapse-body"><div class="cal-note">普通怪物與每十關頭目分別輪替。共用走路版圖鑑；新增、刪除、名稱與圖片請在走路版管理後同步。</div><div style="display:flex;justify-content:flex-end;margin:8px 0"><a class="primary-sm-btn" href="./index.html" target="_blank" rel="noopener" style="text-decoration:none">前往走路版管理</a></div><div id="monster-catalog-grid" class="monster-catalog-grid"></div></div></div>
-<div class="jirai-card settings-box"><div class="section-title">☁️ 雲端同步</div><div id="settings-cloud-status" style="font-size:12px;overflow-wrap:anywhere">尚未同步</div><button id="btn-open-cloud" class="primary-sm-btn" type="button">雲端同步連線設定</button><div class="cal-note">與走路版共用圖鑑代碼（預設 main），但划船距離、能量、持有角色與服飾解鎖獨立儲存。</div></div>
+<div class="jirai-card"><div class="section-head"><div class="section-title">⚔️ SSR 專武圖鑑</div><button id="rpg-catalog-toggle" class="outline-btn" type="button">查看</button></div><div id="rpg-catalog-list" hidden></div></div><div class="jirai-card settings-box"><div class="section-title">☁️ 雲端同步</div><div id="settings-cloud-status" style="font-size:12px;overflow-wrap:anywhere">尚未同步</div><button id="btn-open-cloud" class="primary-sm-btn" type="button">雲端同步連線設定</button><div class="cal-note">與走路版共用圖鑑代碼（預設 main），但划船距離、能量、持有角色與服飾解鎖獨立儲存。</div></div>
 <!-- 划船與遊戲設定 -->
 <div class="jirai-card settings-box">
 <div class="section-title">⚙️ 划船與遊戲設定</div>
@@ -1812,7 +1816,7 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 <section id="view-adventure" class="view">
 <div id="adventure-board" class="view-inner">
 <div class="adv-head"><div id="adv-stage" class="adv-stage">第 1 關</div><button id="adv-save-state" type="button" class="outline-btn" style="font-size:10px;padding:3px 6px;white-space:nowrap" aria-label="查看雲端存檔狀態">等待連線</button><div id="adv-gold" class="adv-coins adv-gold-icon">100</div></div>
-<div class="adv-control"><button id="adv-open-bag" class="outline-btn adv-open-bag" type="button">🎒 背包選角</button><label for="adv-stage-input">關卡</label><input id="adv-stage-input" class="field-input adv-stage-input" type="text" inputmode="numeric" pattern="[0-9]+" placeholder="關數" aria-label="輸入關卡"/><button id="adv-go-stage" class="outline-btn" type="button">前往</button></div>
+<div class="adv-control"><button id="adv-open-bag" class="outline-btn adv-open-bag" type="button">🎒 選角</button><button id="rpg-costume-toggle" class="outline-btn" type="button" hidden>戰鬥服飾</button><label for="adv-stage-input">關卡</label><input id="adv-stage-input" class="field-input adv-stage-input" type="text" inputmode="numeric" pattern="[0-9]+" placeholder="關數" aria-label="輸入關卡"/><button id="adv-go-stage" class="outline-btn" type="button">前往</button></div>
 <div id="adv-arena" class="adv-arena">
 <div class="adv-fighter"><div id="adv-player-portrait" class="adv-portrait"><div id="adv-picture-player-window" class="adv-picture-window"><img id="adv-player-img" alt="出戰角色" hidden/><span id="adv-player-fallback" class="adv-fallback" style="display:block">🔒</span></div><div id="adv-player-fx" class="adv-fx"></div></div><div id="adv-player-name" class="adv-name">尚未獲得角色</div><div class="adv-hp"><i id="adv-player-hp"></i></div><div id="adv-player-hp-num" class="adv-hp-num"></div></div>
 <div class="adv-fighter enemy"><div id="adv-enemy-portrait" class="adv-portrait"><div id="adv-picture-monster-window" class="adv-picture-window"><img id="adv-monster-img" alt="怪物" hidden/><span id="adv-monster" class="adv-monster">🟢</span></div><div id="adv-fx" class="adv-fx"></div></div><div id="adv-monster-name" class="adv-name">史萊姆</div><div class="adv-hp"><i id="adv-monster-hp"></i></div><div id="adv-monster-hp-num" class="adv-hp-num"></div></div>
@@ -1833,30 +1837,30 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 </div>
 </div></section>
 
-</main>
+<section id="view-rpg-equip" class="view"><div class="view-inner" id="rpg-equip-body"></div></section><section id="view-rpg-draw" class="view"><div class="view-inner" id="rpg-draw-body"></div></section><section id="view-rpg-tree" class="view"><div class="view-inner" id="rpg-tree-body"></div></section></main>
 <div class="lace-strip-up"></div>
 <!-- 底部 4 分頁導覽列 -->
 <nav class="bottom-nav">
-<button class="nav-tab active" data-view="home" type="button">
+<button class="nav-tab sport-nav active" data-view="home" type="button">
 <span class="nav-icon">✨</span>
 <span>主頁</span>
 </button>
-<button class="nav-tab" data-view="calendar" type="button">
+<button class="nav-tab sport-nav" data-view="calendar" type="button">
 <span class="nav-icon">📅</span>
 <span>划船日曆</span>
 </button>
-<button class="nav-tab" data-view="adventure" type="button">
+<button class="nav-tab sport-nav" data-view="adventure" type="button">
 <span class="nav-icon">⚔️</span>
 <span>冒險</span>
 </button>
-<button class="nav-tab" data-view="bag" type="button">
+<button class="nav-tab sport-nav" data-view="bag" type="button">
 <span class="nav-icon">🎒</span>
 <span>背包</span>
 </button>
-</nav>
+<button class="nav-tab rpg-nav" data-view="adventure" type="button"><span class="nav-icon">⚔️</span><span>戰鬥</span></button><button class="nav-tab rpg-nav" data-view="rpg-equip" type="button"><span class="nav-icon">🛡️</span><span>裝備</span></button><button class="nav-tab rpg-nav" data-view="rpg-draw" type="button"><span class="nav-icon">🎁</span><span>抽裝備</span></button><button class="nav-tab rpg-nav" data-view="rpg-tree" type="button"><span class="nav-icon">🌳</span><span>技能樹</span></button><button class="nav-tab rpg-nav" data-view="home" type="button"><span class="nav-icon">↩️</span><span>返回</span></button></nav>
 </div>
 <!-- Toast 通知 -->
-<div id="toast" class="toast"></div>
+<div id="modal-rpg-detail" class="modal-backdrop"><div class="modal-card" role="dialog" aria-modal="true"><div class="modal-head"><div class="modal-title">裝備</div><button class="modal-close" data-close="modal-rpg-detail" type="button">×</button></div><div id="rpg-detail-body" class="rpg-modal-body"></div></div></div><div id="modal-rpg-hero" class="modal-backdrop"><div class="modal-card" role="dialog" aria-modal="true"><div class="modal-head"><div class="modal-title">選擇出戰角色</div><button class="modal-close" data-close="modal-rpg-hero" type="button">×</button></div><div id="rpg-hero-list" class="rpg-grid3" style="padding:8px"></div></div></div><div id="modal-rpg-editor" class="modal-backdrop"><div class="modal-card" role="dialog" aria-modal="true"><div class="modal-head"><div class="modal-title">SSR 專武圖鑑</div><button class="modal-close" data-close="modal-rpg-editor" type="button">×</button></div><div class="rpg-modal-body"><img id="rpg-editor-preview" class="rpg-preview" hidden alt="戰鬥服飾原圖"><label>專屬角色<select class="field-input" id="rpg-editor-hero"></select></label><label>戰鬥服飾圖片<input class="rpg-editor-file" id="rpg-editor-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label><div class="cal-note">SSR · 攻擊 +18%（固定）</div><button id="rpg-editor-save" class="primary-sm-btn" type="button">儲存專武</button></div></div></div><div id="toast" class="toast"></div>
 <!-- 彈窗：角色名稱、服飾與兌換解鎖 -->
 <div id="modal-monster-editor" class="modal-backdrop"><div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="monster-editor-title"><div class="modal-head"><div id="monster-editor-title" class="modal-title">怪物圖鑑</div><button class="modal-close" data-close="modal-monster-editor" type="button" aria-label="關閉">×</button></div><div class="monster-editor-preview"><img id="monster-editor-img" class="can-view-original" alt="怪物圖片" role="button" tabindex="0" aria-label="查看原圖" title="點擊查看原圖" hidden><span id="monster-editor-emoji" aria-hidden="true">👾</span></div><div id="monster-editor-name" style="font-weight:800;text-align:center;margin:10px 0;overflow-wrap:anywhere"></div><p class="cal-note">共用圖鑑，請至走路版新增、刪除或修改名稱及圖片。</p><div class="modal-actions"><button class="btn-full btn-secondary" data-close="modal-monster-editor" type="button">關閉</button></div></div></div>
 <div id="modal-char-outfits" class="modal-backdrop">
@@ -2463,14 +2467,42 @@ function appendCharacterName(parent,char){
 function advInt(v, fallback=0n){try{const s=String(v??'');return /^\d+$/.test(s)?BigInt(s):fallback;}catch{return fallback;}}
 function advPositive(v){const n=advInt(v,1n);return n>0n?n:1n;}
 
-const ADV_PROFILE_KEYS=['stage','atk','hp','goldLv','kills','deaths','stageDeaths','playerHp','monsterHp','turn','retry','maxStage','balanceVersion','gold','heroResetAt'];
+const RPG_READONLY=true;
+// 裝備及技能資料：固定數值、角色獨立配置；不變更原有存檔鍵。
+const RPG_PARTS=['武器','防具','項鍊','戒指','鞋子','飾品'], RPG_ICONS=['⚔️','🛡️','📿','💍','👢','🔮'], RPG_EFFECTS=['攻擊','生命','暴擊','命中','閃避','金幣'];
+const RPG_VALUES={R:[5,8,2,2,2,5],SR:[10,15,5,5,5,12],SSR:[18,0,0,0,0,0]};
+const RPG_SKILLS=['攻擊力','生命值','金幣收益','命中率','閃避率','戰敗金幣','暴擊率','生命回復','頭目金幣'],RPG_SKILL_ICONS=['⚔️','❤️','🪙','🎯','💨','🔥','💥','💗','👑'],RPG_SKILL_VALUES=[3,4,5,1,1,5,2,2,10];
+function rpgRows(v){return Array.isArray(v)?v:v&&typeof v==='object'?Object.values(v):[];}
+function rpgId(v){return typeof v==='string'&&/^[A-Za-z0-9_-]{1,180}$/.test(v)?v:'';}
+function rpgNewId(prefix){return prefix+'_'+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'_'+Math.random().toString(36).slice(2));}
+function rpgItem(x){if(!x||!rpgId(x.id)||!['R','SR','SSR'].includes(x.r)||!Number.isInteger(x.k)||x.k<0||x.k>5)return null; if(x.r==='SSR'&&(x.k!==0||!rpgId(x.specialId)||typeof x.ownerId!=='string'||!x.ownerId))return null;return {id:x.id,r:x.r,k:x.k,...(x.r==='SSR'?{specialId:x.specialId,ownerId:x.ownerId}:{})};}
+function rpgInventory(raw){const seen=new Set();return rpgRows(raw).map(rpgItem).filter(x=>x&&!seen.has(x.id)&&seen.add(x.id));}
+function rpgCatalog(raw){const seen=new Set();return rpgRows(raw).filter(x=>x&&rpgId(x.id)&&typeof x.heroId==='string'&&x.heroId&&!seen.has(x.id)&&seen.add(x.id)).map(x=>{const v=imageRecord(x);return {id:x.id,heroId:x.heroId,imageUrl:v.imageUrl,driveFileId:v.driveFileId};});}
+function rpgProfile(p){const gear={};for(const [k,x] of Object.entries(p.gear||{})){const i=rpgItem(x);if(i&&String(i.k)===k)gear[k]=i;}const levels=Array.from({length:9},(_,i)=>Math.min(5,Math.max(0,Math.floor(Number(p.skillLevels?.[i])||0))));return {gear,skillLevels:levels,skillPoints:String(advInt(p.skillPoints)),rpgMilestone:String(p.rpgMilestone==null?(advPositive(p.maxStage||p.stage)-1n)/10n:advInt(p.rpgMilestone)),battleCostume:p.battleCostume===true,healTurn:Math.max(0,Math.min(4,Math.floor(Number(p.healTurn)||0)))};}
+function rpgGear(a,k){const i=a.gear?.[k];return i?RPG_VALUES[i.r]?.[k]||0:0;}
+function rpgSkill(a,k){return (a.skillLevels?.[k]||0)*RPG_SKILL_VALUES[k];}
+function rpgScale(n,e,s){return n*BigInt(100+e)*BigInt(100+s)/10000n;}
+function rpgRamp(a){const n=advPositive(a.stage)-20n;return n<0n?0n:n>200n?200n:n;}
+function rpgCeil(n,d){return (n+d-1n)/d;}
+function rpgCoins(n,a,win){const extra=win?(advPositive(a.stage)%10n===0n?rpgSkill(a,8):0):rpgSkill(a,5);return rpgCeil(n*BigInt(100+rpgGear(a,5))*BigInt(100+rpgSkill(a,2))*BigInt(100+extra),1000000n);}
+function rpgAdjustHP(a,before){const h=advInt(a.playerHp),after=advMaxHp(a);if(h>0n){const n=h+after-before;a.playerHp=String(n<1n?1n:n>after?after:n);}}
+function rpgSpecial(a){const item=a.gear?.[0];return item?.r==='SSR'&&item.ownerId===a.heroId?state.specialWeapons.find(x=>x.id===item.specialId&&x.heroId===a.heroId):null;}
+function rpgPortrait(a,hero){return a.battleCostume&&rpgSpecial(a)?.imageUrl||getCharImageSrc(hero);}
+function rpgCanEdit(){return advReady&&!conflictGateActive()&&advHasCloudBase()&&!imageBusy&&!resetInProgress&&(!cloudBusy||advBackgroundPush);}
+function rpgHasHero(){return state.characters.some(c=>c.id===state.adventure.heroId&&c.count>0);}
+function rpgGuard(){if(!rpgCanEdit()||!rpgHasHero()){showToast('請先同步並選擇已獲得的角色','error');return false;}return true;}
+function rpgGrant(a,cleared){const n=cleared/10n;if(n<=advInt(a.rpgMilestone))return false;a.rpgMilestone=String(n);a.skillPoints=String(advInt(a.skillPoints)+1n);state.equipmentTickets=String(advInt(state.equipmentTickets)+1n);return true;}
+function rpgOwner(id){for(const [hero,p] of advProfileMap(state.adventure))if(Object.values(p.gear||{}).some(x=>x.id===id))return hero;return '';}
+function rpgValidate(player){const inv=new Map(player.equipmentInventory.map(x=>[x.id,x])),used=new Set();for(const [id,p] of advProfileMap(player.adventure)){const before=advMaxHp(p);for(const [k,x] of Object.entries(p.gear||{})){const v=inv.get(x.id);if(!v||v.k!==Number(k)||used.has(x.id)||(v.r==='SSR'&&v.ownerId!==id))delete p.gear[k];else{p.gear[k]=v;used.add(x.id);}}if(p.gear?.[0]?.r!=='SSR')p.battleCostume=false;rpgAdjustHP(p,before);}advStoreProfile(player.adventure);return player;}
+
+const ADV_PROFILE_KEYS=['stage','atk','hp','goldLv','kills','deaths','stageDeaths','playerHp','monsterHp','turn','retry','maxStage','balanceVersion','gold','heroResetAt','gear','skillLevels','skillPoints','rpgMilestone','battleCostume','healTurn'];
 function normalizeStageDeaths(raw){const out={};if(raw&&typeof raw==='object'){for(const [key,count] of Object.entries(raw)){const stage=key.replace(/^s/,'');if(/^[1-9]\d*$/.test(stage)&&advInt(count)>0n)out['s'+stage]=String(advInt(count));}}return out;}
 function advCurrentDeaths(a){return advInt(a.stageDeaths?.['s'+a.stage]);}
 function advResetStamp(p){const n=Number(p?.heroResetAt||0);return Number.isSafeInteger(n)&&n>0?n:0;}
-function advProfile(raw){const p=raw&&typeof raw==='object'?raw:{};const a={stage:String(advPositive(p.stage)),atk:String(advPositive(p.atk)),hp:String(advPositive(p.hp)),goldLv:String(advPositive(p.goldLv)),gold:String(advInt(p.gold)),kills:String(advInt(p.kills)),deaths:String(advInt(p.deaths)),stageDeaths:normalizeStageDeaths(p.stageDeaths),playerHp:String(advInt(p.playerHp,0n)),monsterHp:String(advInt(p.monsterHp,0n)),turn:Math.max(0,Math.min(3,Math.floor(Number(p.turn)||0))),retry:Math.max(0,Math.min(2,Math.floor(Number(p.retry)||0))),maxStage:String(advPositive(p.maxStage||p.stage)),balanceVersion:6,heroResetAt:advResetStamp(p)};if(advPositive(a.maxStage)<advPositive(a.stage))a.maxStage=a.stage;const oldBalance=Number(p.balanceVersion);const fresh=!p.stage||(![4,5,6].includes(oldBalance));if(fresh){a.turn=0;a.retry=0;}else if(oldBalance===4&&advInt(a.playerHp)>0n){/* 保留已受傷量，僅補上新舊最大生命差。 */a.playerHp=String(advInt(a.playerHp)+6n*(advPositive(a.hp)-1n));}if(fresh||advInt(a.playerHp)>advMaxHp(a))a.playerHp=String(advMaxHp(a));if(!fresh&&oldBalance<6&&advInt(a.monsterHp)>0n){const oldMax=85n+15n*advPositive(a.stage),remaining=advInt(a.monsterHp);a.monsterHp=String(((remaining>oldMax?oldMax:remaining)*advMonsterHp(a)+oldMax-1n)/oldMax);}if(fresh||advInt(a.monsterHp)<=0n||advInt(a.monsterHp)>advMonsterHp(a))a.monsterHp=String(advMonsterHp(a));return a;}
+function advProfile(raw){const p=raw&&typeof raw==='object'?raw:{};const a={stage:String(advPositive(p.stage)),atk:String(advPositive(p.atk)),hp:String(advPositive(p.hp)),goldLv:String(advPositive(p.goldLv)),gold:String(advInt(p.gold)),kills:String(advInt(p.kills)),deaths:String(advInt(p.deaths)),stageDeaths:normalizeStageDeaths(p.stageDeaths),playerHp:String(advInt(p.playerHp,0n)),monsterHp:String(advInt(p.monsterHp,0n)),turn:Math.max(0,Math.min(3,Math.floor(Number(p.turn)||0))),retry:Math.max(0,Math.min(2,Math.floor(Number(p.retry)||0))),maxStage:String(advPositive(p.maxStage||p.stage)),balanceVersion:7,heroResetAt:advResetStamp(p),...rpgProfile(p)};if(advPositive(a.maxStage)<advPositive(a.stage))a.maxStage=a.stage;const oldBalance=Number(p.balanceVersion);const fresh=!p.stage||(![4,5,6,7].includes(oldBalance));if(fresh){a.turn=0;a.healTurn=0;a.retry=0;}else if(oldBalance===4&&advInt(a.playerHp)>0n){/* 保留已受傷量，僅補上新舊最大生命差。 */a.playerHp=String(advInt(a.playerHp)+6n*(advPositive(a.hp)-1n));}if(fresh||advInt(a.playerHp)>advMaxHp(a))a.playerHp=String(advMaxHp(a));if(!fresh&&oldBalance<6&&advInt(a.monsterHp)>0n){const oldMax=85n+15n*advPositive(a.stage),remaining=advInt(a.monsterHp);a.monsterHp=String(((remaining>oldMax?oldMax:remaining)*advMonsterHp(a)+oldMax-1n)/oldMax);}if(!fresh&&oldBalance===6&&advInt(a.monsterHp)>0n){const oldMax=260n+38n*(advPositive(a.stage)-1n);a.monsterHp=String(rpgCeil(advInt(a.monsterHp)*advMonsterHp(a),oldMax));}if(fresh||advInt(a.monsterHp)<=0n||advInt(a.monsterHp)>advMonsterHp(a))a.monsterHp=String(advMonsterHp(a));return a;}
 // 舊重置版本號只作為相容標記。任何讀檔、部署更新都不得清空戰鬥資料。
 const ADV_RESET_VERSION = 2;
-function adventureNeedsMigration(raw){return !!raw&&typeof raw==='object'&&(Number(raw.resetVersion||0)<ADV_RESET_VERSION||(!Array.isArray(raw.profiles)&&raw.profiles&&typeof raw.profiles==='object'));}
+function adventureNeedsMigration(raw){return !!raw&&typeof raw==='object'&&(Number(raw.resetVersion||0)<ADV_RESET_VERSION||Number(raw.balanceVersion||0)<7||(!Array.isArray(raw.profiles)&&raw.profiles&&typeof raw.profiles==='object'));}
 function normalizeAdventure(raw){
  const p=raw&&typeof raw==='object'?raw:{};
  const heroId=typeof p.heroId==='string'?p.heroId:'';
@@ -2490,7 +2522,7 @@ function advHasProgress(p){return !!p&&(['maxStage','atk','hp','goldLv'].some(k=
 function advHasNewerHeroReset(newer,older){const a=advProfileMap(newer),b=advProfileMap(older);for(const [id,p] of a)if(advResetStamp(p)>advResetStamp(b.get(id)))return true;return false;}
 function advWouldRegress(local,remote){
  const a=advProfileMap(local),b=advProfileMap(remote);
- for(const [id,p] of a){const q=b.get(id);if(advResetStamp(q)>advResetStamp(p))continue;if(advResetStamp(p)>advResetStamp(q))return true;if(!advHasProgress(p))continue;
+ for(const [id,p] of a){const q=b.get(id);if(advResetStamp(q)>advResetStamp(p))continue;if(advResetStamp(p)>advResetStamp(q))return true;if(p.skillLevels?.some((v,i)=>v>(q?.skillLevels?.[i]||0))||advInt(p.rpgMilestone)>advInt(q?.rpgMilestone))return true;if(!advHasProgress(p))continue;
   if(!q||!advHasProgress(q)||['maxStage','atk','hp','goldLv','kills','deaths'].some(k=>advInt(q[k])<advInt(p[k])))return true;
  }
  return !!(local?.legacyUnassigned&&advHasProgress(local)&&!remote?.heroId&&!advHasProgress(remote));
@@ -2503,7 +2535,7 @@ function advEnsureHero(a,characters,now=Date.now()){const owned=characters.filte
 // 背包移除只取消持有；保留圖鑑、服飾、歷史抽卡及每位角色的冒險檔案。
 function removeOwnedCharacter(s,id,now=Date.now()){const c=s.characters.find(x=>x.id===id&&x.count>0);if(!c)return false;c.count=0;if(s.selectedOwnedId===id)s.selectedOwnedId=s.characters.find(x=>x.count>0)?.id||null;advEnsureHero(s.adventure,s.characters,now);advStoreProfile(s.adventure);return true;}
 function canRemoveOwnedCharacter(){return currentView==='settings'&&!conflictGateActive()&&advReady&&advHasCloudBase()&&!imageBusy&&!resetInProgress&&(!cloudBusy||advBackgroundPush);}
-function advSetStage(a,value){const s=String(value).trim();if(!/^\d+$/.test(s)||advInt(s)<1n)return false;const n=advInt(s);if(n>advPositive(a.maxStage))return false;a.stage=String(n);a.playerHp=String(advMaxHp(a));a.monsterHp=String(advMonsterHp(a));a.retry=0;a.turn=0;return true;}
+function advSetStage(a,value){const s=String(value).trim();if(!/^\d+$/.test(s)||advInt(s)<1n)return false;const n=advInt(s);if(n>advPositive(a.maxStage))return false;a.stage=String(n);a.playerHp=String(advMaxHp(a));a.monsterHp=String(advMonsterHp(a));a.retry=0;a.turn=0;a.healTurn=0;return true;}
 const MONSTER_DEFAULTS=[['slime','🟢','史萊姆'],['bat','🦇','暗影蝙蝠'],['wolf','🐺','疾風魔狼'],['ghost','👻','幽靈'],['scorpion','🦂','魔蠍'],['ogre','👹','惡鬼'],['dragon','🐲','幼龍'],['spider','🕷️','魔蛛'],['skeleton','💀','骸骨戰士'],['boss','🐉','深淵巨龍']];
 function normalizeMonsters(raw){
  const list=Array.isArray(raw)?raw:[],defaults=new Map(MONSTER_DEFAULTS.map(r=>[r[0],r])),seen=new Set(),out=[];
@@ -2518,23 +2550,24 @@ function monsterForStage(catalog,value){const stage=advPositive(value),boss=stag
 
 // 高金幣測試數值正式版：保留角色成長和升級費用，套用測試怪物難度及金幣倍率。
 function advAttack(a){const l=advPositive(a.atk);return 14n+6n*l;}
-function advMaxHp(a){const l=advPositive(a.hp);return 84n+18n*l;}
-function advMonsterHp(a){return 260n+38n*(advPositive(a.stage)-1n);}
-function advMonsterAttack(a){const n=advPositive(a.stage)+6n;return n>12n?n:12n;}
-function advReward(a){const s=advPositive(a.stage),l=advPositive(a.goldLv);return ((12n+2n*s+3n*l)*(s%10n===0n?2n:1n)*(100n+s)*3n+99n)/100n;}
-function advFailureReward(a){const s=advPositive(a.stage),l=advPositive(a.goldLv);return ((8n+s+2n*(l-1n))*6n*(100n+s)+99n)/100n;}
+function advMaxHp(a){const l=advPositive(a.hp);return rpgScale(84n+18n*l,rpgGear(a,1),rpgSkill(a,1));}
+function advMonsterHp(a){return rpgCeil((260n+38n*(advPositive(a.stage)-1n))*(20000n+35n*rpgRamp(a)),20000n);}
+function advMonsterAttack(a){const n=advPositive(a.stage)+6n;return rpgCeil((n>12n?n:12n)*(20000n+15n*rpgRamp(a)),20000n);}
+function advReward(a){const s=advPositive(a.stage),l=advPositive(a.goldLv);return rpgCoins(((12n+2n*s+3n*l)*(s%10n===0n?2n:1n)*(100n+s)*3n+99n)/100n,a,true);}
+function advFailureReward(a){const s=advPositive(a.stage),l=advPositive(a.goldLv);return rpgCoins(((8n+s+2n*(l-1n))*6n*(100n+s)+99n)/100n,a,false);}
 function advCost(a,key){const l=advPositive(a[key]);return key==='goldLv'?20n+12n*l+(3n*l*(l-1n)+3n)/4n:10n+8n*l+l*(l-1n)/2n;}
 function advBuy(a,key){if(!['atk','hp','goldLv'].includes(key))return {n:0,spent:0n};const cost=advCost(a,key),money=advInt(a.gold);if(money<cost)return {n:0,spent:0n};const oldMax=advMaxHp(a);a.gold=String(money-cost);a[key]=String(advPositive(a[key])+1n);if(key==='hp'&&advInt(a.playerHp)>0n)a.playerHp=String(advInt(a.playerHp)+advMaxHp(a)-oldMax);return {n:1,spent:cost};}
 function advHeroBonus(a,characters){const c=characters.find(c=>c.id===a.heroId&&c.count>0);return c?.rarity==='SSR'?120n:c?.rarity==='SR'?110n:100n;}
-function advDamage(a,characters){return advAttack(a)*advHeroBonus(a,characters)/100n;}
+function advDamage(a,characters){return advAttack(a)*advHeroBonus(a,characters)*BigInt(100+rpgGear(a,0))*BigInt(100+rpgSkill(a,0))/1000000n;}
 // 角色、怪物各自讀取遊戲設定；舊存檔沿用既有預設機率，不修改冒險版本號。
 function advRollDamage(base,rng,min=80,max=110,critMult=1){const lo=Math.round(min*10000),hi=Math.round(max*10000);const pct=BigInt(lo+Math.min(hi-lo,Math.floor(rng()*(hi-lo+1))));const damage=(base*pct*BigInt(Math.round(critMult*10))+5000000n)/10000000n;return damage>0n?damage:1n;}
-function advStep(a,characters,clearReward=DEFAULT_BATTLE_CLEAR_REWARD,rng=Math.random,randomSettings=DEFAULT_BATTLE_RANDOM){const cfg=normalizeBattleRandom(randomSettings);if(a.retry>0){a.retry--;if(a.retry===0){a.playerHp=String(advMaxHp(a));a.monsterHp=String(advMonsterHp(a));a.turn=0;}return {type:'retry'};}
- if(advInt(a.playerHp)<=0n){a.playerHp=String(advMaxHp(a));a.monsterHp=String(advMonsterHp(a));a.turn=0;}
+function advStep(a,characters,clearReward=DEFAULT_BATTLE_CLEAR_REWARD,rng=Math.random,randomSettings=DEFAULT_BATTLE_RANDOM){const cfg=normalizeBattleRandom(randomSettings);if(a.retry>0){a.retry--;if(a.retry===0){a.playerHp=String(advMaxHp(a));a.monsterHp=String(advMonsterHp(a));a.turn=0;a.healTurn=0;}return {type:'retry'};}
+ if(advInt(a.playerHp)<=0n){a.playerHp=String(advMaxHp(a));a.monsterHp=String(advMonsterHp(a));a.turn=0;a.healTurn=0;}
  a.turn=(a.turn+1)%4; // 舊存檔欄位保留，不再決定暴擊。
- const playerMiss=rng()<cfg.playerMiss/100,crit=!playerMiss&&rng()<cfg.playerCrit/100,hit=playerMiss?0n:advRollDamage(advDamage(a,characters),rng,cfg.playerMin,cfg.playerMax,crit?cfg.playerCritMult:1),enemy=advInt(a.monsterHp);
- if(hit>=enemy){const coins=advReward(a),cleared=advPositive(a.stage),oldMax=advPositive(a.maxStage);a.gold=String(advInt(a.gold)+coins);a.kills=String(advInt(a.kills)+1n);a.stage=String(cleared+1n);let steps=0n;if(advPositive(a.stage)>oldMax){a.maxStage=a.stage;if(cleared%10n===0n){steps=BigInt(normalizeBattleClearReward(clearReward));}}a.monsterHp=String(advMonsterHp(a));a.playerHp=String(advMaxHp(a));a.turn=0;return {type:'win',hit,crit,playerMiss,monsterMiss:false,monsterCrit:false,hurt:0n,coins,steps,cleared};}
- a.monsterHp=String(enemy-hit);const hp=advInt(a.playerHp),monsterMiss=rng()<cfg.monsterMiss/100,monsterCrit=!monsterMiss&&rng()<cfg.monsterCrit/100,hurt=monsterMiss?0n:advRollDamage(advMonsterAttack(a),rng,cfg.monsterMin,cfg.monsterMax,monsterCrit?cfg.monsterCritMult:1);
+ a.healTurn=(a.healTurn+1)%5;if(a.healTurn===0&&rpgSkill(a,7)>0){const max=advMaxHp(a),h=advInt(a.playerHp)+rpgCeil(max*BigInt(rpgSkill(a,7)),100n);a.playerHp=String(h>max?max:h);}
+ const playerMiss=rng()<Math.max(0,cfg.playerMiss-rpgGear(a,3)-rpgSkill(a,3))/100,crit=!playerMiss&&rng()<Math.min(100,cfg.playerCrit+rpgGear(a,2)+rpgSkill(a,6))/100,hit=playerMiss?0n:advRollDamage(advDamage(a,characters),rng,cfg.playerMin,cfg.playerMax,crit?cfg.playerCritMult:1),enemy=advInt(a.monsterHp);
+ if(hit>=enemy){const coins=advReward(a),cleared=advPositive(a.stage),oldMax=advPositive(a.maxStage);a.gold=String(advInt(a.gold)+coins);a.kills=String(advInt(a.kills)+1n);a.stage=String(cleared+1n);let steps=0n;if(advPositive(a.stage)>oldMax){a.maxStage=a.stage;if(cleared%10n===0n){steps=BigInt(normalizeBattleClearReward(clearReward));}}a.monsterHp=String(advMonsterHp(a));a.playerHp=String(advMaxHp(a));a.turn=0;a.healTurn=0;return {type:'win',hit,crit,playerMiss,monsterMiss:false,monsterCrit:false,hurt:0n,coins,steps,cleared};}
+ a.monsterHp=String(enemy-hit);const hp=advInt(a.playerHp),monsterMiss=rng()<Math.min(100,cfg.monsterMiss+rpgGear(a,4)+rpgSkill(a,4))/100,monsterCrit=!monsterMiss&&rng()<cfg.monsterCrit/100,hurt=monsterMiss?0n:advRollDamage(advMonsterAttack(a),rng,cfg.monsterMin,cfg.monsterMax,monsterCrit?cfg.monsterCritMult:1);
  if(hurt>=hp){a.playerHp='0';a.deaths=String(advInt(a.deaths)+1n);a.stageDeaths['s'+a.stage]=String(advCurrentDeaths(a)+1n);a.retry=2;const coins=advFailureReward(a);a.gold=String(advInt(a.gold)+coins);return {type:'death',hit,crit,playerMiss,monsterMiss,monsterCrit,hurt,coins};}
  a.playerHp=String(hp-hurt);return {type:'hit',hit,crit,playerMiss,monsterMiss,monsterCrit,hurt};
 }
@@ -2564,7 +2597,7 @@ function advSuspend(){advPageSuspended=true;advResetClock();advCheckpoint();if(!
 function advResume(){advPageSuspended=false;advResetClock();if(!conflictGateActive()&&cloudStartupDone&&!cloudBusy&&!imageBusy&&safeEndpoint()){if(cloudWorkPending())kickCloud(0);else pullCloud(false,true);}if(advReady&&currentView==='adventure')renderAdventure();}
 function advHasCloudBase(){return !safeEndpoint()||cloudReady||(metaMatches()&&typeof cloudMeta.remoteStamp==='number'&&!!readJSON(STORAGE_KEY));}
 function advAdvance(now=Date.now(),silent=false){
- if(!advHasCloudBase()||conflictGateActive()||!advReady||advPaused||battlePictureAdjusting||(cloudBusy&&!advBackgroundPush)||imageBusy||advPageSuspended||document.visibilityState!=='visible'){advResetClock();return;}
+ if(!rpgIsAdventure()||!advHasCloudBase()||conflictGateActive()||!advReady||advPaused||battlePictureAdjusting||(cloudBusy&&!advBackgroundPush)||imageBusy||advPageSuspended||document.visibilityState!=='visible'){advResetClock();return;}
  const a=state.adventure;
  if(advEnsureHero(a,state.characters,now)){advDirty=true;advResetClock();}
  if(!a.heroId){advPaused=true;advStartedOnce=false;advResetClock();return;}
@@ -2578,6 +2611,7 @@ function advAdvance(now=Date.now(),silent=false){
  advClockAt=now-Math.min(elapsed-interval,99);
  const oldStage=a.stage,r=advStep(a,state.characters,state.battleClearReward,Math.random,state.battleRandom);
  a.lastAt=now;advDirty=true;
+ if(r?.firstMilestone&&rpgGrant(a,r.cleared)){rpgHeader();if(currentView==='rpg-tree'||currentView==='rpg-draw')rpgRender();showToast('首通獎勵：裝備券 +1、技能點 +1','success');}
  if(r?.type==='death'){advMessage='戰敗！金幣 +'+advFormat(r.coins)+'，重打本關';}
  else if(r?.type==='win'||oldStage!==a.stage){
   advMessage='關卡突破！金幣 +'+advFormat(r.coins);
@@ -2589,11 +2623,11 @@ function advAdvance(now=Date.now(),silent=false){
   }
  }else if(r?.type==='retry'){advMessage='重新挑戰本關';}
  else{advMessage=r?.playerMiss&&r?.monsterMiss?'雙方攻擊 MISS':r?.playerMiss?'角色攻擊 MISS':r?.monsterMiss?'怪物攻擊 MISS':'自動戰鬥中';}
- if(r?.type==='win'||r?.type==='death'||now-advLastSave>=2000)advCheckpoint();if(r?.type==='win')updateBagBattleLevels();if(!silent)advAnimate(r);if(currentView==='adventure')renderAdventure();
+ if(r?.type==='win'||r?.type==='death'||now-advLastSave>=2000)advCheckpoint();if(r?.type==='win')updateBagBattleLevels();if(!silent)advAnimate(r);rpgHeader();if(currentView==='adventure')renderAdventure();
 }
 // 戰鬥尺寸以角色服飾／怪物 ID 分別保存，與首頁圖像設定互不影響。
 function normalizeBattlePictureScales(raw){const out={};if(raw&&typeof raw==='object'&&!Array.isArray(raw)){for(const [key,n] of Object.entries(raw)){if(/^(hero_|monster_)[A-Za-z0-9_%~-]+$/.test(key)&&typeof n==='number'&&Number.isFinite(n))out[key]=Math.max(50,Math.min(250,Math.round(n)));}}return out;}
-function battlePictureKey(side){const a=state.adventure;if(side==='player'){const c=state.characters.find(c=>c.id===a.heroId&&c.count>0);return c?'hero_'+encodeURIComponent(getTransformKey(c)).replace(/[.!'()*]/g,ch=>'%'+ch.charCodeAt(0).toString(16)):'';}const stage=advPositive(a.stage),m=monsterForStage(state.monsterCatalog,stage);return m?'monster_'+encodeURIComponent(m.id).replace(/[.!'()*]/g,ch=>'%'+ch.charCodeAt(0).toString(16)):'';}
+function battlePictureKey(side){const a=state.adventure;if(side==='player'){const c=state.characters.find(c=>c.id===a.heroId&&c.count>0);return c?'hero_'+encodeURIComponent(a.battleCostume&&rpgSpecial(a)?c.id+'__special_'+rpgSpecial(a).id:getTransformKey(c)).replace(/[.!'()*]/g,ch=>'%'+ch.charCodeAt(0).toString(16)):'';}const stage=advPositive(a.stage),m=monsterForStage(state.monsterCatalog,stage);return m?'monster_'+encodeURIComponent(m.id).replace(/[.!'()*]/g,ch=>'%'+ch.charCodeAt(0).toString(16)):'';}
 function battlePictureScale(key){return key&&Object.prototype.hasOwnProperty.call(state.battlePictureScales,key)?state.battlePictureScales[key]:100;}
 function normalizeBattlePictureOffsets(raw){const out={};if(raw&&typeof raw==='object'&&!Array.isArray(raw)){for(const [key,v] of Object.entries(raw)){if(/^(hero_|monster_)[A-Za-z0-9_%~-]+$/.test(key)&&v&&Number.isFinite(v.x)&&Number.isFinite(v.y))out[key]={x:Math.max(-80,Math.min(80,v.x)),y:Math.max(-80,Math.min(80,v.y))};}}return out;}
 function battlePictureOffset(key){return state.battlePictureOffsets?.[key]||{x:0,y:0};}
@@ -2608,7 +2642,8 @@ function renderHeroResetSetting(){const btn=$('btn-reset-hero');if(!btn)return;c
 
 function renderAdventure(){const a=state.adventure;if(!a)return;updateCloudBadge();const heroes=state.characters.filter(c=>c.count>0);if(!conflictGateActive()&&!cloudBusy&&advReady&&advEnsureHero(a,state.characters)){advDirty=true;}const hero=heroes.find(c=>c.id===a.heroId);const stage=advPositive(a.stage),boss=stage%10n===0n;setText('adv-stage','第 '+advFormat(stage)+' 關'+(boss?' · 首領':''));setText('adv-gold',advFormat(advInt(a.gold)));$('adv-arena').classList.toggle('boss',boss);
  const m=monsterForStage(state.monsterCatalog,stage);setText('adv-monster',m.emoji);setText('adv-monster-name',m.name);advShowPortrait($('adv-monster-img'),$('adv-monster'),m.imageUrl);
- advShowPortrait($('adv-player-img'),$('adv-player-fallback'),hero?getCharImageSrc(hero):'');setText('adv-player-name',hero?getCharacterName(hero):'尚未獲得角色');
+ advShowPortrait($('adv-player-img'),$('adv-player-fallback'),hero?rpgPortrait(a,hero):'');setText('adv-player-name',hero?getCharacterName(hero):'尚未獲得角色');
+ const costumeBtn=$('rpg-costume-toggle');costumeBtn.hidden=!rpgSpecial(a)?.imageUrl;costumeBtn.textContent=a.battleCostume?'原本服飾':'戰鬥服飾';rpgHeader();
  const max=advMaxHp(a),emax=advMonsterHp(a);$('adv-player-hp').style.width=(hero?advPercent(a.playerHp,max):0)+'%';$('adv-monster-hp').style.width=advPercent(a.monsterHp,emax)+'%';setText('adv-player-hp-num',hero?advFormat(advInt(a.playerHp))+' / '+advFormat(max):'—');setText('adv-monster-hp-num',advFormat(advInt(a.monsterHp))+' / '+advFormat(emax));
  const locked=!advReady||cloudBusy||!hero;for(const [key,suffix] of [['atk','atk'],['hp','hp'],['goldLv','gold']]){setText('adv-lv-'+suffix,hero?advFormat(advPositive(a[key])):'—');const cost=advCost(a,key);setText('adv-cost-'+suffix,advFormat(cost));$('adv-buy-'+suffix).disabled=!advCanUpgrade()||advInt(a.gold)<cost;}
  $('adv-stage-input').disabled=locked||battlePictureAdjusting;$('adv-go-stage').disabled=locked||battlePictureAdjusting;const input=$('adv-stage-input');input.placeholder=advFormat(stage);input.title='已解鎖至第 '+a.maxStage+' 關';const pauseBtn=$('adv-toggle-pause');renderBattlePictures();pauseBtn.disabled=!advReady||conflictGateActive()||battlePictureAdjusting||(advPaused&&!advCanStart());pauseBtn.setAttribute('aria-pressed',String(advPaused));setText('adv-toggle-pause',advPaused?'▶ 開始遊戲':'⏸ 暫停遊戲');setText('adv-status',battlePictureAdjusting?'調整圖片中 · 暫停攻擊':!hero?'抽到角色後可開始遊戲':cloudBusy?'同步中':(advPaused?(advStartedOnce?'已暫停戰鬥':'等待開始遊戲'):Date.now()<advRewardUntil?advRewardMessage:(advMessage||'自動戰鬥中'))+' · 本關戰敗 '+advFormat(advCurrentDeaths(a))+' 次');}
@@ -2648,7 +2683,7 @@ function bindUpgradeTap(button, activate) {
   // 滑鼠及鍵盤仍走原生 click；觸控已由 preventDefault 取消合成 click。
   button.addEventListener('click', e => { if (!button.disabled && !e.sourceCapabilities?.firesTouchEvents) activate(); });
 }
-function bindAdventure(){bindBattlePictures();on('adv-save-state','click',()=>{switchView('settings');$('btn-open-cloud').click();});on('adv-toggle-pause','click',advTogglePause);on('adv-open-bag','click',()=>switchView('bag'));
+function bindAdventure(){bindBattlePictures();on('adv-save-state','click',()=>{$('btn-open-cloud').click();});on('adv-toggle-pause','click',advTogglePause);on('adv-open-bag','click',rpgChooseHero);
  function goStage(){if(battlePictureAdjusting||!advReady||cloudBusy||!state.adventure.heroId)return;advAdvance();const a=state.adventure,input=$('adv-stage-input');if(!advSetStage(a,input.value)){showToast('請輸入 1 至 '+a.maxStage+' 的已解鎖關卡','error');return;}input.value='';a.lastAt=Date.now();advMessage='已前往第 '+advFormat(a.stage)+' 關';advDirty=true;advCheckpoint();renderAdventure();}on('adv-go-stage','click',goStage);on('adv-stage-input','keydown',e=>{if(e.key==='Enter'){e.preventDefault();goStage();}});
  for(const [key,suffix] of [['atk','atk'],['hp','hp'],['goldLv','gold']])bindUpgradeTap($('adv-buy-'+suffix),()=>{if(!advCanUpgrade())return;advAdvance();const r=advBuy(state.adventure,key);if(r.n){advMessage='✨ 強化成功 +'+r.n+' 級';advDirty=true;advCheckpoint();renderAdventure();}});for(const [imgId,fallId] of [['adv-player-img','adv-player-fallback'],['adv-monster-img','adv-monster']]){const img=$(imgId);img.addEventListener('error',()=>{img.dataset.failed='1';img.hidden=true;$(fallId).style.display='block';});img.addEventListener('load',()=>{img.dataset.failed='';if(currentView==='adventure')renderAdventure();});}bindMonsterCatalog();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')advResume();else advSuspend();});window.addEventListener('pagehide',advSuspend);window.addEventListener('pageshow',advResume);document.addEventListener('freeze',advSuspend);document.addEventListener('resume',advResume);}
 
@@ -2685,7 +2720,7 @@ function normalizeSave(raw){
  out.battleClearReward=normalizeBattleClearReward(p.battleClearReward);
  out.battleRandom=normalizeBattleRandom(p.battleRandom);
  out.dailyRewardClaims=normalizeDailyRewardClaims(p.dailyRewardClaims);
- out.adventure=normalizeAdventure(p.adventure);
+ out.adventure=normalizeAdventure(p.adventure);out.equipmentInventory=rpgInventory(p.equipmentInventory);out.equipmentTickets=String(advInt(p.equipmentTickets));out.specialWeapons=rpgCatalog(p.specialWeapons);
  out.monsterCatalog=normalizeMonsters(p.monsterCatalog);
  out.activity="rowing"; out.dailyGoal=Math.max(500,Math.floor(Number(out.dailyGoal)||5000));
  out.characters=list.map((c,i)=>{
@@ -2698,8 +2733,9 @@ function normalizeSave(raw){
   const next={...c,id,name:cleanCharacterName(c.name??c.charName??c.characterName),rarity:['SSR','SR','R'].includes(c.rarity)?c.rarity:'R',count:Math.max(0,Math.floor(Number(c.count)||0)),outfits,activeOutfitId:outfits.some(o=>o.id===c.activeOutfitId&&(o.unlocked||o.isDefault))?c.activeOutfitId:first.id};
   delete next.imageUrl;delete next.driveFileId;delete next.fileId;delete next.url;return next;
  });
- return out;
+ return rpgValidate(out);
 }
+function rpgWouldLoseInventory(local,remote){const ids=new Set(rpgInventory(remote?.equipmentInventory).map(x=>x.id));const wp=new Set(rpgCatalog(remote?.specialWeapons).map(x=>x.id));return rpgInventory(local?.equipmentInventory).some(x=>!ids.has(x.id))||(!RPG_READONLY&&rpgCatalog(local?.specialWeapons).some(x=>!wp.has(x.id)));}
 function syncPayload(player=state){advStoreProfile(player.adventure);const p=JSON.parse(JSON.stringify(player));p.characters.forEach(c=>{const b=c.outfits.find(o=>o.isDefault)||c.outfits[0];c.imageUrl=b?.imageUrl||'';c.driveFileId=b?.driveFileId||'';});return p;}
 async function timedFetch(url,opts={},ms=18000){const c=new AbortController(), t=setTimeout(()=>c.abort(),ms);try{return await fetch(url,{...opts,signal:c.signal});}finally{clearTimeout(t);}}
 // Firebase SDK 的交易寫入，不依賴瀏覽器讀取跨網域 ETag。
@@ -2747,7 +2783,7 @@ async function uploadDataURL(src,key){
  if(!res.ok)throw Error('GAS HTTP '+res.status);const r=await res.json();if(!r.ok||!driveId(r.fileId))throw Error(r.error||'GAS 未回傳圖片 ID');return {driveFileId:r.fileId,imageUrl:driveURL(r.fileId)};
 }
 function probeImage(src){return new Promise(resolve=>{const im=new Image(),timer=setTimeout(()=>resolve(false),12000);im.onload=()=>{clearTimeout(timer);resolve(true);};im.onerror=()=>{clearTimeout(timer);resolve(false);};im.src=src;});}
-async function verifyImages(){const all=[...state.characters.flatMap(c=>c.outfits),...state.monsterCatalog].filter(o=>o.imageUrl||o.driveFileId);const urls=[...new Set(all.map(o=>o.imageUrl))];const results=await Promise.all(urls.map(probeImage));return {total:urls.length,failed:results.filter(x=>!x).length};}
+async function verifyImages(){const all=[...state.characters.flatMap(c=>c.outfits),...state.monsterCatalog,...state.specialWeapons].filter(o=>o.imageUrl||o.driveFileId);const urls=[...new Set(all.map(o=>o.imageUrl))];const results=await Promise.all(urls.map(probeImage));return {total:urls.length,failed:results.filter(x=>!x).length};}
 // 本機即時保存；合併短時間內的變動，避免每次連點都建立一個雲端請求。
 function scheduleCloudPush(delay=5000){
  if(cloudTimer||cloudBusy||imageBusy||cloudConflict||!safeEndpoint()||!cloudWorkPending()||!cloudStartupDone)return;
@@ -2774,7 +2810,7 @@ async function pushCloud(force=false,silent=false){
   reconcilePendingWrite(remote.data);
   if(!force&&remote.data&&(!metaMatches()||cloudMeta.remoteStamp!==Number(remote.data.updatedAt||0)))throw cloudVersionConflict('雲端已有其他版本，請先同步或確認覆蓋');
   if(!force&&!remote.data&&metaMatches()&&Number(cloudMeta.remoteStamp||0)>0)throw cloudVersionConflict('雲端存檔不存在，請先確認資料，未自動覆蓋');
-  if(!force&&remote.data&&advWouldRegress(normalizeAdventure(remote.data.adventure),state.adventure))throw cloudVersionConflict('本機戰鬥資料較少或缺失，已保留雲端。請確認要保留哪份存檔');
+  if(!force&&remote.data&&(advWouldRegress(normalizeAdventure(remote.data.adventure),state.adventure)||rpgWouldLoseInventory(remote.data,state)))throw cloudVersionConflict('本機戰鬥資料較少或缺失，已保留雲端。請確認要保留哪份存檔');
   phase='共用圖鑑讀取';
   const catalog=await getSharedCatalog();mergeSharedCatalog(state,catalog);localPersist();
   if(advDirty){advDirty=false;advLastSave=Date.now();advStoreProfile(state.adventure);saveState();}
@@ -2806,7 +2842,7 @@ async function pullCloud(force=false,silent=false){
    showCloudConflict('本機與雲端划船進度不同，請選擇保留本機或下載雲端');cloudStatus('本機與雲端划船進度不同，請選擇保留本機或下載雲端');return false;
   }
   const next=mergeSharedCatalog(data?normalizeSave(data):(!force?state:normalizeSave(null)),catalog);
-  if(!force&&!newerReset&&data&&advWouldRegress(state.adventure,next.adventure)){throw cloudVersionConflict('雲端戰鬥資料較少或缺失，已保留本機。請確認要保留哪份存檔');}
+  if(!force&&!newerReset&&data&&(advWouldRegress(state.adventure,next.adventure)||rpgWouldLoseInventory(state,next))){throw cloudVersionConflict('雲端戰鬥資料較少或缺失，已保留本機。請確認要保留哪份存檔');}
   if(data||force){if(!storeJSON(STORAGE_KEY+'_backup',state))throw Error('本機備份失敗，未覆蓋');}
   const previousState=state;state=next;if(!localPersist()){state=previousState;throw Error('本機儲存失敗，未取代原存檔');}cloudReady=true;cloudSucceeded();setMeta({remoteStamp:stamp,pendingWriteId:null,dirty:!data||adventureNeedsMigration(data.adventure)});rewardCheck=true;renderAll();
   const v=await verifyImages();const msg=v.failed?`圖鑑已同步，${v.failed}/${v.total} 張圖片載入失敗`:`圖鑑已同步 · ${v.total} 張圖片${data?' · 划船進度已下載':' · 尚未有雲端划船紀錄'}`;
@@ -2825,7 +2861,7 @@ function mergeSharedCatalog(player, source) {
   return {...c,count:old?.count||0,activeOutfitId:active.id,outfits};
  });
  player.characters=next;
- player.monsterCatalog=normalizeMonsters(source.monsterCatalog);
+ player.monsterCatalog=normalizeMonsters(source.monsterCatalog);player.specialWeapons=rpgCatalog(source.specialWeapons);
  if(!next.some(c=>c.id===player.selectedOwnedId&&c.count>0))player.selectedOwnedId=null;
  return player;
 }
@@ -2846,6 +2882,30 @@ function bindCloud(){
  
 }
 async function startCloud(){try{if(metaMatches()&&cloudMeta.conflict){showCloudConflict(cloudMeta.conflictReason);return;}if(safeEndpoint())await pullCloud(false,true);else checkTodayGoalReward();}finally{cloudStartupDone=true;bindAutoCloud();if(cloudWorkPending())scheduleCloudPush();}}
+const RPG_ADV_VIEWS=['adventure','rpg-equip','rpg-draw','rpg-tree'];
+let rpgFilter=-1,rpgSelectedSkill=0,rpgDrawResults=[],rpgCatalogOpen=false,rpgEditId='',rpgLastCatalog='';
+function rpgIsAdventure(){return RPG_ADV_VIEWS.includes(currentView);}
+function rpgHeader(){if(!$('rpg-header'))return;setText('rpg-gold',advFormat(state.adventure.gold));setText('rpg-tickets',advFormat(state.equipmentTickets));setText('rpg-points',advFormat(state.adventure.skillPoints));}
+function rpgMode(){const active=rpgIsAdventure();document.querySelector('.app-shell').classList.toggle('rpg-mode',active);rpgHeader();}
+function rpgName(id){const c=state.characters.find(x=>x.id===id);return c?getCharacterName(c):'未收錄角色';}
+function rpgItemName(i){return i.r==='SSR'?rpgName(i.ownerId)+'專武':({R:['鐵劍','皮革護甲','水晶項鍊','銀戒指','輕便短靴','幸運符'],SR:['月光之刃','薔薇護甲','星輝項鍊','精靈戒指','疾風之靴','祝福水晶']})[i.r][i.k];}
+function rpgEffect(i){return RPG_EFFECTS[i.k]+' +'+RPG_VALUES[i.r][i.k]+'%';}
+function rpgEl(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;}
+function rpgButton(text,fn,cls='outline-btn'){const e=rpgEl('button',cls,text);e.type='button';e.onclick=fn;return e;}
+function rpgCard(i){const b=rpgButton('',()=>rpgDetail(i.id),'rpg-item '+i.r);b.append(rpgEl('small','',i.r));const s=i.r==='SSR'&&state.specialWeapons.find(w=>w.id===i.specialId);if(s?.imageUrl){const img=rpgEl('img');img.src=s.imageUrl;img.loading='lazy';img.alt=rpgItemName(i);b.append(img);}else b.append(rpgEl('span','rpg-icon',RPG_ICONS[i.k]));b.append(rpgEl('small','',rpgEffect(i)));if(rpgOwner(i.id))b.append(rpgEl('span','rpg-used','✓'));return b;}
+function rpgCommit(){advDirty=true;advCheckpoint();rpgHeader();if(currentView==='adventure')renderAdventure();else rpgRender();}
+function rpgDetail(id){const i=state.equipmentInventory.find(x=>x.id===id);if(!i)return;const body=$('rpg-detail-body');body.replaceChildren();body.append(rpgEl('div','section-title',i.r+' · '+rpgItemName(i)),rpgEl('div','rpg-big-icon',RPG_ICONS[i.k]),rpgEl('p','',rpgEffect(i)+(i.k>=2&&i.k<=4?'（百分點）':'')));const s=i.r==='SSR'&&state.specialWeapons.find(w=>w.id===i.specialId);if(s?.imageUrl){const img=rpgEl('img','rpg-preview');img.src=s.imageUrl;img.onclick=()=>showOriginalImage(s.imageUrl,rpgItemName(i),true);body.append(img);}const owner=rpgOwner(i.id),on=owner===state.adventure.heroId,other=owner&&!on,wrong=i.r==='SSR'&&i.ownerId!==state.adventure.heroId;if(other||wrong)body.append(rpgEl('p','cal-note',wrong?'僅限 '+rpgName(i.ownerId)+' 穿戴':'已由 '+rpgName(owner)+' 穿戴，須先卸下。'));const wear=rpgButton(on?'卸下裝備':'穿戴裝備',()=>{if(!rpgGuard())return;const a=state.adventure,who=rpgOwner(id);if((who&&who!==a.heroId)||(i.r==='SSR'&&i.ownerId!==a.heroId))return;const before=advMaxHp(a);if(who===a.heroId)delete a.gear[i.k];else a.gear[i.k]=i;if(i.k===0)a.battleCostume=false;rpgAdjustHP(a,before);closeModal('modal-rpg-detail');rpgCommit();},'primary-sm-btn');wear.disabled=!!other||wrong||!rpgHasHero();body.append(wear);openModal('modal-rpg-detail');}
+function rpgRenderEquip(){const a=state.adventure,el=$('rpg-equip-body');el.replaceChildren();const head=rpgEl('div','section-head');head.append(rpgEl('div','section-title',rpgName(a.heroId)+' LV.'+advFormat(advClearedFor(a.heroId))),rpgButton('選角',rpgChooseHero));el.append(head);const slots=rpgEl('div','rpg-grid6');RPG_PARTS.forEach((p,k)=>{const i=a.gear[k],b=rpgButton('',()=>{rpgFilter=k;rpgRenderEquip();},'rpg-slot'+(rpgFilter===k?' chosen':''));b.append(rpgEl('span','rpg-icon',RPG_ICONS[k]),rpgEl('small','',i?i.r+' +'+rpgGear(a,k)+'%':p));slots.append(b);});el.append(slots);if(a.gear[0]?.r==='SSR'){const b=rpgButton(a.battleCostume?'切回原本服飾':'切換戰鬥服飾',()=>{if(!rpgGuard()||!rpgSpecial(a)?.imageUrl)return;a.battleCostume=!a.battleCostume;rpgCommit();});el.append(b);}const h=rpgEl('div','section-head');h.append(rpgEl('div','section-title','裝備背包'),rpgButton('全部',()=>{rpgFilter=-1;rpgRenderEquip();}));el.append(h);const grid=rpgEl('div','rpg-grid4');const list=state.equipmentInventory.filter(i=>rpgFilter<0||i.k===rpgFilter).slice().sort((a,b)=>['SSR','SR','R'].indexOf(a.r)-['SSR','SR','R'].indexOf(b.r));for(const i of list)grid.append(rpgCard(i));el.append(grid);if(!list.length)el.append(rpgEl('p','cal-note','尚無裝備'));}
+function rpgDraw(n){if(!rpgCanEdit()||advInt(state.equipmentTickets)<BigInt(n))return;const pool=state.specialWeapons.filter(w=>w.imageUrl&&state.characters.some(c=>c.id===w.heroId));let spent=0,refund=0;const drawn=[];for(let j=0;j<n;j++){const roll=Math.random();let item;if(roll<.01){if(!pool.length){refund++;continue;}const w=pool[Math.floor(Math.random()*pool.length)];item={id:rpgNewId('eq'),r:'SSR',k:0,specialId:w.id,ownerId:w.heroId};}else item={id:rpgNewId('eq'),r:roll<.20?'SR':'R',k:Math.floor(Math.random()*6)};state.equipmentInventory.push(item);drawn.push(item.id);spent++;}state.equipmentTickets=String(advInt(state.equipmentTickets)-BigInt(spent));rpgDrawResults=drawn;rpgCommit();if(refund)showToast('尚無 SSR 專武，已退還 '+refund+' 張召喚券');}
+function rpgRenderDraw(){const el=$('rpg-draw-body');el.replaceChildren();const card=rpgEl('div','jirai-card rpg-draw-banner');card.append(rpgEl('div','rpg-big-icon','🎁'),rpgEl('div','section-title','裝備召喚'),rpgEl('p','cal-note','SSR 1% · SR 19% · R 80%'));if(!state.specialWeapons.length)card.append(rpgEl('p','cal-note','未新增專武時，抽中 SSR 退還該張券。'));const row=rpgEl('div','rpg-grid2');for(const n of [1,10]){const b=rpgButton(n===1?'單抽・🎟 1':'十連抽・🎟 10',()=>rpgDraw(n),'primary-sm-btn');b.disabled=advInt(state.equipmentTickets)<BigInt(n)||!rpgCanEdit();row.append(b);}card.append(row);el.append(card,rpgEl('div','section-title','抽獎結果'));const grid=rpgEl('div','rpg-grid4');for(const id of rpgDrawResults){const i=state.equipmentInventory.find(x=>x.id===id);if(i)grid.append(rpgCard(i));}el.append(grid);}
+function rpgRenderTree(){const a=state.adventure,el=$('rpg-tree-body');el.replaceChildren();const h=rpgEl('div','section-head');h.append(rpgEl('div','section-title',rpgName(a.heroId)+'・技能樹'),rpgButton('選角',rpgChooseHero));el.append(h);const unlocked=i=>i<3||a.skillLevels[i-3]>=2;for(const t of [2,1,0]){const row=rpgEl('div','rpg-grid3');for(let j=0;j<3;j++){const i=t*3+j,b=rpgButton('',()=>{rpgSelectedSkill=i;rpgRenderTree();},'rpg-node'+(unlocked(i)?'':' locked')+(rpgSelectedSkill===i?' chosen':''));b.append(rpgEl('span','rpg-icon',RPG_SKILL_ICONS[i]),rpgEl('strong','',RPG_SKILLS[i]+' +'+RPG_SKILL_VALUES[i]+'%'),rpgEl('small','',(unlocked(i)?'':'🔒 ')+'LV.'+a.skillLevels[i]+'/5'));row.append(b);}el.append(row);if(t){const arrows=rpgEl('div','rpg-grid3');for(let j=0;j<3;j++)arrows.append(rpgEl('div','rpg-arrow'+(unlocked(t*3+j)?' lit':''),'↑'));el.append(arrows);}}const i=rpgSelectedSkill,l=a.skillLevels[i],v=RPG_SKILL_VALUES[i],detail=rpgEl('div','jirai-card');detail.append(rpgEl('strong','',RPG_SKILLS[i]+' · LV.'+l),rpgEl('p','cal-note',!unlocked(i)?'需要 '+RPG_SKILLS[i-3]+' LV.2':(i===7?'每5回合回復最大生命：':'目前 → 升級後：')+l*v+'% → '+Math.min(5,l+1)*v+'%'+([3,4,6].includes(i)?'（百分點）':'')));const b=rpgButton(l>=5?'已滿級':'升級・✨ '+(l+1),()=>{if(!rpgGuard()||!unlocked(i)||a.skillLevels[i]>=5||advInt(a.skillPoints)<BigInt(a.skillLevels[i]+1))return;const before=advMaxHp(a);a.skillPoints=String(advInt(a.skillPoints)-BigInt(a.skillLevels[i]+1));a.skillLevels[i]++;rpgAdjustHP(a,before);rpgCommit();},'primary-sm-btn');b.disabled=!rpgHasHero()||!unlocked(i)||l>=5||advInt(a.skillPoints)<BigInt(l+1);detail.append(b);el.append(detail);}
+function rpgRender(){rpgHeader();if(currentView==='rpg-equip')rpgRenderEquip();if(currentView==='rpg-draw')rpgRenderDraw();if(currentView==='rpg-tree')rpgRenderTree();}
+function rpgChooseHero(){if(!rpgCanEdit())return;const body=$('rpg-hero-list');body.replaceChildren();for(const c of state.characters.filter(c=>c.count>0)){const b=rpgButton('',()=>{if(!rpgCanEdit())return;advAdvance();advSelectHero(state.adventure,c.id);advResetClock();advPaused=true;advRewardUntil=0;advMessage='已選擇出戰角色';advDirty=true;advCheckpoint();closeModal('modal-rpg-hero');rpgHeader();if(currentView==='adventure')renderAdventure();else rpgRender();},'rpg-hero-card');const img=rpgEl('img');img.src=getCharImageSrc(c);img.alt=getCharacterName(c);b.append(img,rpgEl('strong','',getCharacterName(c)+' LV.'+advFormat(advClearedFor(c.id))));body.append(b);}if(!body.children.length)body.append(rpgEl('p','cal-note','尚未取得角色，請返回運動抽卡。'));openModal('modal-rpg-hero');}
+function rpgRenderCatalog(){const el=$('rpg-catalog-list');if(!el)return;el.hidden=!rpgCatalogOpen;setText('rpg-catalog-toggle',rpgCatalogOpen?'收合':'查看');if(!rpgCatalogOpen)return;const sig=JSON.stringify(state.specialWeapons)+JSON.stringify(state.characters.map(c=>[c.id,c.name]));if(rpgLastCatalog===sig&&el.children.length)return;rpgLastCatalog=sig;el.replaceChildren();if(!RPG_READONLY)el.append(rpgButton('＋ 新增專武',()=>rpgOpenEditor(''),'primary-sm-btn'));else el.append(rpgEl('p','cal-note','請在走路版新增或修改專武，划船版同步共用圖鑑。'));const grid=rpgEl('div','rpg-grid4');for(const w of state.specialWeapons){const b=rpgButton('',()=>RPG_READONLY?showOriginalImage(w.imageUrl,rpgName(w.heroId)+'專武',true):rpgOpenEditor(w.id),'rpg-item SSR');b.append(rpgEl('small','','SSR'));const img=rpgEl('img');img.src=w.imageUrl;img.loading='lazy';img.alt=rpgName(w.heroId);b.append(img,rpgEl('small','',rpgName(w.heroId)));grid.append(b);}el.append(grid);}
+function rpgOpenEditor(id){if(RPG_READONLY||!rpgCanEdit()||cloudBusy||currentView!=='settings'){if(cloudBusy)showToast('同步中，請稍後再操作');return;}rpgEditId=id;const w=state.specialWeapons.find(x=>x.id===id),select=$('rpg-editor-hero');select.replaceChildren();for(const c of state.characters){const o=rpgEl('option','',getCharacterName(c));o.value=c.id;select.append(o);}if(w)select.value=w.heroId;select.disabled=!!w;$('rpg-editor-file').value='';const img=$('rpg-editor-preview');img.hidden=!w?.imageUrl;if(w?.imageUrl)img.src=w.imageUrl;else img.removeAttribute('src');$('rpg-editor-save').disabled=false;openModal('modal-rpg-editor');}
+async function rpgSaveEditor(){if(RPG_READONLY||!rpgCanEdit()||cloudBusy||currentView!=='settings'){if(cloudBusy)showToast('同步中，請稍後再操作');return;}const id=rpgEditId||rpgNewId('wp'),existing=state.specialWeapons.find(w=>w.id===id),heroId=existing?.heroId||$('rpg-editor-hero').value,file=$('rpg-editor-file').files[0];if(!state.characters.some(c=>c.id===heroId)||!file){showToast('請選擇角色及圖片','error');return;}imageBusy=true;$('rpg-editor-save').disabled=true;try{const src=await readOriginalImageDataUrl(file),rec=safeEndpoint()&&cloudCfg.gasUploadUrl?await uploadDataURL(src,'special_'+id):{imageUrl:src,driveFileId:''};if(conflictGateActive()||currentView!=='settings'||!$('modal-rpg-editor').classList.contains('open'))return;if(existing)Object.assign(existing,rec);else state.specialWeapons.push({id,heroId,...rec});saveState();rpgLastCatalog='';rpgRenderCatalog();closeModal('modal-rpg-editor');showToast('專武圖片已儲存','success');}catch(e){showToast('專武儲存失敗：'+e.message,'error');}finally{imageBusy=false;$('rpg-editor-save').disabled=false;if(cloudWorkPending())kickCloud(0);}}
+function rpgBind(){on('rpg-catalog-toggle','click',()=>{rpgCatalogOpen=!rpgCatalogOpen;rpgRenderCatalog();});on('rpg-editor-save','click',rpgSaveEditor);on('rpg-editor-preview','click',()=>{const w=state.specialWeapons.find(x=>x.id===rpgEditId);if(w?.imageUrl)showOriginalImage(w.imageUrl,rpgName(w.heroId)+'專武',true);});on('rpg-costume-toggle','click',()=>{if(!rpgGuard()||!rpgSpecial(state.adventure)?.imageUrl)return;state.adventure.battleCostume=!state.adventure.battleCostume;rpgCommit();});}
+
 function loadState(){const raw=readJSON(STORAGE_KEY);return normalizeSave(raw?.activity==='rowing'?raw:null);}
 let state=loadState();
 // 只儲存已存在的本機存檔，不製造新的時間戳或雲端衝突。
@@ -3007,11 +3067,13 @@ confirmCallback = cb;
 openModal('modal-confirm');
 }
 function switchView(target) {
+if(rpgIsAdventure()&&!RPG_ADV_VIEWS.includes(target)){advPaused=true;advResetClock();advCheckpoint();}
+
 if(conflictGateActive()&&target!=='home')return;
 if(currentView==='adventure'&&target!==currentView){if(battlePictureAdjusting)setBattlePictureAdjusting(false);advCheckpoint();}
 if (target !== currentView && $('modal-char-outfits').classList.contains('open')) closeModal('modal-char-outfits');
 if (isAdjustingImage) setAdjustMode(false);
-currentView = target;
+currentView = target;rpgMode();
 $('btn-top-settings').classList.toggle('active',target==='settings');
 document.querySelectorAll('.nav-tab').forEach((t) => {
 t.classList.toggle('active', t.dataset.view === target);
@@ -3029,6 +3091,8 @@ renderGachaMachine();
 renderBagView();
 } else if (target === 'adventure') {
 advAdvance();renderAdventure();
+} else if (RPG_ADV_VIEWS.includes(target)) {
+rpgRender();
 } else if (target === 'settings') {
 renderSettingsView();
 }
@@ -3135,6 +3199,7 @@ b.classList.toggle('active', b.dataset.themeMode === (isDay ? 'day' : 'night'));
 });
 }
 function renderAll() {
+rpgMode();if(rpgIsAdventure()&&currentView!=='adventure')rpgRender();
 if(currentView==='adventure')renderAdventure();
 applyTheme();
 renderTopBar();
@@ -3148,6 +3213,7 @@ const coModal = $('modal-char-outfits');
 if (coModal && coModal.classList.contains('open')) renderCharOutfitsModal();
 }
 function renderTopBar() {
+rpgHeader();
 setText('bank-steps-display', state.bankSteps.toLocaleString()+' M');
 setText('sensor-btn-text', '＋ 記錄划船運動');
 }
@@ -3433,6 +3499,7 @@ cBox.appendChild(grid);
 }
 }
 function renderSettingsView() {
+rpgRenderCatalog();
 renderHeroResetSetting();
 renderMonsterCatalog();
 setText('roster-progress', `已收錄 ${getOwnedCharacters().length} / ${state.characters.length}`);
@@ -3725,7 +3792,7 @@ if (showHomeBtn) showHomeBtn.style.display = (char.count > 0 && isUnlocked) ? 'b
 function makeHeroResetSave(old,heroId,stamp){
  if(!heroId||old.adventure.heroId!==heroId||!old.characters.some(c=>c.id===heroId&&c.count>0))throw Error('目前出戰角色已變更，未重設');
  const next=JSON.parse(JSON.stringify(old)),a=next.adventure;
- const fresh=advProfile({heroResetAt:stamp});
+ const fresh=advProfile({heroResetAt:stamp,gear:a.gear,skillLevels:a.skillLevels,skillPoints:a.skillPoints,rpgMilestone:a.rpgMilestone,battleCostume:a.battleCostume});
  for(const k of ADV_PROFILE_KEYS)a[k]=fresh[k];
  a.lastAt=0;a.legacyUnassigned=false;advStoreProfile(a);
  next.updatedAt=stamp;return next;
@@ -4221,6 +4288,7 @@ if (e.target === bd && bd.id!=='modal-save-conflict') closeModal(bd.id);
 }
 // 初始化
 bindEvents();
+rpgBind();
 bindCloud();
 bindConflictGate();
 renderAll();
