@@ -64,7 +64,7 @@ if(tab==='characters'){
  if(!fresh){const tabs=el('div','','characterTabs');tabs.append(btn('服飾',()=>{outfit=c.outfits.find(o=>o.isDefault)?.id||c.outfits[0].id;render()},!weaponMode?'active':''),btn('專武',()=>{outfit='weapon:'+(existingWeapon?.id||'new');render()},weaponMode?'active':''));detail.append(tabs)}
  if(weaponMode){
   const existing=existingWeapon,w=existing||{id:uid('wp'),heroId:c.id};
-  detail.append(el('p',c.name+'・UR 專屬武器・固定攻擊 +25%・6～8 條隨機詞條','characterSummary'));
+  detail.append(el('p',c.name+'・UR 專屬武器・固定攻擊 +25%（不可洗鍊）・6 條隨機詞條','characterSummary'));
   if(weapons.length>1){const [legacy,choice]=field('既有專武（保留舊資料）',w.id,weapons.map((x,i)=>[x.id,'舊專武 '+(i+1)]));choice.onchange=()=>{outfit='weapon:'+choice.value;render()};detail.append(legacy,el('p','此角色已有多把舊專武，保留其 ID 與持有紀錄；不再新增第二把。','muted'))}
   const [pw,fw]=picture({imageUrl:w.weaponImageUrl,driveFileId:w.weaponDriveFileId},false,'專屬武器（單獨武器圖，無人物）');pw.classList.add('weaponOnly');detail.append(pw,el('p','武器圖選填，可先儲存再補圖。武器圖用於裝備卡與抽獎結果。','muted'));
   detail.append(el('h3','角色持武立繪（選填）'));
