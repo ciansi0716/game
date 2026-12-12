@@ -1448,10 +1448,17 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 .rpg-wash-panel{display:flex;flex-direction:column;gap:8px}.rpg-wash-options{display:grid;grid-template-columns:1fr;gap:6px}.rpg-aff-choice{white-space:normal;text-align:left;min-height:36px}.rpg-aff-choice.chosen,.rpg-item.salvage-selected{outline:2px solid var(--pink-hot);outline-offset:-2px;background:rgba(255,92,168,.25)}.rpg-wash-result{padding:10px;border:1px solid var(--border-strong);border-radius:10px;display:flex;flex-direction:column;gap:6px}.salvage-mark{font-weight:800}.rpg-item.salvage-selected .salvage-mark{color:var(--pink-soft)}
 .rpg-item.salvage-unavailable{opacity:.48;cursor:default}.rpg-item .salvage-mark{padding:2px 4px;border-radius:4px;background:var(--bg-panel)}#rpg-inline-salvage-go{width:100%;margin-top:6px;white-space:normal}
 .rpg-stat-change{font-size:12px;line-height:1.55;font-weight:750;overflow-wrap:anywhere}.rpg-stat-change.rpg-stat-up{color:#6ee7b7}.rpg-stat-change.rpg-stat-down{color:#ff6b93}[data-theme="day"] .rpg-stat-change.rpg-stat-up{color:#047857}[data-theme="day"] .rpg-stat-change.rpg-stat-down{color:#be123c}
+
+.rpg-equip-actions{margin:8px 0}.rpg-equip-actions button{min-width:0;white-space:normal;padding:8px 4px;font-size:12px}#rpg-pickup-panel[hidden]{display:none!important}#rpg-pickup-panel:not([hidden]){margin:8px 0}.rpg-equip-sort-row{display:flex;align-items:center;gap:10px;margin:8px 0}.rpg-equip-sort-row label{font-size:12px;font-weight:700;color:var(--text-sub);white-space:nowrap}.rpg-equip-sort-row select{flex:1;min-width:0;width:auto;font-size:16px;color:var(--text-main);background:var(--bg-panel)}
 </style>
 <style>#btn-add-char,#btn-add-monster,#btn-add-boss,#btn-co-upload-img,#co-name-edit-group,#co-manage-row {display:none!important} #co-view-defeat[hidden]{display:none!important}
 .rpg-item.UR{border-color:#ed7f9f}.rpg-item.UR>small:first-child{color:#ff9ab4}.rpg-item{min-height:88px;height:auto}.rpg-pickup-label{display:inline-flex;align-items:center;gap:4px;margin:8px 10px 4px 0}.rpg-pickup-label input{width:16px;height:16px}.rpg-slot.chosen{outline:2px solid #e2a9d2}.rpg-loot-recent{font-size:11px;line-height:1.4}
 .rpg-item.salvage-unavailable{opacity:.48;cursor:default}.rpg-item .salvage-mark{padding:2px 4px;border-radius:4px;background:var(--bg-panel)}#rpg-inline-salvage-go{width:100%;margin-top:6px;white-space:normal}
+</style><style>
+/* 已穿戴六部位：圖示與三行標籤各有固定高度，不因換行而位移。 */
+.rpg-slot{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:28px 12px 12px 12px;align-items:center;justify-items:center;align-content:start;gap:1px;padding:4px 1px;min-height:0;height:75px;overflow:hidden}
+.rpg-slot > .rpg-icon,.rpg-slot > .rpg-slot-weapon{display:flex;align-items:center;justify-content:center;width:100%;height:28px;min-height:28px;max-height:28px;object-fit:contain;line-height:28px;margin:0;padding:0}
+.rpg-slot > small{display:block;width:100%;height:12px;line-height:12px;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;margin:0;padding:0}
 </style></head>
 <body>
 <div class="app-shell">
@@ -3013,6 +3020,11 @@ function bindCloud(){
 }
 async function startCloud(){try{if(metaMatches()&&cloudMeta.conflict){showCloudConflict(cloudMeta.conflictReason);return;}if(safeEndpoint())await pullCloud(false,true);else checkTodayGoalReward();}finally{cloudStartupDone=true;bindAutoCloud();if(cloudWorkPending())scheduleCloudPush();}}
 const RPG_ADV_VIEWS=['adventure','rpg-equip','rpg-tree'];
+const RPG_EQUIP_SORT_OPTIONS=[['rank-desc','稀有度：高 → 低'],['rank-asc','稀有度：低 → 高'],['level-desc','等級：高 → 低'],['level-asc','等級：低 → 高']];
+let rpgEquipSort='rank-desc',rpgPickupOpen=false;
+try{const saved=localStorage.getItem(STORAGE_KEY+'_equip_sort');if(RPG_EQUIP_SORT_OPTIONS.some(([key])=>key===saved))rpgEquipSort=saved;}catch{}
+function rpgCompareEquip(a,b,mode=rpgEquipSort){const rank=RPG_RANK[b.r]-RPG_RANK[a.r],lv=Number(b.lv)-Number(a.lv);switch(mode){case 'rank-asc':return -rank||lv;case 'level-desc':return lv||rank;case 'level-asc':return -lv||rank;default:return rank||lv;}}
+function rpgRenderEquipSort(el){const row=rpgEl('div','rpg-equip-sort-row'),label=rpgEl('label','','排序'),select=rpgEl('select','field-select');select.id='rpg-equip-sort';label.htmlFor=select.id;for(const [key,text] of RPG_EQUIP_SORT_OPTIONS){const opt=rpgEl('option','',text);opt.value=key;select.append(opt);}select.value=rpgEquipSort;select.onchange=()=>{if(!RPG_EQUIP_SORT_OPTIONS.some(([key])=>key===select.value))return;rpgEquipSort=select.value;try{localStorage.setItem(STORAGE_KEY+'_equip_sort',rpgEquipSort);}catch{}rpgRenderEquip();document.getElementById('rpg-equip-sort')?.focus({preventScroll:true});};row.append(label,select);el.append(row);}
 let rpgFilter=-1,rpgSelectedSkill=0,rpgDrawResults=[],rpgCatalogOpen=false,rpgEditId='',rpgLastCatalog='';
 function rpgIsAdventure(){return RPG_ADV_VIEWS.includes(currentView);}
 function rpgHeader(){if(!$('rpg-header'))return;setText('rpg-gold',advFormat(state.adventure.gold));setText('rpg-points',advFormat(state.adventure.skillPoints));setText('rpg-crystals',advFormat(state.equipmentCrystals));rpgUpdateResourceControls();const nav=document.querySelector('.sport-nav[data-view="adventure"]');if(nav){nav.classList.toggle('battle-running',advReady&&!advPaused);nav.title=advReady&&!advPaused?'冒險戰鬥進行中':'冒險';}}
@@ -3026,7 +3038,7 @@ function rpgButton(text,fn,cls='outline-btn'){const e=rpgEl('button',cls,text);e
 function rpgCard(i){const b=rpgButton('',()=>rpgDetail(i.id),'rpg-item '+i.r);b.append(rpgEl('small','',i.r+' · LV.'+i.lv));b.append(rpgArtElement(rpgItemArt(i),RPG_ICONS[i.k],rpgItemName(i)));b.append(rpgEl('small','',rpgItemName(i)),rpgEl('small','',rpgOwner(i.id)?'✓ 已穿戴':i.aff.length+' 條隨機詞條'+(i.r==='UR'?'＋1 固定':'')));return b;}
 function rpgCommit(){advDirty=true;advCheckpoint();rpgHeader();if(currentView==='adventure')renderAdventure();else rpgRender();}
 function rpgDetail(id){if(rpgWashPending&&rpgWashPending.id!==id)rpgWashPending=null;const i=state.equipmentInventory.find(x=>x.id===id);if(!i)return;const body=$('rpg-detail-body');body.replaceChildren();body.append(rpgEl('div','section-title',i.r+' · LV.'+i.lv+' '+rpgItemName(i)),rpgEl('p','',(i.r==='UR'?'固定詞條（不可洗鍊）：':'基礎能力：')+rpgEffect(i)+(i.k>=2&&i.k<=4?'（百分點）':'')));const src=rpgItemArt(i),visual=rpgArtElement(src,RPG_ICONS[i.k],rpgItemName(i),'rpg-preview','rpg-big-icon');if(src)visual.onclick=()=>showOriginalImage(src,rpgItemName(i),true);body.append(visual);const owner=rpgOwner(i.id),on=owner===state.adventure.heroId,other=owner&&!on,wrong=i.ownerId!==state.adventure.heroId;if(other||wrong)body.append(rpgEl('p','cal-note',wrong?'僅限 '+rpgName(i.ownerId)+' 穿戴':'已由 '+rpgName(owner)+' 穿戴，須先卸下。'));const wear=rpgButton(on?'卸下裝備':'穿戴裝備',()=>{if(!rpgGuard())return;const a=state.adventure,who=rpgOwner(id);if((who&&who!==a.heroId)||i.ownerId!==a.heroId||!state.equipmentInventory.some(x=>x.id===id&&x.ownerId===a.heroId))return;const before=advMaxHp(a);if(who===a.heroId)delete a.gear[i.k];else a.gear[i.k]=i;if(i.k===0)a.battleCostume=who!==a.heroId&&i.r==='UR';rpgAdjustHP(a,before);closeModal('modal-rpg-detail');rpgCommit();},'primary-sm-btn');wear.disabled=!!other||wrong||!rpgHasHero();body.append(wear);rpgDetailExtras(body,i,on);openModal('modal-rpg-detail');}
-function rpgRenderEquip(){const a=state.adventure,el=$('rpg-equip-body');el.replaceChildren();if(rpgSalvageHero&&rpgSalvageHero!==a.heroId)rpgExitSalvage(false);const head=rpgEl('div','section-head');head.append(rpgEl('div','section-title',rpgName(a.heroId)+' LV.'+advFormat(advClearedFor(a.heroId))),rpgButton('選角',rpgChooseHero));el.append(head);rpgRenderPickup(el);const slots=rpgEl('div','rpg-grid6');RPG_PARTS.forEach((p,k)=>{const i=a.gear[k],b=rpgButton('',()=>{rpgFilter=rpgFilter===k?-1:k;rpgRenderEquip();},'rpg-slot'+(rpgFilter===k?' chosen':''));b.append(rpgArtElement(rpgItemArt(i),RPG_ICONS[k],i?rpgItemName(i):p,'rpg-slot-weapon'));b.append(rpgEl('small','',p+(i?' · '+i.r+' LV.'+i.lv:' · 空')));slots.append(b);});el.append(slots);if(rpgHasCostume(rpgSpecial(a))){const b=rpgButton(a.battleCostume?'切回原本服飾':'切換戰鬥服飾',()=>{if(!rpgGuard()||!rpgHasCostume(rpgSpecial(a)))return;a.battleCostume=!a.battleCostume;rpgCommit();});el.append(b);}const h=rpgEl('div','section-head');h.append(rpgEl('div','section-title',rpgName(a.heroId)+'・'+(rpgFilter<0?'裝備背包':RPG_PARTS[rpgFilter])+' '+state.equipmentInventory.filter(i=>i.ownerId===a.heroId).length+'/200'),rpgButton('全部',()=>{rpgFilter=-1;rpgRenderEquip();}),rpgButton(rpgSalvageHero?'取消分解':'分解',rpgSalvageHero?()=>rpgExitSalvage():rpgOpenSalvage,'primary-sm-btn'));el.append(h);if(rpgSalvageHero)rpgRenderSalvageControls(el);else el.append(rpgEl('p','cal-note','不自動分解 · 點擊裝備比較、穿戴、洗鍊或手動分解'));const grid=rpgEl('div','rpg-grid4');const list=state.equipmentInventory.filter(i=>i.ownerId===a.heroId&&(rpgFilter<0||i.k===rpgFilter)).slice().sort((a,b)=>RPG_RANK[b.r]-RPG_RANK[a.r]);for(const i of list)grid.append(rpgSalvageHero?rpgSelectableCard(i):rpgCard(i));el.append(grid);if(!list.length)el.append(rpgEl('p','cal-note','尚無裝備'));}
+function rpgRenderEquip(){const a=state.adventure,el=$('rpg-equip-body');el.replaceChildren();if(rpgSalvageHero&&rpgSalvageHero!==a.heroId)rpgExitSalvage(false);const head=rpgEl('div','section-head');head.append(rpgEl('div','section-title',rpgName(a.heroId)+' LV.'+advFormat(advClearedFor(a.heroId))),rpgButton('選角',rpgChooseHero));el.append(head);const slots=rpgEl('div','rpg-grid6');RPG_PARTS.forEach((p,k)=>{const i=a.gear[k],b=rpgButton('',()=>{rpgFilter=rpgFilter===k?-1:k;rpgRenderEquip();},'rpg-slot'+(rpgFilter===k?' chosen':''));b.append(rpgArtElement(rpgItemArt(i),RPG_ICONS[k],i?rpgItemName(i):p,'rpg-slot-weapon'));b.append(rpgEl('small','rpg-slot-part',p),rpgEl('small','rpg-slot-rank',i?i.r:'未裝備'),rpgEl('small','rpg-slot-level',i?'LV.'+i.lv:'—'));slots.append(b);});el.append(slots);if(rpgHasCostume(rpgSpecial(a))){const b=rpgButton(a.battleCostume?'切回原本服飾':'切換戰鬥服飾',()=>{if(!rpgGuard()||!rpgHasCostume(rpgSpecial(a)))return;a.battleCostume=!a.battleCostume;rpgCommit();});el.append(b);}const h=rpgEl('div','section-head');h.append(rpgEl('div','section-title',rpgName(a.heroId)+'・'+(rpgFilter<0?'裝備背包':RPG_PARTS[rpgFilter])+' '+state.equipmentInventory.filter(i=>i.ownerId===a.heroId).length+'/200'));el.append(h);const actions=rpgEl('div','rpg-grid3 rpg-equip-actions');const pickup=rpgButton(rpgPickupOpen?'收起自動拾取':'自動拾取',()=>{rpgPickupOpen=!rpgPickupOpen;rpgRenderEquip();},rpgPickupOpen?'primary-sm-btn':'outline-btn');pickup.setAttribute('aria-expanded',String(rpgPickupOpen));pickup.setAttribute('aria-controls','rpg-pickup-panel');actions.append(rpgButton('全部',()=>{rpgFilter=-1;rpgRenderEquip();}),pickup,rpgButton(rpgSalvageHero?'取消分解':'分解',rpgSalvageHero?()=>rpgExitSalvage():rpgOpenSalvage,'primary-sm-btn'));el.append(actions);rpgRenderEquipSort(el);const pickupPanel=rpgEl('div');pickupPanel.id='rpg-pickup-panel';pickupPanel.hidden=!rpgPickupOpen;if(rpgPickupOpen)rpgRenderPickup(pickupPanel);el.append(pickupPanel);if(rpgSalvageHero)rpgRenderSalvageControls(el);else el.append(rpgEl('p','cal-note','不自動分解 · 點擊裝備比較、穿戴、洗鍊或手動分解'));const grid=rpgEl('div','rpg-grid4');const list=state.equipmentInventory.filter(i=>i.ownerId===a.heroId&&(rpgFilter<0||i.k===rpgFilter)).slice().sort(rpgCompareEquip);for(const i of list)grid.append(rpgSalvageHero?rpgSelectableCard(i):rpgCard(i));el.append(grid);if(!list.length)el.append(rpgEl('p','cal-note','尚無裝備'));}
 let rpgSalvageHero='',rpgSalvageSelected=new Set();
 function rpgSalvageCandidates(hero=state.adventure.heroId){return state.equipmentInventory.filter(i=>i.ownerId===hero&&!rpgOwner(i.id)).sort((a,b)=>RPG_RANK[b.r]-RPG_RANK[a.r]);}
 function rpgOpenSalvage(){if(!rpgGuard())return;rpgSalvageHero=state.adventure.heroId;rpgSalvageSelected.clear();rpgFilter=-1;rpgRenderEquip();}
@@ -3230,7 +3242,7 @@ openModal('modal-confirm');
 }
 function switchView(target) {
 if(target==='rpg-draw')target='rpg-equip';
-if(target!=='rpg-equip'&&rpgSalvageHero)rpgExitSalvage(false);
+if(target!=='rpg-equip'){rpgPickupOpen=false;if(rpgSalvageHero)rpgExitSalvage(false);}
 if(conflictGateActive()&&target!=='home')return;
 if(target==='settings')rpgSettingsOpen=rpgIsAdventure()||(currentView==='settings'&&rpgSettingsOpen);else rpgSettingsOpen=false;
 // 站內導覽不停止戰鬥、不重啟計時；離開冒險只做存檔。
@@ -3957,24 +3969,21 @@ if (showHomeBtn) showHomeBtn.style.display = (char.count > 0 && isUnlocked) ? 'b
 // 11. 綁定全部事件監聽
 // ==========================================
 
-// 只重設明確確認的當前出戰角色；保留UR專武，返還技能點與可追溯的一般裝備洗鍊消耗。
-function heroResetRefund(old,heroId){
- const a=old.adventure;
- const items=old.equipmentInventory.filter(i=>i.ownerId===heroId&&i.r!=='UR');
- const skill=a.skillLevels.reduce((n,l)=>{const level=BigInt(l);return n+level*(level+1n)/2n;},0n);
- const crystals=items.reduce((n,i)=>n+advInt(i.washSpent),0n);
- return {items,skill,crystals};
+// 手動重設當前角色，保留 UR 專武；技能及技能點歸零，共用水晶歸零，不退還。
+function heroResetItems(old,heroId){
+ return old.equipmentInventory.filter(i=>i.ownerId===heroId&&i.r!=='UR');
 }
 function makeHeroResetSave(old,heroId,stamp){
  if(!heroId||old.adventure.heroId!==heroId||!old.characters.some(c=>c.id===heroId&&c.count>0))throw Error('目前出戰角色已變更，未重設');
  const next=JSON.parse(JSON.stringify(old)),a=next.adventure;
- const refund=heroResetRefund(next,heroId),removed=new Set(refund.items.map(i=>i.id));
+ const removed=new Set(heroResetItems(next,heroId).map(i=>i.id));
  for(const id of removed)next.equipmentSalvaged[id]=true;
  next.equipmentInventory=next.equipmentInventory.filter(i=>!removed.has(i.id));
  const gear=Object.fromEntries(Object.entries(a.gear||{}).filter(([k,i])=>i.r==='UR'&&!removed.has(i.id)));
- next.equipmentCrystals=String(advInt(next.equipmentCrystals)+refund.crystals);
- next.equipmentCrystalRefunded=String(advInt(next.equipmentCrystalRefunded)+refund.crystals);
- const fresh=advProfile({heroResetAt:stamp,gear,skillLevels:Array(9).fill(0),skillPoints:String(advInt(a.skillPoints)+refund.skill),rpgMilestone:"0",battleCostume:gear[0]?.r==='UR'&&a.battleCostume});
+ // 將清除的餘額計入累計支出，保持同步防倒退計數單調遞增；不新增退款。
+ next.equipmentCrystalSpent=String(advInt(next.equipmentCrystalSpent)+advInt(next.equipmentCrystals));
+ next.equipmentCrystals="0";
+ const fresh=advProfile({heroResetAt:stamp,gear,skillLevels:Array(9).fill(0),skillPoints:"0",rpgMilestone:"0",battleCostume:gear[0]?.r==='UR'&&a.battleCostume});
  for(const k of ADV_PROFILE_KEYS)a[k]=fresh[k];
  a.lastAt=0;a.legacyUnassigned=false;advStoreProfile(a);
  next.updatedAt=stamp;return next;
@@ -4047,8 +4056,8 @@ function bindManualReset(){
  on('btn-reset-hero','click',()=>{
   if(!canResetHero()){showToast('請先選擇出戰角色並完成同步','error');return;}
   const id=state.adventure.heroId,c=state.characters.find(x=>x.id===id);
-  const refund=heroResetRefund(state,id);
-  openConfirm('重設目前出戰角色','確定重設「'+getCharacterName(c)+'」？清空此角色金幣、強化等級、關卡、勝敗紀錄與通關資格；刪除穿戴及背包一般裝備（'+refund.items.length+' 件，不給分解金幣），保留所有 UR 專武及詞條。技能樹歸零，退還已使用技能點 '+advFormat(refund.skill)+' 點，原未使用 '+advFormat(state.adventure.skillPoints)+' 點保留；預計退還被刪除裝備有紀錄的洗鍊水晶 '+advFormat(refund.crystals)+' 顆（舊版未逐件記錄的消耗無法分配，UR 消耗不退）。原有水晶、其他角色、運動及抽卡資料保留。重設後暫停戰鬥，重新通過每10關可再次領取首通獎勵。',()=>resetCurrentHero(id));
+  const items=heroResetItems(state,id);
+  openConfirm('重設目前出戰角色','確定重設「'+getCharacterName(c)+'」？清空此角色金幣、強化等級、關卡、勝敗紀錄與通關資格；刪除穿戴及背包一般裝備（'+items.length+' 件，不給分解金幣），保留所有 UR 專武及詞條。技能樹全部歸零，未使用技能點 '+advFormat(state.adventure.skillPoints)+' 點清空，已使用技能點不退還。注意：本版本所有角色共用的水晶 '+advFormat(state.equipmentCrystals)+' 顆將全部歸零，任何洗鍊消耗均不退還。其他角色的戰鬥、裝備及技能進度、運動及抽卡資料保留。重設後暫停戰鬥，重新通過每10關可再次領取首通獎勵。',()=>resetCurrentHero(id));
  });
 }
 
