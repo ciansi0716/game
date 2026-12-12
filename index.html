@@ -1876,7 +1876,7 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 <section id="view-adventure" class="view">
 <div id="adventure-board" class="view-inner">
 <div class="adv-head"><div id="adv-stage" class="adv-stage">第 1 關</div><button id="adv-save-state" type="button" class="outline-btn" style="font-size:10px;padding:3px 6px;white-space:nowrap" aria-label="查看雲端存檔狀態">等待連線</button><div id="adv-gold" class="adv-coins adv-gold-icon">100</div></div>
-<div class="adv-control"><button id="adv-open-bag" class="outline-btn adv-open-bag" type="button">🎒 選角</button><button id="rpg-costume-toggle" class="outline-btn" type="button" hidden>戰鬥服飾</button><label for="adv-stage-input">關卡</label><input id="adv-stage-input" class="field-input adv-stage-input" type="text" inputmode="numeric" pattern="[0-9]+" placeholder="關數" aria-label="輸入關卡"/><button id="adv-go-stage" class="outline-btn" type="button">前往</button></div><div class="adv-repeat-row"><button id="adv-repeat-stage" title="開啟後通關不跳下一關" class="outline-btn" type="button" aria-pressed="false">🔁 重複挑戰：關</button><button id="adv-continuous-upgrade" class="outline-btn" type="button" aria-pressed="false" title="開啟後按住升級按鈕持續升級，放開即停止">連續升級：關</button></div>
+<div class="adv-control"><button id="adv-open-bag" class="outline-btn adv-open-bag" type="button">🎒 選角</button><button id="rpg-costume-toggle" class="outline-btn" type="button" hidden>戰鬥服飾</button><label for="adv-stage-input">關卡</label><input id="adv-stage-input" class="field-input adv-stage-input" type="text" inputmode="numeric" pattern="[0-9]+" placeholder="關數" aria-label="輸入關卡"/><button id="adv-go-stage" class="outline-btn" type="button">前往</button></div><div class="adv-repeat-row"><button id="adv-repeat-stage" title="開啟後通關不跳下一關" class="outline-btn" type="button" aria-pressed="false">🔁 重複挑戰：關</button><button id="adv-continuous-upgrade" class="outline-btn" type="button" aria-pressed="false" title="開啟後自動輪流強化攻擊、生命、防禦力，金幣不足時等待收益">自動升級：關</button></div>
 <div id="adv-arena" class="adv-arena">
 <div class="adv-fighter"><div id="adv-player-portrait" class="adv-portrait"><div id="adv-picture-player-window" class="adv-picture-window"><img id="adv-player-img" alt="出戰角色" hidden/><span id="adv-player-fallback" class="adv-fallback" style="display:block">🔒</span></div><div id="adv-player-fx" class="adv-fx"></div></div><div id="adv-player-name" class="adv-name">尚未獲得角色</div><div class="adv-hp"><i id="adv-player-hp"></i></div><div id="adv-player-hp-num" class="adv-hp-num"></div></div>
 <div class="adv-fighter enemy"><div id="adv-enemy-portrait" class="adv-portrait"><div id="adv-picture-monster-window" class="adv-picture-window"><img id="adv-monster-img" alt="怪物" hidden/><span id="adv-monster" class="adv-monster">🟢</span></div><div id="adv-fx" class="adv-fx"></div></div><div id="adv-monster-name" class="adv-name">史萊姆</div><div class="adv-hp"><i id="adv-monster-hp"></i></div><div id="adv-monster-hp-num" class="adv-hp-num"></div></div>
@@ -2853,7 +2853,7 @@ let battlePictureAdjusting=false,battlePictureDrag=null,battlePicturePreview=nul
 function advCanStart(){return advReady&&!conflictGateActive()&&!battlePictureAdjusting&&advHasCloudBase()&&(!cloudBusy||advBackgroundPush)&&!imageBusy&&state.characters.some(c=>c.id===state.adventure.heroId&&c.count>0);}
 function advTogglePause(){if(!advReady||conflictGateActive()||battlePictureAdjusting||(advPaused&&!advCanStart()))return;advPaused=!advPaused;if(!advPaused)advStartedOnce=true;advResetClock();advRewardUntil=0;advMessage=advPaused?'已暫停戰鬥':'自動戰鬥中';if(advPaused){advCheckpoint();if(cloudWorkPending())kickCloud(0);for(const [id,cl] of [['adv-fx','pop'],['adv-player-fx','pop'],['adv-player-portrait','swing'],['adv-enemy-portrait','hit']])$(id).classList.remove(cl);}renderAdventure();}
 function advResetClock(){advClockAt=null;advClockState=null;advClockHero='';advLastPollAt=null;}
-function advSuspend(){advStopUpgradeHold();advPageSuspended=true;advResetClock();advCheckpoint();if(!cloudBusy&&!imageBusy&&!cloudConflict&&safeEndpoint()&&metaMatches()&&cloudMeta.dirty&&typeof cloudMeta.remoteStamp==='number'){pushCloud(false,true);}else if(cloudWorkPending())kickCloud(0);}
+function advSuspend(){advStopAutoUpgrade();advPageSuspended=true;advResetClock();advCheckpoint();if(!cloudBusy&&!imageBusy&&!cloudConflict&&safeEndpoint()&&metaMatches()&&cloudMeta.dirty&&typeof cloudMeta.remoteStamp==='number'){pushCloud(false,true);}else if(cloudWorkPending())kickCloud(0);}
 function advResume(){advPageSuspended=false;advResetClock();if(!conflictGateActive()&&cloudStartupDone&&!cloudBusy&&!imageBusy&&safeEndpoint()){if(cloudWorkPending())kickCloud(0);else pullCloud(false,true);}if(advReady&&currentView==='adventure')renderAdventure();}
 function advHasCloudBase(){return !safeEndpoint()||cloudReady||(metaMatches()&&typeof cloudMeta.remoteStamp==='number'&&!!readJSON(STORAGE_KEY));}
 function advAdvance(now=Date.now(),silent=false){
@@ -2903,7 +2903,7 @@ function paintBattlePicture(side,offset){const w=$('adv-picture-'+side+'-window'
 function renderBattlePictures(){const a=state.adventure,c=state.characters.find(c=>c.id===a.heroId&&c.count>0),preview=$('adv-picture-preview');const defeated=battlePictureDefeated(a);const info=c?rpgPortraitInfo(a,c,defeated):null;setText('adv-picture-player-label',info?.label||'角色');preview.disabled=!c||!rpgPortraitInfo(a,c,true).defeated;setText('adv-picture-preview',preview.disabled?'無戰敗圖':defeated?'預覽正常圖':'預覽戰敗圖');for(const side of ['player','monster']){const key=battlePictureKey(side),pct=battlePictureScale(key),w=$('adv-picture-'+side+'-window'),locked=battlePictureLocked(key);w.style.setProperty('--battle-picture-scale',String(pct/100));paintBattlePicture(side,battlePictureDrag?.key===key&&battlePictureDrag.side===side?battlePictureDrag.next:battlePictureOffset(key));w.classList.toggle('adjusting',battlePictureAdjusting&&!locked);setText('adv-picture-'+side+'-value',pct+'%');$('adv-picture-'+side+'-minus').disabled=locked||pct<=50;$('adv-picture-'+side+'-plus').disabled=locked||pct>=250;$('adv-picture-'+side+'-reset').disabled=locked;}}
 function changeBattlePicture(side,delta){const key=battlePictureKey(side);if(battlePictureLocked(key))return;const old=battlePictureScale(key),next=Math.max(50,Math.min(250,old+delta));if(next===old)return;state.battlePictureScales[key]=next;saveState();renderBattlePictures();}
 function finishBattlePictureDrag(){const d=battlePictureDrag;if(!d)return;battlePictureDrag=null;if(!battlePictureLocked(d.key)&&battlePictureKey(d.side)===d.key&&(d.next.x!==d.start.x||d.next.y!==d.start.y)){state.battlePictureOffsets[d.key]=d.next;saveState();}renderBattlePictures();}
-function setBattlePictureAdjusting(flag){advStopUpgradeHold();if(!flag)finishBattlePictureDrag();battlePicturePreview=null;battlePictureAdjusting=!!flag;$('adv-tool-slot').classList.toggle('is-adjusting',!!flag);$('adv-normal-controls').inert=!!flag;$('adv-picture-controls').hidden=!flag;$('adv-picture-controls').inert=!flag;$('adv-picture-toggle').setAttribute('aria-expanded',String(!!flag));setText('adv-picture-toggle',flag?'✓ 完成':'🔍 圖片調整');advResetClock();renderAdventure();}
+function setBattlePictureAdjusting(flag){advStopAutoUpgrade();if(!flag)finishBattlePictureDrag();battlePicturePreview=null;battlePictureAdjusting=!!flag;$('adv-tool-slot').classList.toggle('is-adjusting',!!flag);$('adv-normal-controls').inert=!!flag;$('adv-picture-controls').hidden=!flag;$('adv-picture-controls').inert=!flag;$('adv-picture-toggle').setAttribute('aria-expanded',String(!!flag));setText('adv-picture-toggle',flag?'✓ 完成':'🔍 圖片調整');advResetClock();renderAdventure();}
 function bindBattlePictures(){on('adv-picture-preview','click',()=>{if(!battlePictureAdjusting||$('adv-picture-preview').disabled)return;finishBattlePictureDrag();battlePicturePreview=!battlePictureDefeated(state.adventure);renderAdventure();});on('adv-picture-toggle','click',()=>setBattlePictureAdjusting(!battlePictureAdjusting));on('adv-picture-done','click',()=>setBattlePictureAdjusting(false));for(const side of ['player','monster']){on('adv-picture-'+side+'-minus','click',()=>changeBattlePicture(side,-10));on('adv-picture-'+side+'-plus','click',()=>changeBattlePicture(side,10));on('adv-picture-'+side+'-reset','click',()=>{const key=battlePictureKey(side);if(battlePictureLocked(key))return;finishBattlePictureDrag();delete state.battlePictureOffsets[key];delete state.battlePictureScales[key];saveState();renderBattlePictures();});const w=$('adv-picture-'+side+'-window');w.addEventListener('pointerdown',e=>{const key=battlePictureKey(side);if(!battlePictureAdjusting||battlePictureDrag||battlePictureLocked(key)||e.button!==0||!w.clientWidth||!w.clientHeight)return;e.preventDefault();const start={...battlePictureOffset(key)};battlePictureDrag={side,key,id:e.pointerId,sx:e.clientX,sy:e.clientY,width:w.clientWidth,height:w.clientHeight,start,next:{...start}};w.setPointerCapture?.(e.pointerId);});w.addEventListener('pointermove',e=>{const d=battlePictureDrag;if(!d||d.side!==side||d.id!==e.pointerId||!battlePictureAdjusting||battlePictureLocked(d.key)||battlePictureKey(side)!==d.key)return;e.preventDefault();const clamp=n=>Math.round(Math.max(-80,Math.min(80,n))*10)/10;d.next={x:clamp(d.start.x+(e.clientX-d.sx)*100/d.width),y:clamp(d.start.y+(e.clientY-d.sy)*100/d.height)};paintBattlePicture(side,d.next);});for(const ev of ['pointerup','pointercancel','lostpointercapture'])w.addEventListener(ev,e=>{if(battlePictureDrag?.side===side&&battlePictureDrag.id===e.pointerId)finishBattlePictureDrag();});w.addEventListener('contextmenu',e=>{if(battlePictureAdjusting)e.preventDefault();});if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>{const key=battlePictureKey(side);paintBattlePicture(side,battlePictureDrag?.side===side&&battlePictureDrag.key===key?battlePictureDrag.next:battlePictureOffset(key));}).observe(w);}}
 function renderHeroResetSetting(){const btn=$('btn-reset-hero');if(!btn)return;const hero=state.characters.find(c=>c.id===state.adventure.heroId&&c.count>0);setText('reset-hero-name',hero?'目前出戰：'+getCharacterName(hero):'尚未選擇出戰角色');btn.disabled=!canResetHero();}
 
@@ -2915,37 +2915,29 @@ function renderAdventure(){const a=state.adventure;if(!a)return;updateCloudBadge
  const locked=!advReady||cloudBusy||!hero;for(const [key,suffix] of [['atk','atk'],['hp','hp'],['goldLv','gold']]){setText('adv-lv-'+suffix,hero?advFormat(advPositive(a[key])):'—');const cost=advCost(a,key);setText('adv-cost-'+suffix,advFormat(cost));$('adv-buy-'+suffix).disabled=!advCanUpgrade()||advInt(a.gold)<cost;}
  $('adv-stage-input').disabled=locked||battlePictureAdjusting;$('adv-go-stage').disabled=locked||battlePictureAdjusting;const input=$('adv-stage-input');input.placeholder=advFormat(stage);input.title='已解鎖至第 '+advUnlockedStage(a)+' 關（上限500）';const repeatBtn=$('adv-repeat-stage');repeatBtn.disabled=!rpgCanEdit()||!hero||battlePictureAdjusting||stage===ADV_STAGE_LIMIT;repeatBtn.setAttribute('aria-pressed',String(a.repeatStage||stage===ADV_STAGE_LIMIT));setText('adv-repeat-stage',stage===ADV_STAGE_LIMIT?'🔁 500關・持續挑戰':'🔁 重複挑戰：'+(a.repeatStage?'開':'關'));const pauseBtn=$('adv-toggle-pause');renderBattlePictures();pauseBtn.disabled=!advReady||conflictGateActive()||battlePictureAdjusting||(advPaused&&!advCanStart());pauseBtn.setAttribute('aria-pressed',String(advPaused));setText('adv-toggle-pause',advPaused?'▶ 開始遊戲':'⏸ 暫停遊戲');setText('adv-status',battlePictureAdjusting?'調整圖片中 · 暫停攻擊':!hero?'抽到角色後可開始遊戲':cloudBusy?'同步中':(advPaused?(advStartedOnce?'已暫停戰鬥':'等待開始遊戲'):Date.now()<advRewardUntil?advRewardMessage:(advMessage||'自動戰鬥中'))+' · 本關戰敗 '+advFormat(advCurrentDeaths(a))+' 次');}
 function advShowPortrait(img,fallback,src){if(!src){img.hidden=true;fallback.style.display='block';return;}if(img.getAttribute('src')!==src){img.dataset.failed='';img.src=src;}img.hidden=img.dataset.failed==='1';fallback.style.display=img.hidden?'block':'none';}
-// 連續升級僅在玩家按住按鈕時執行，不會在背景自動升級。
-let advContinuousUpgrade=false, advUpgradeHold=null;
-function advStopUpgradeHold(){
-  const h=advUpgradeHold;if(!h)return;advUpgradeHold=null;
-  clearTimeout(h.timer);h.button.classList.remove('is-touch-pressed');
-  try{if(h.button.hasPointerCapture(h.id))h.button.releasePointerCapture(h.id);}catch{}
+// 自動升級：開啟後不必按住；輪流強化三項能力，金幣不足時等待下一次收益。
+let advContinuousUpgrade=false,advAutoUpgradeCursor=0,advAutoUpgradeHero='';
+const ADV_AUTO_UPGRADE_KEYS=['atk','hp','goldLv'];
+function advSetAutoUpgrade(flag){
+ advContinuousUpgrade=!!flag;advAutoUpgradeCursor=0;advAutoUpgradeHero=flag?state.adventure.heroId:'';
+ const btn=$('adv-continuous-upgrade');if(btn){btn.setAttribute('aria-pressed',String(advContinuousUpgrade));setText('adv-continuous-upgrade','自動升級：'+(advContinuousUpgrade?'開':'關'));}
 }
-function bindUpgradeTap(button, activate) {
-  const valid=h=>advUpgradeHold===h&&!button.disabled&&advCanUpgrade()&&currentView==='adventure'&&!battlePictureAdjusting&&!advPageSuspended&&document.visibilityState==='visible'&&state.adventure.heroId===h.heroId&&!document.querySelector('.modal-backdrop.open');
-  const inside=e=>{const r=button.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;};
-  const repeat=h=>{
-    if(!advContinuousUpgrade||!valid(h)){advStopUpgradeHold();return;}
-    h.repeated=true;activate();
-    if(valid(h))h.timer=setTimeout(()=>repeat(h),120);else if(advUpgradeHold===h)advStopUpgradeHold();
-  };
-  for(const type of ['contextmenu','selectstart','dragstart'])button.addEventListener(type,e=>e.preventDefault());
-  button.addEventListener('pointerdown',e=>{
-    if(e.button!==0||!e.isPrimary||button.disabled||advUpgradeHold)return;
-    const h={button,id:e.pointerId,heroId:state.adventure.heroId,repeated:false,timer:null};advUpgradeHold=h;
-    if(!valid(h)){advStopUpgradeHold();return;}
-    e.preventDefault();button.classList.add('is-touch-pressed');
-    try{button.setPointerCapture(e.pointerId);}catch{}
-    if(advContinuousUpgrade)h.timer=setTimeout(()=>repeat(h),350);
-  });
-  button.addEventListener('pointermove',e=>{const h=advUpgradeHold;if(h?.button===button&&h.id===e.pointerId&&!inside(e))advStopUpgradeHold();});
-  button.addEventListener('pointerup',e=>{const h=advUpgradeHold;if(h?.button!==button||h.id!==e.pointerId)return;const once=!h.repeated&&valid(h)&&inside(e);advStopUpgradeHold();if(once)activate();});
-  for(const type of ['pointercancel','lostpointercapture'])button.addEventListener(type,e=>{const h=advUpgradeHold;if(h?.button===button&&h.id===e.pointerId)advStopUpgradeHold();});
-  // 鍵盤／輔助操作只升一級；指標事件已處理實體點擊，避免重複扣款。
-  button.addEventListener('click',e=>{if(e.detail===0&&!button.disabled&&advCanUpgrade()&&currentView==='adventure'&&!battlePictureAdjusting&&!document.querySelector('.modal-backdrop.open'))activate();});
+function advStopAutoUpgrade(){if(advContinuousUpgrade)advSetAutoUpgrade(false);}
+function advAutoUpgradeTick(){
+ if(!advContinuousUpgrade)return;
+ if(state.adventure.heroId!==advAutoUpgradeHero){advStopAutoUpgrade();return;}
+ if(!advCanUpgrade()||currentView!=='adventure'||battlePictureAdjusting||advPageSuspended||imageBusy||resetInProgress||document.visibilityState!=='visible'||document.querySelector('.modal-backdrop.open'))return;
+ const a=state.adventure,money=advInt(a.gold);
+ for(let i=0;i<ADV_AUTO_UPGRADE_KEYS.length;i++){
+  const pos=(advAutoUpgradeCursor+i)%ADV_AUTO_UPGRADE_KEYS.length,key=ADV_AUTO_UPGRADE_KEYS[pos];
+  if(money<advCost(a,key))continue;
+  const r=advBuy(a,key);if(!r.n)continue;
+  advAutoUpgradeCursor=(pos+1)%ADV_AUTO_UPGRADE_KEYS.length;
+  advMessage='自動強化 '+({atk:'攻擊',hp:'生命',goldLv:'防禦力'}[key])+' +1 級';advDirty=true;advCheckpoint();renderAdventure();return;
+ }
 }
-function bindAdventure(){bindBattlePictures();on('adv-continuous-upgrade','click',()=>{advStopUpgradeHold();advContinuousUpgrade=!advContinuousUpgrade;$('adv-continuous-upgrade').setAttribute('aria-pressed',String(advContinuousUpgrade));setText('adv-continuous-upgrade','連續升級：'+(advContinuousUpgrade?'開':'關'));});window.addEventListener('blur',advStopUpgradeHold);window.addEventListener('pointerup',advStopUpgradeHold);window.addEventListener('pointercancel',advStopUpgradeHold);on('adv-save-state','click',()=>{$('btn-open-cloud').click();});on('adv-toggle-pause','click',advTogglePause);on('adv-repeat-stage','click',()=>{if(!rpgCanEdit()||!rpgHasHero()||battlePictureAdjusting)return;const a=state.adventure;a.repeatStage=!a.repeatStage;advDirty=true;advCheckpoint();renderAdventure();});on('adv-open-bag','click',rpgChooseHero);
+function bindUpgradeTap(button,activate){button.addEventListener('click',()=>{if(!button.disabled&&advCanUpgrade()&&currentView==='adventure'&&!battlePictureAdjusting&&!document.querySelector('.modal-backdrop.open'))activate();});}
+function bindAdventure(){bindBattlePictures();on('adv-continuous-upgrade','click',()=>{if(advContinuousUpgrade){advStopAutoUpgrade();return;}if(!advCanUpgrade()||battlePictureAdjusting||imageBusy||resetInProgress)return;advSetAutoUpgrade(true);advAutoUpgradeTick();});on('adv-save-state','click',()=>{$('btn-open-cloud').click();});on('adv-toggle-pause','click',advTogglePause);on('adv-repeat-stage','click',()=>{if(!rpgCanEdit()||!rpgHasHero()||battlePictureAdjusting)return;const a=state.adventure;a.repeatStage=!a.repeatStage;advDirty=true;advCheckpoint();renderAdventure();});on('adv-open-bag','click',rpgChooseHero);
  function goStage(){if(battlePictureAdjusting||!advReady||cloudBusy||!state.adventure.heroId)return;advAdvance();const a=state.adventure,input=$('adv-stage-input');if(!advSetStage(a,input.value)){showToast('請輸入 1 至 '+advUnlockedStage(a)+' 的已解鎖關卡','error');return;}input.value='';a.lastAt=Date.now();advMessage='已前往第 '+advFormat(a.stage)+' 關';advDirty=true;advCheckpoint();renderAdventure();}on('adv-go-stage','click',goStage);on('adv-stage-input','keydown',e=>{if(e.key==='Enter'){e.preventDefault();goStage();}});
  for(const [key,suffix] of [['atk','atk'],['hp','hp'],['goldLv','gold']])bindUpgradeTap($('adv-buy-'+suffix),()=>{if(!advCanUpgrade())return;advAdvance();const r=advBuy(state.adventure,key);if(r.n){advMessage='✨ 強化成功 +'+r.n+' 級';advDirty=true;advCheckpoint();renderAdventure();}});for(const [imgId,fallId] of [['adv-player-img','adv-player-fallback'],['adv-monster-img','adv-monster']]){const img=$(imgId);img.addEventListener('error',()=>{img.dataset.failed='1';img.hidden=true;$(fallId).style.display='block';});img.addEventListener('load',()=>{img.dataset.failed='';if(currentView==='adventure')renderAdventure();});}bindMonsterCatalog();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')advResume();else advSuspend();});window.addEventListener('pagehide',advSuspend);window.addEventListener('pageshow',advResume);document.addEventListener('freeze',advSuspend);document.addEventListener('resume',advResume);}
 
@@ -3002,7 +2994,7 @@ function deleteMonsterEditor(){
 }
 function bindMonsterCatalog(){on('monster-editor-delete','click',deleteMonsterEditor);on('btn-add-monster','click',()=>openMonsterEditor('',false));on('btn-add-boss','click',()=>openMonsterEditor('',true));on('btn-toggle-monsters','click',()=>{monsterCatalogOpen=!monsterCatalogOpen;setText('btn-toggle-monsters',monsterCatalogOpen?'收合':'查看');renderMonsterCatalog();});on('monster-editor-file','change',readMonsterEditorImage);on('monster-editor-save','click',saveMonsterEditor);on('monster-editor-name','keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveMonsterEditor();}});}
 
-function initAdventure(){advReady=true;advLastSave=Date.now();advResetClock();advAdvance(Date.now(),true);if(advDirty)advCheckpoint();renderAdventure();setInterval(()=>{advAdvance();rpgUpdateResourceControls();if(currentView==='adventure'&&(!state.adventure.heroId||cloudBusy||advPaused))renderAdventure();},100);}
+function initAdventure(){advReady=true;advLastSave=Date.now();advResetClock();advAdvance(Date.now(),true);if(advDirty)advCheckpoint();renderAdventure();setInterval(()=>{advAdvance();advAutoUpgradeTick();rpgUpdateResourceControls();if(currentView==='adventure'&&(!state.adventure.heroId||cloudBusy||advPaused))renderAdventure();},100);}
 
 // 健康步數是正式資料；感測器只作當次畫面預覽。
 function validHealthCount(v){return typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;}
@@ -3483,7 +3475,7 @@ clearTimeout(toastTimer);
 toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
 }
 function openModal(id) {
-advStopUpgradeHold();
+advStopAutoUpgrade();
 if(conflictGateActive()&&id!=='modal-save-conflict')return;
 const el = $(id);
 if (el) el.classList.add('open');
@@ -3505,7 +3497,7 @@ confirmCallback = cb;
 openModal('modal-confirm');
 }
 function switchView(target) {
-if(target!==currentView)advStopUpgradeHold();
+if(target!==currentView)advStopAutoUpgrade();
 if(target==='rpg-draw')target='rpg-equip';
 if(target!=='rpg-equip'){rpgPickupOpen=false;if(rpgSalvageHero)rpgExitSalvage(false);}
 if(conflictGateActive()&&target!=='home')return;
