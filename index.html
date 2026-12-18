@@ -1733,7 +1733,7 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 </style><style>
 .rpg-character-stats .stat-gear-total{display:inline-block;white-space:nowrap;font-size:11px;font-weight:500;color:#bdb6c2}
 [data-theme="day"] .rpg-character-stats .stat-gear-total{color:#68636d}
-</style></head>
+</style><style>[data-theme="day"] .wash-target-hit{background:#fff2bb;color:#684407;border-color:#e4ad26}</style></head>
 <body>
 <div class="app-shell">
 <!-- 頂部狀態列 -->
@@ -2930,8 +2930,33 @@ function rpgTierCore(i){return i?RPG_TIER_CORE[rpgTier(i.lv)-1]:[0,0,0];}
 function rpgTotals(a){const t=Object.fromEntries(RPG_AFFIX.map(q=>[q[0],0]));for(const i of Object.values(a.gear||{})){const [atk,hp,def]=rpgTierCore(i);t.atk+=atk;t.hp+=hp;t.def+=def;t[i.r==='SSR'?rpgSSR(i)[1]:RPG_BASE_KEYS[i.k]]+=rpgBase(i);for(const f of i.aff||[])if(Object.hasOwn(t,f.key))t[f.key]+=rpgEffectiveAff(f,i);}return t;}
 function rpgBp(n){return BigInt(Math.round(n*100));}
 function rpgScaleBP(n,p){return n*(10000n+rpgBp(p))/10000n;}
-function rpgCombat(a,cfg){const t=rpgTotals(a);return {hit:Math.max(0,Math.min(98,100-cfg.playerMiss+t.hit+rpgSkill(a,3))),evade:Math.max(0,Math.min(60,cfg.monsterMiss+t.evade+rpgSkill(a,4))),crit:Math.max(0,Math.min(90,cfg.playerCrit+t.crit+rpgSkill(a,6))),critD:Math.min(300,cfg.playerCritMult*100+t.critD+rpgSkill(a,7)),leech:Math.min(8,t.leech),drop:Math.min(50,t.drop),skillDrop:rpgSkill(a,2),rare:Math.min(50,t.rare)+rpgSkill(a,5),boss:Math.min(50,t.boss)+rpgSkill(a,8),gold:Math.min(100,t.gold)};}
-function rpgOdds(a,stage,first){const t=rpgTotals(a),boss=BigInt(stage)%10n===0n,boost=1+(Math.min(50,t.rare)+rpgSkill(a,5))/100,SR=(boss?25:17)*boost,SSR=(boss?5:3)*boost,UR=(boss?1:0)*boost;return {drop:first?100:Math.min(100,75+Math.min(50,t.drop)+rpgSkill(a,2)),R:100-SR-SSR-UR,SR,SSR,UR};}
+function rpgCombat(a,cfg){
+ const t=rpgTotals(a);
+ return {
+  hit:Math.max(0,Math.min(100,100-cfg.playerMiss+t.hit+rpgSkill(a,3))),
+  evade:Math.max(0,Math.min(95,cfg.monsterMiss+t.evade+rpgSkill(a,4))),
+  crit:Math.max(0,Math.min(100,cfg.playerCrit+t.crit+rpgSkill(a,6))),
+  critD:cfg.playerCritMult*100+t.critD+rpgSkill(a,7),leech:t.leech,
+  drop:t.drop,skillDrop:rpgSkill(a,2),rare:t.rare+rpgSkill(a,5),
+  boss:t.boss+rpgSkill(a,8),gold:t.gold
+ };
+}
+function rpgOdds(a,stage,first){
+ const t=rpgTotals(a),boss=BigInt(stage)%10n===0n;
+ const repeat=Math.round((75+t.drop+rpgSkill(a,2))*100)/100;
+ const drop=first?Math.max(100,repeat):repeat;
+ const boost=1+(t.rare+rpgSkill(a,5))/100;
+ const base=boss?31:20, limit=100/base;
+ // Keep the original linear rates until R is exhausted. Beyond that point
+ // increase the odds of each higher cumulative tier, preserving their order.
+ function atLeast(points){
+  if(boost<=limit)return points*boost;
+  const start=points*limit;
+  return 100*start*boost/(start*boost+(100-start)*limit);
+ }
+ const uncommon=Math.min(100,base*boost),high=atLeast(boss?6:3),UR=boss?atLeast(1):0;
+ return {drop,R:100-uncommon,SR:uncommon-high,SSR:high-UR,UR};
+}
 function rpgRand(lo,hi,rng=Math.random){return lo+Math.min(hi-lo,Math.floor(rng()*(hi-lo+1)));}
 const RPG_AFFIX_RANKS=['R','SR','SSR','UR'],RPG_AFFIX_WEIGHTS=[52,43,4,1];
 function rpgTier(lv){return Math.max(1,Math.min(5,Math.ceil((Number(lv)||1)/100)));}
@@ -2948,7 +2973,12 @@ const RPG_DROP_SLOT_WEIGHTS=[0,91.75,4,2,1.5,0.5,0.25];
 function rpgSlotCount(rng=Math.random){let x=rng()*100,j=0;while(j<RPG_MAX_AFFIX&&x>=RPG_DROP_SLOT_WEIGHTS[j])x-=RPG_DROP_SLOT_WEIGHTS[j++];return j;}
 function rpgMakeItem(r,k,lv,heroId,specialId,rng=Math.random){lv=rpgTierLevel(lv);if(r==='UR')k=0;const variant=r==='SSR'?rpgRand(0,2,rng):0;const pool=RPG_AFFIX.map(q=>q[0]),aff=[],count=Math.min(rpgAffixCap(r),rpgSlotCount(rng));for(let j=0;j<count;j++)aff.push(rpgRollAff(pool.splice(rpgRand(0,pool.length-1,rng),1)[0],r,lv,rng));return {id:rpgNewId('eq'),r,k,lv,aff,...(r==='SSR'?{variant}:{}),washSpent:"0",washCounts:Array(RPG_MAX_AFFIX).fill(0),equipmentVersion:2,ownerId:heroId,...(r==='UR'?{specialId}:{})};}
 
-function rpgDrop(player,a,stage,first,rng=Math.random,offline=null){const o=rpgOdds(a,stage,first),log=[];const boss=BigInt(stage)%10n===0n,count=offline?(rng()*100<o.drop*.6?(first&&!boss?1:rpgRand(1,3,rng)):0):(first?(boss?rpgRand(1,3,rng):1):(rng()*100<o.drop?rpgRand(1,3,rng):0)),pool=player.specialWeapons.filter(w=>w.heroId===a.heroId),flags=rpgPickup(player.equipmentPickup);let size=player.equipmentInventory.filter(i=>i.ownerId===a.heroId).length;
+function rpgDrop(player,a,stage,first,rng=Math.random,offline=null){const o=rpgOdds(a,stage,first),log=[];const rate=Math.round(o.drop*100)*(offline?3:5);
+ const guaranteed=Math.floor(rate/50000),rest=rate%50000;
+ const rolls=guaranteed+(rest>0&&rng()*50000<rest?1:0);
+ let count=0;
+ for(let roll=0;roll<rolls;roll++)count+=rpgRand(1,3,rng);
+ const pool=player.specialWeapons.filter(w=>w.heroId===a.heroId),flags=rpgPickup(player.equipmentPickup);let size=player.equipmentInventory.filter(i=>i.ownerId===a.heroId).length;
  const convert=(item,reason)=>{const crystals=offline?rpgOfflineCrystals(player,offline,RPG_SALVAGE_CRYSTALS[item.r],true):RPG_SALVAGE_CRYSTALS[item.r];if(!offline)rpgGrantSalvageCrystals(player,crystals);log.push({item,reason:reason+'・自動分解 💎 +'+advFormat(crystals),crystals:String(crystals),stage:Number(stage)});};
  for(let j=0;j<count;j++){const v=rng()*100;let r=v<o.UR?'UR':v<o.UR+o.SSR?'SSR':v<o.UR+o.SSR+o.SR?'SR':'R';const w=r==='UR'&&pool.length?pool[rpgRand(0,pool.length-1,rng)]:null;if(r==='UR'&&!w)r='SR';const i=rpgMakeItem(r,rpgRand(0,5,rng),rpgRollDropTierLevel(stage,rng),a.heroId,w?.id,rng),allowed=!rpgPickupReject(i,flags);
  if(!allowed){convert(i,'不拾取條件');continue;}if(size>=rpgBagCap(a)){convert(i,'背包已滿');continue;}player.equipmentInventory.push(i);size++;log.push({item:i,reason:'拾取',stage:Number(stage)});}return log;}
@@ -2966,7 +2996,7 @@ function rpgSkill(a,k){return (a.skillLevels?.[k]||0)*RPG_SKILL_VALUES[k];}
 function rpgScale(n,e,s){return n*BigInt(100+e)*BigInt(100+s)/10000n;}
 function rpgRamp(a){const n=advPositive(a.stage)-20n;return n<0n?0n:n>200n?200n:n;}
 function rpgCeil(n,d){return (n+d-1n)/d;}
-function rpgCoins(n,a,win){return rpgCeil(n*(10000n+rpgBp(Math.min(100,rpgTotals(a).gold))),10000n);}
+function rpgCoins(n,a,win){return rpgCeil(n*(10000n+rpgBp(rpgTotals(a).gold)),10000n);}
 function rpgAdjustHP(a,before){const h=advInt(a.playerHp),after=advMaxHp(a);if(h>0n){const n=h+after-before;a.playerHp=String(n<1n?1n:n>after?after:n);}}
 function rpgSpecial(a){const item=a.gear?.[0];return item?.r==='UR'&&item.ownerId===a.heroId?state.specialWeapons.find(x=>x.id===item.specialId&&x.heroId===a.heroId):null;}
 // 圖片來源與調整鍵使用同一個解析器，避免戰敗圖／專武缺圖時調錯圖片。
@@ -3102,9 +3132,9 @@ function rpgMonster(a){const row=RPG_BALANCED_MONSTERS[Math.max(0,Math.min(499,N
 function advMonsterHp(a){return rpgMonster(a).hp;}
 function advMonsterAttack(a){return rpgMonster(a).atk;}
 // 舊 goldLv 存檔鍵沿用為防禦等級，保留所有既有角色的投資與同步相容性。
-// 每升一級增加3點防禦；相對於目前怪物攻擊計算減傷，最高60%，命中至少1傷害。
+// 每升一級增加3點防禦；相對於目前怪物攻擊計算減傷，最高95%，命中至少1傷害。
 function advDefense(a){const t=rpgTotals(a);return rpgScaleBP(3n*(advPositive(a.goldLv)-1n)+BigInt(Math.round(t.def)),t.defP);}
-function advDefenseRate(a){const d=advDefense(a),rate=d*10000n/(d+2n*advMonsterAttack(a))+rpgBp(rpgTotals(a).reduce);return rate>6000n?6000n:rate;}
+function advDefenseRate(a){const d=advDefense(a),rate=d*10000n/(d+2n*advMonsterAttack(a))+rpgBp(rpgTotals(a).reduce);return rate>9500n?9500n:rate;}
 function advReduceDamage(a,damage){if(damage<=0n)return 0n;return rpgCeil(damage*(10000n-advDefenseRate(a)),10000n);}
 // 基礎金幣僅依關卡成長；既有裝備與技能加成保留。
 function advReward(a){const s=advPositive(a.stage);return (9n*rpgCoins(((15n+2n*s)*(s%10n===0n?2n:1n)*(100n+s)*3n+99n)/100n,a,true)+5n)/10n;}
@@ -3702,14 +3732,14 @@ function rpgOpenSlot(id,j){if(!rpgGuard()||rpgWashPending)return;const i=state.e
 function rpgShowAffPool(id){const i=state.equipmentInventory.find(x=>x.id===id&&x.ownerId===state.adventure.heroId);if(!i)return;const body=rpgWashScreen('詞條品質與數值');rpgWashPoolOpen=true;body.append(rpgButton('‹ 返回洗鍊',()=>rpgOpenWash(id)));const box=rpgEl('div','jirai-card rpg-wash-panel'),rates=rpgEl('div','preview-rates');box.append(rpgEl('p','cal-note','詞條品質抽取機率獨立於裝備稀有度；戰鬥效果受裝備 T 階及稀有度影響。下列為本裝備實際生效數值。'));RPG_AFFIX_RANKS.forEach((r,j)=>rates.append(rpgEl('span','aff-'+r,r+' '+RPG_AFFIX_WEIGHTS[j]+'%')));box.append(rates,rpgEl('p','cal-note','T 階倍率 '+Math.round(RPG_AFFIX_TIER_SCALE[rpgTier(i.lv)-1]*100)+'%｜裝備稀有度倍率 '+Math.round(RPG_AFFIX_RARITY_SCALE[i.r]*100)+'%（以舊版戰鬥詞條為基準）'));const summary=rpgEl('p','cal-note wash-target-summary');const setSummary=target=>{const names=rpgWashTargetNames(target);summary.textContent=names.length?'已選目標（'+names.length+'）：'+names.join('、'):'尚未設定目標詞條';};setSummary(i);box.append(rpgEl('div','section-title','目標詞條提醒'),rpgEl('p','cal-note','所有角色與裝備共用，可複選。洗出目標且稀有度與同一孔的原詞條相同或更高時提醒。此設定與高稀有度提醒各自獨立。勾選不影響機率。'),summary);const table=rpgEl('table','wash-pool-table'),head=rpgEl('tr');['詞條',...RPG_AFFIX_RANKS].forEach((s,j)=>head.append(rpgEl('th',j?'aff-'+s:'',s)));table.append(head);for(const q of RPG_AFFIX.slice(rpgWashPoolPage*4,rpgWashPoolPage*4+4)){const tr=rpgEl('tr'),cell=rpgEl('td'),label=rpgEl('label','wash-target-check'),check=rpgEl('input');check.type='checkbox';check.checked=rpgWashTargetMatch(i,{key:q[0]});tr.classList.toggle('wash-target-row',check.checked);check.onchange=()=>{const target=rpgSetWashTarget(id,q[0],check.checked);if(!target){check.checked=!check.checked;return;}check.checked=rpgWashTargetMatch(target,{key:q[0]});tr.classList.toggle('wash-target-row',check.checked);setSummary(target);};label.append(check,rpgEl('span','',q[1]));cell.append(label);tr.append(cell);for(const r of RPG_AFFIX_RANKS){const [a,b]=rpgAffRange(q[0],r,rpgTierLevel(i.lv)).map(v=>rpgEffectiveAff({key:q[0],rank:r,v},i));tr.append(rpgEl('td','',a+'–'+b+(RPG_FIXED.has(q[0])?'':'%')));}table.append(tr);}box.append(table);const total=Math.ceil(RPG_AFFIX.length/4),nav=rpgEl('div','rpg-grid2'),prev=rpgButton('上一頁',()=>{rpgWashPoolPage--;rpgShowAffPool(id);}),next=rpgButton('下一頁',()=>{rpgWashPoolPage++;rpgShowAffPool(id);});prev.disabled=rpgWashPoolPage===0;next.disabled=rpgWashPoolPage===total-1;nav.append(prev,next);box.append(nav,rpgEl('p','cal-note',(rpgWashPoolPage+1)+' / '+total+' 頁'));body.append(box);rpgWashShow();}
 function rpgWashOverflow(p,i){
  const key=p.next.key;
- if(!['hit','evade','crit','critD','leech','boss','drop','rare','gold','reduce'].includes(key))return '';
+ if(!['hit','evade','crit','reduce'].includes(key))return '';
  const a=state.adventure, cfg=normalizeBattleRandom(state.battleRandom);
  // Preview this piece in its own equipment slot, replacing the old affix.
  const item={...i,aff:i.aff.map((f,j)=>j===p.j?p.next:f)};
  const preview={...a,gear:{...a.gear,[i.k]:item}};
  const total=Math.round(rpgEffectiveAff(p.next,item)*100);
  const overflow=rpgStatOverflow(preview,cfg,rpgCombat(preview,cfg),rpgTotals(preview));
- const wasted=Math.min(total,Math.round((overflow[key==='drop'?'repeat':key]||0)*100));
+ const wasted=Math.min(total,Math.round((overflow[key]||0)*100));
  if(wasted<=0)return '';
  const name=RPG_AFFIX.find(q=>q[0]===key)[1];
  const prefix=a.gear[i.k]?.id===i.id?'':'試穿後';
@@ -3724,15 +3754,14 @@ function rpgWashNotice(p,i){
  return {title:titles.join('、'),overflow};
 }
 function rpgWashWarning(p,i){
- const {title,overflow}=rpgWashNotice(p,i);
- if(!title)return '';
+ if(!rpgWashWarn||RPG_RANK[p.next.rank]<=RPG_RANK[p.old.rank])return '';
  const action=p.useNew?'繼續會先保留新詞條，再洗鍊同一孔。':'繼續會放棄這個新詞條。';
- return [title+'（'+p.old.rank+' → '+p.next.rank+'）',rpgWashTargetText(p.next,i),overflow,action+'確定重新洗鍊？'].filter(Boolean).join('\n');
+ return ['稀有度提升（'+p.old.rank+' → '+p.next.rank+'）',rpgWashTargetText(p.next,i),action+'確定重新洗鍊？'].filter(Boolean).join('\n');
 }
 function rpgRenderWashResult(i){const p=rpgWashPending;if(!p||p.id!==i.id)return;const body=rpgWashScreen('洗鍊結果');rpgWashHeader(body,i);const panel=rpgEl('div','jirai-card rpg-wash-panel'),result=rpgEl('div','rpg-wash-result');panel.append(rpgEl('p','cal-note','已消耗 '+advFormat(p.price)+' 水晶｜已洗鍊 '+(i.washCounts?.[p.j]||0)+' 次｜下次 '+advFormat(rpgWashPrice(i,p.j,(p.useNew?p.next:p.old).rank))+' 水晶'));const notice=rpgWashNotice(p,i);if(notice.title){const alert=rpgEl('div','wash-target-hit');alert.setAttribute('role','alert');alert.append(rpgEl('strong','',notice.title),rpgEl('span','',notice.overflow||rpgWashTargetText(p.next,i)));panel.append(alert);}const choose=use=>{p.useNew=use;rpgRenderWashResult(i);};for(const [label,f,use] of [['原詞條',p.old,false],['新詞條',p.next,true]]){const active=p.useNew===use,b=rpgButton('',()=>choose(use),'result-pick'+(active?' result-selected':''));b.setAttribute('aria-pressed',String(active));b.append(rpgAffLine(f,null,false,i,true),rpgEl('span','pick-check',active?'✓ 已選取':'點選保留'));result.append(rpgEl('span','wash-result-label',label),b);}const comparison=rpgEl('div','wash-comparison');comparison.append(rpgEl('strong','','套用新詞條後的能力變化'));const oldValue=rpgEffectiveAff(p.old,i),newValue=rpgEffectiveAff(p.next,i),rows=p.old.key===p.next.key?[[p.old.key,+(newValue-oldValue).toFixed(2)]]:[[p.old.key,-oldValue],[p.next.key,newValue]];for(const [key,v] of rows){const row=rpgEl('div','wash-delta '+(v>0?'up':v<0?'down':'same'));row.append(rpgEl('span','',RPG_AFFIX.find(q=>q[0]===key)[1]),rpgEl('strong','',(v>0?'↑ +':v<0?'↓ −':'— ')+Math.abs(v)+(RPG_FIXED.has(key)?'':'%')));comparison.append(row);}result.append(comparison);const price=rpgWashPrice(i,p.j,(p.useNew?p.next:p.old).rank),enough=advInt(state.equipmentCrystals)>=price,again=rpgButton(enough?'重新洗鍊 · 💎 '+advFormat(price):'水晶不足',()=>{if(advInt(state.equipmentCrystals)<price||!rpgGuard())return;const warning=rpgWashWarning(p,i);
  if(warning&&!confirm(warning))return;if(rpgSaveWashChoice())rpgWash(p.id,p.j);},'primary-sm-btn wash-reroll');again.disabled=!enough;result.append(again,rpgEl('p','cal-note','按 × 儲存選中的詞條，返回洗鍊詞條列表。'));panel.append(result);body.append(panel);rpgWashShow();}
 function rpgSaveWashChoice(){const p=rpgWashPending;if(!p)return false;if(!rpgGuard())return false;const a=state.adventure,i=state.equipmentInventory.find(x=>x.id===p.id&&x.ownerId===a.heroId);if(a.heroId!==p.hero||!Number.isInteger(p.j)||p.j<0||!i?.aff[p.j]||i.aff[p.j].key!==p.old.key||i.aff[p.j].v!==p.old.v||i.aff[p.j].rank!==p.old.rank||i.aff.some((f,n)=>n!==p.j&&f.key===p.next.key)){rpgWashPending=null;showToast('裝備資料已變更，保留目前詞條','error');rpgOpenWash(p.id);return false;}if(p.useNew){const before=advMaxHp(a);i.aff[p.j]={...p.next};if(a.gear[i.k]?.id===i.id)a.gear[i.k]=i;rpgAdjustHP(a,before);}rpgWashPending=null;if(p.useNew)rpgCommit();return true;}
-function rpgWash(id,j){if(!rpgGuard())return;const i=state.equipmentInventory.find(x=>x.id===id&&x.ownerId===state.adventure.heroId);if(!Number.isInteger(j)||j<0||!i?.aff[j]){showToast('請先選擇詞條','error');return;}if(rpgWashPending){showToast('請先處理上一次洗鍊結果','error');return;}const price=rpgWashPrice(i,j);if(advInt(state.equipmentCrystals)<price){showToast('水晶不足，需要 '+advFormat(price)+' 顆','error');return;}const keys=RPG_AFFIX.map(q=>q[0]).filter(k=>!i.aff.some((f,n)=>n!==j&&f.key===k)),next=rpgRollAff(keys[rpgRand(0,keys.length-1)],i.r,rpgTierLevel(i.lv));rpgWashPending={id,j,hero:i.ownerId,old:{...i.aff[j]},next,price,useNew:false,targetHit:rpgWashTargetMatch(i,next)&&RPG_RANK[next.rank]>=RPG_RANK[i.aff[j].rank]};state.equipmentCrystals=String(advInt(state.equipmentCrystals)-price);state.equipmentCrystalSpent=String(advInt(state.equipmentCrystalSpent)+price);i.washSpent=String(advInt(i.washSpent)+price);i.washCounts ||= Array(RPG_MAX_AFFIX).fill(0);i.washCounts[j]=(i.washCounts[j]||0)+1;if(state.adventure.gear[i.k]?.id===i.id)state.adventure.gear[i.k]=i;rpgCommit();rpgOpenWash(id);if(rpgWashPending?.id===id&&rpgWashPending.targetHit)showToast('洗出目標詞條：'+rpgWashTargetText(next,i),'success');}
+function rpgWash(id,j){if(!rpgGuard())return;const i=state.equipmentInventory.find(x=>x.id===id&&x.ownerId===state.adventure.heroId);if(!Number.isInteger(j)||j<0||!i?.aff[j]){showToast('請先選擇詞條','error');return;}if(rpgWashPending){showToast('請先處理上一次洗鍊結果','error');return;}const price=rpgWashPrice(i,j);if(advInt(state.equipmentCrystals)<price){showToast('水晶不足，需要 '+advFormat(price)+' 顆','error');return;}const keys=RPG_AFFIX.map(q=>q[0]).filter(k=>!i.aff.some((f,n)=>n!==j&&f.key===k)),next=rpgRollAff(keys[rpgRand(0,keys.length-1)],i.r,rpgTierLevel(i.lv));rpgWashPending={id,j,hero:i.ownerId,old:{...i.aff[j]},next,price,useNew:false,targetHit:rpgWashTargetMatch(i,next)&&RPG_RANK[next.rank]>=RPG_RANK[i.aff[j].rank]};state.equipmentCrystals=String(advInt(state.equipmentCrystals)-price);state.equipmentCrystalSpent=String(advInt(state.equipmentCrystalSpent)+price);i.washSpent=String(advInt(i.washSpent)+price);i.washCounts ||= Array(RPG_MAX_AFFIX).fill(0);i.washCounts[j]=(i.washCounts[j]||0)+1;if(state.adventure.gear[i.k]?.id===i.id)state.adventure.gear[i.k]=i;rpgCommit();rpgOpenWash(id);}
 function rpgUpdateResourceControls(){if(currentView==='rpg-equip'){document.querySelectorAll('[data-tier-toggle],[data-tier-select]').forEach(el=>{el.disabled=!rpgCanEdit();if(rpgPickupOpen&&el.dataset.tierToggle==='pickup')el.checked=!!state.equipmentPickup.tierEnabled;if(rpgPickupOpen&&el.dataset.tierSelect==='pickup')el.value=String(rpgClampTier(state.equipmentPickup.tierMax));});if(rpgSalvageHero)rpgUpdateSalvageControls();}if(currentView==='rpg-stats')rpgUpdateCharacterStats();if(currentView==='rpg-tree'){const b=$('rpg-skill-buy'),a=state.adventure,i=rpgSelectedSkill,l=a.skillLevels[i];if(b)b.disabled=!rpgCanEdit()||!rpgHasHero()||l>=5||(i>=3&&a.skillLevels[i-3]<2)||advInt(a.gold)<RPG_SKILL_COST[l];}if(currentView==='rpg-equip'&&rpgPickupOpen){document.querySelectorAll('#rpg-equip-body input[data-rarity]').forEach(el=>{el.disabled=!rpgCanEdit();el.checked=state.equipmentPickup[el.dataset.rarity]===false;});}}
 function rpgOddsText(o){return '本關掉落 '+o.drop.toFixed(1)+'% · R '+o.R.toFixed(1)+'%／SR '+o.SR.toFixed(1)+'%／SSR '+o.SSR.toFixed(1)+'%／UR '+o.UR.toFixed(1)+'%';}
 function rpgRenderPickup(el){el.append(rpgButton('裝備管理',()=>rpgOpenManage('pickup'),'outline-btn'));}
@@ -3754,13 +3783,6 @@ function rpgStatOverflow(a,cfg,c,t){
  check('hit',100-cfg.playerMiss+t.hit+rpgSkill(a,3),c.hit,t.hit);
  check('evade',cfg.monsterMiss+t.evade+rpgSkill(a,4),c.evade,t.evade);
  check('crit',cfg.playerCrit+t.crit+rpgSkill(a,6),c.crit,t.crit);
- check('critD',cfg.playerCritMult*100+t.critD+rpgSkill(a,7),c.critD,t.critD);
- check('leech',t.leech,c.leech,t.leech);
- check('boss',t.boss+rpgSkill(a,8),c.boss,t.boss);
- check('drop',t.drop,c.drop,t.drop);
- check('repeat',75+t.drop+c.skillDrop,rpgOdds(a,1n,false).drop,t.drop);
- check('rare',t.rare+rpgSkill(a,5),c.rare,t.rare);
- check('gold',t.gold,c.gold,t.gold);
  return result;
 }
 function rpgCharacterStatRows(a,characters,randomSettings,raw=false){const cfg=normalizeBattleRandom(randomSettings),c=rpgCombat(a,cfg),t=rpgTotals(a),fmt=v=>raw?advInt(v):advFormat(v),pct=n=>raw?Number(n.toFixed(2)):Number(n.toFixed(2))+'%',flat=n=>fmt(BigInt(Math.round(n))),normal=rpgOdds(a,1n,true),boss=rpgOdds(a,10n,true),hasWeapon=state.specialWeapons.some(w=>w.heroId===a.heroId);if(!hasWeapon){boss.SR+=boss.UR;boss.UR=0;}
@@ -3776,7 +3798,7 @@ function rpgUpdateCharacterStats(){
  if(rows.some(row=>row[3]))panel.append(rpgEl('p','cal-note','括號內為超過上限、未生效的數值。'));
  const groups=[['戰鬥能力',0,10,3],['裝備與技能加成',10,19,3],['裝備掉落',19,23,2],['普通怪物・稀有度機率',23,27,4],['頭目・稀有度機率',27,31,4],['收益與進度',31,35,3]];for(const [label,start,end,cols] of groups){const card=rpgEl('div','jirai-card stat-block');card.append(rpgEl('div','section-title',label));const grid=rpgEl('div','rpg-grid'+cols);for(const [label,value,level,total] of rows.slice(start,end)){const cell=rpgEl('div','rpg-stat-cell');const amount=rpgEl('strong','',value);
  if(total)amount.append(rpgEl('span','stat-gear-total','（+'+total+'）'));
- cell.append(rpgEl('small','',label),amount);if(level)cell.append(rpgEl('small','',level));grid.append(cell);}card.append(grid);if(start===19)card.append(rpgEl('p','cal-note','重刷基礎 75%，加成最高至 100%；成功掉落 1～3 件，每場最多 3 件。首勝維持必掉。'));if(start===27)card.append(rpgEl('p','cal-note','UR 需已登錄專武，否則轉為 SR。'));panel.append(card);}panel.append(rpgEl('p','cal-note','減傷與金幣依當前關卡計算；閃避率為怪物 MISS 機率。'));
+ cell.append(rpgEl('small','',label),amount);if(level)cell.append(rpgEl('small','',level));grid.append(cell);}card.append(grid);if(start===19)card.append(rpgEl('p','cal-note','重刷基礎 75%，線上首通至少 100%。每滿 100% 必掉 1 次，餘數有機會再掉 1 次。每次 1～3 件，離線按總掉落率的 60% 計算。'));if(start===27)card.append(rpgEl('p','cal-note','UR 需已登錄專武，否則轉為 SR。'));panel.append(card);}panel.append(rpgEl('p','cal-note','減傷與金幣依當前關卡計算；閃避率為怪物 MISS 機率。'));
 }
 const RPG_SKILL_COST=[1000n,3000n,6000n,10000n,15000n];
 function rpgRenderTree(){const a=state.adventure,el=$('rpg-tree-body');el.replaceChildren();const h=rpgEl('div','section-head');h.append(rpgEl('div','section-title',rpgName(a.heroId)+'・技能樹'),rpgButton('選角',rpgChooseHero));el.append(h);const unlocked=i=>!!RPG_SKILLS[i]&&(i<3||a.skillLevels[i-3]>=2);for(const t of [2,1,0]){const row=rpgEl('div','rpg-grid3');for(let j=0;j<3;j++){const i=t*3+j;if(!RPG_SKILLS[i]){row.append(rpgEl('div'));continue;}const b=rpgButton('',()=>{rpgSelectedSkill=i;rpgRenderTree();},'rpg-node'+(unlocked(i)?'':' locked')+(rpgSelectedSkill===i?' chosen':''));b.append(rpgEl('span','rpg-icon',RPG_SKILL_ICONS[i]),rpgEl('strong','',RPG_SKILLS[i]+' +'+RPG_SKILL_VALUES[i]+'%'),rpgEl('small','',(unlocked(i)?'':'🔒 ')+'LV.'+a.skillLevels[i]+'/5'));row.append(b);}el.append(row);if(t){const arrows=rpgEl('div','rpg-grid3');for(let j=0;j<3;j++)arrows.append(rpgEl('div','rpg-arrow'+(unlocked(t*3+j)?' lit':''),RPG_SKILLS[t*3+j]?'↑':''));el.append(arrows);}}const i=rpgSelectedSkill,l=a.skillLevels[i],v=RPG_SKILL_VALUES[i],detail=rpgEl('div','jirai-card');detail.append(rpgEl('strong','',RPG_SKILLS[i]+' · LV.'+l),rpgEl('p','cal-note',!unlocked(i)?'需要 '+RPG_SKILLS[i-3]+' LV.2':'目前 → 升級後：'+l*v+'% → '+Math.min(5,l+1)*v+'%'+([3,4,6,7].includes(i)?'（百分點）':'')));const b=rpgButton(l>=5?'已滿級':'升級・🪙 '+advFormat(RPG_SKILL_COST[l]),()=>{if(!rpgGuard()||!unlocked(i)||a.skillLevels[i]>=5||advInt(a.gold)<RPG_SKILL_COST[a.skillLevels[i]])return;const before=advMaxHp(a);a.gold=String(advInt(a.gold)-RPG_SKILL_COST[a.skillLevels[i]]);a.skillLevels[i]++;rpgAdjustHP(a,before);rpgCommit();},'primary-sm-btn');b.disabled=!rpgHasHero()||!unlocked(i)||l>=5||advInt(a.gold)<RPG_SKILL_COST[l];b.id='rpg-skill-buy';detail.append(b);el.append(detail);el.append(rpgEl('p','cal-note','使用金幣升級；前置技能 LV.2 解鎖下一層。'));}
