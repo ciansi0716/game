@@ -2868,9 +2868,9 @@ function independentCatalogEndpoint(){const u=endpoint();return u?u.replace(/(?:
 function catalogRows(v){return Array.isArray(v)?v.filter(Boolean):v&&typeof v==='object'?Object.values(v).filter(Boolean):[];}
 function validIndependentCatalog(c){return c?.schema===2&&Array.isArray(c.characters)&&c.characters.length>0&&c.characters.every(x=>x.id&&catalogRows(x.outfits).length>0)&&validMonsterCatalog(c.monsterCatalog)&&catalogRows(c.monsterCatalog).some(m=>m.boss===true)&&catalogRows(c.monsterCatalog).some(m=>m.boss===false);}
 async function readIndependentCatalog(){const url=independentCatalogEndpoint();if(!url)return null;const {data}=await readRemote(url);if(data==null){if(Number(state?.independentCatalogRevision||0)>0)throw Error('獨立圖鑑暫時不存在，已保留本機資料；請檢查管理頁');return null;}if(!validIndependentCatalog(data))throw Error('獨立圖鑑格式異常，保留現有圖鑑');if(url===independentCatalogEndpoint())pxApplyVisual(data,url);return data;}
-function applyIndependentCatalog(player,source){if(!source)return false;if(!validIndependentCatalog(source))throw Error('獨立圖鑑格式異常');const catalog=source.characters, own=new Map(player.characters.map(c=>[c.id,c]));const seen=new Set();const next=catalog.map(c=>{seen.add(c.id);const old=own.get(c.id);const outfits=catalogRows(c.outfits).map(o=>({...imageRecord(o),unlocked:!!o.isDefault||!!old?.outfits?.find(x=>x.id===o.id)?.unlocked}));const ids=new Set(outfits.map(o=>o.id)),removed=new Set(catalogRows(c.deletedOutfitIds).filter(id=>typeof id==='string'));for(const o of old?.outfits||[])if(!ids.has(o.id)&&!removed.has(o.id))outfits.push(o);const active=outfits.find(o=>o.id===old?.activeOutfitId&&(o.isDefault||o.unlocked))||outfits.find(o=>o.isDefault)||outfits[0];return {...c,count:old?.count||0,activeOutfitId:active.id,outfits};});for(const c of player.characters)if(!seen.has(c.id))next.push(c);const weapons=rpgCatalog(source.specialWeapons);const ids=new Set(weapons.map(w=>w.id));for(const w of player.specialWeapons||[])if(!ids.has(w.id))weapons.push(w);player.characters=next;player.specialWeapons=weapons;player.equipmentArt=rpgEquipmentArt(source.equipmentArt);player.monsterCatalog=normalizeMonsters(source.monsterCatalog);player.monsterCatalogRevision=Number(source.updatedAt)||0;player.independentCatalogRevision=Number(source.updatedAt)||0;return true;}
+function applyIndependentCatalog(player,source){if(!source)return false;if(!validIndependentCatalog(source))throw Error('獨立圖鑑格式異常');const catalog=source.characters, own=new Map(player.characters.map(c=>[c.id,c]));const seen=new Set();const next=catalog.map(c=>{seen.add(c.id);const old=own.get(c.id);const outfits=catalogRows(c.outfits).map(o=>({...imageRecord(o),unlocked:!!o.isDefault||!!old?.outfits?.find(x=>x.id===o.id)?.unlocked}));const ids=new Set(outfits.map(o=>o.id)),removed=new Set(catalogRows(c.deletedOutfitIds).filter(id=>typeof id==='string'));for(const o of old?.outfits||[])if(!ids.has(o.id)&&!removed.has(o.id))outfits.push(o);const active=outfits.find(o=>o.id===old?.activeOutfitId&&(o.isDefault||o.unlocked))||outfits.find(o=>o.isDefault)||outfits[0];return {...c,count:old?.count||0,activeOutfitId:active.id,outfits};});for(const c of player.characters)if(!seen.has(c.id))next.push(c);const weapons=rpgCatalog(source.specialWeapons);const ids=new Set(weapons.map(w=>w.id));for(const w of player.specialWeapons||[])if(!ids.has(w.id))weapons.push(w);player.catalogDrawIds=[...seen];player.characters=next;player.specialWeapons=weapons;player.equipmentArt=rpgEquipmentArt(source.equipmentArt);player.monsterCatalog=normalizeMonsters(source.monsterCatalog);player.monsterCatalogRevision=Number(source.updatedAt)||0;player.independentCatalogRevision=Number(source.updatedAt)||0;return true;}
 let independentReading=false;
-async function refreshIndependentCatalog(){if(independentReading||cloudBusy||imageBusy||conflictGateActive()||!safeEndpoint())return;independentReading=true;const url=independentCatalogEndpoint();try{const c=await readIndependentCatalog();if(url!==independentCatalogEndpoint()||!c||cloudBusy||imageBusy||conflictGateActive()||Number(state.independentCatalogRevision||0)===Number(c.updatedAt))return;applyIndependentCatalog(state,c);localPersist();renderAll();}catch(e){console.warn('圖鑑讀取失敗，保留本機圖鑑',e);}finally{independentReading=false;}}
+async function refreshIndependentCatalog(){if(independentReading||cloudBusy||imageBusy||conflictGateActive()||!safeEndpoint())return;independentReading=true;const url=independentCatalogEndpoint();try{const c=await readIndependentCatalog();if(url!==independentCatalogEndpoint()||!c||cloudBusy||imageBusy||conflictGateActive()||(Array.isArray(state.catalogDrawIds)&&Number(state.independentCatalogRevision||0)===Number(c.updatedAt)))return;applyIndependentCatalog(state,c);localPersist();renderAll();}catch(e){console.warn('圖鑑讀取失敗，保留本機圖鑑',e);}finally{independentReading=false;}}
 function defeatImage(rec){const id=driveId(rec?.defeatDriveFileId);return id?driveURL(id):safeImage(rec?.defeatImageUrl);}
 
 const RPG_READONLY=true;
@@ -3333,7 +3333,18 @@ function deleteMonsterEditor(){
 }
 function bindMonsterCatalog(){on('monster-editor-delete','click',deleteMonsterEditor);on('btn-add-monster','click',()=>openMonsterEditor('',false));on('btn-add-boss','click',()=>openMonsterEditor('',true));on('btn-toggle-monsters','click',()=>{monsterCatalogOpen=!monsterCatalogOpen;setText('btn-toggle-monsters',monsterCatalogOpen?'收合':'查看');renderMonsterCatalog();});on('monster-editor-file','change',readMonsterEditorImage);on('monster-editor-save','click',saveMonsterEditor);on('monster-editor-name','keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveMonsterEditor();}});}
 
-function initAdventure(){advReady=true;advLastSave=Date.now();advResetClock();advAdvance(Date.now(),true);if(advDirty)advCheckpoint();renderAdventure();setInterval(()=>{if(rpgOfflinePending()){rpgOfflineTry();return;}advAdvance();advAutoUpgradeTick();rpgUpdateResourceControls();if(currentView==='adventure'&&(!state.adventure.heroId||cloudBusy||advPaused))renderAdventure();},100);}
+let autoStartPending=true;
+function tryStartOnOpen(){
+ if(!autoStartPending)return;
+ if(advStartedOnce||!advPaused){autoStartPending=false;return;}
+ if(advPageSuspended||document.visibilityState!=='visible'||rpgOfflinePending()||!advReady||!advHasCloudBase()||cloudBusy||imageBusy||conflictGateActive()||battlePictureAdjusting)return;
+ if(!state.characters.some(c=>c.count>0)){if(cloudReady||!safeEndpoint())autoStartPending=false;return;}
+ if(advEnsureHero(state.adventure,state.characters))advDirty=true;
+ if(!advCanStart())return;
+ autoStartPending=false;
+ advTogglePause();
+}
+function initAdventure(){advReady=true;advLastSave=Date.now();advResetClock();tryStartOnOpen();advAdvance(Date.now(),true);if(advDirty)advCheckpoint();renderAdventure();setInterval(()=>{if(rpgOfflinePending()){rpgOfflineTry();return;}tryStartOnOpen();advAdvance();advAutoUpgradeTick();rpgUpdateResourceControls();if(currentView==='adventure'&&(!state.adventure.heroId||cloudBusy||advPaused))renderAdventure();},100);}
 
 // 健康步數是正式資料；感測器只作當次畫面預覽。
 function validHealthCount(v){return typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;}
@@ -3683,20 +3694,42 @@ function rpgSetWashTarget(id,key,checked){if(!rpgGuard()||rpgWashPending||!RPG_A
 function rpgWashAffRange(f,i){if(!Object.hasOwn(RPG_RANK,f.rank))return '';const [lo,hi]=rpgAffRange(f.key,f.rank,rpgTierLevel(i?.lv)).map(v=>rpgEffectiveAff({key:f.key,rank:f.rank,v},i)),unit=RPG_FIXED.has(f.key)?'':'%';return '('+lo+unit+'～'+hi+unit+')';}
 function rpgAffLine(f,button=null,chosen=false,i=null,showRange=false){const rank=Object.hasOwn(RPG_RANK,f.rank)?f.rank:'R',el=button?rpgButton('',button,'outline-btn rpg-aff-choice aff-'+rank+(chosen?' chosen':'')):rpgEl('div','aff-line aff-'+rank),value=rpgEl('span','aff-value');if(showRange){const number=rpgEl('span','wash-aff-number','+'+rpgEffectiveAff(f,i)+(RPG_FIXED.has(f.key)?'':'%'));number.append(rpgEl('span','wash-aff-range',rpgWashAffRange(f,i)));value.append(document.createTextNode(RPG_AFFIX.find(q=>q[0]===f.key)[1]+' '),number);}else value.textContent=rpgAffText(f,i);el.append(rpgEl('span','aff-rank',rank),value);if(button){el.append(rpgEl('span','',chosen?'✓':'○'));el.setAttribute('aria-pressed',String(chosen));}return el;}
 function rpgWashScreen(title){const modal=$('modal-rpg-detail');modal.classList.remove('detail-compare-screen');modal.classList.add('wash-screen');setText('rpg-wash-crystals',advFormat(state.equipmentCrystals));$('rpg-detail-title').textContent=title;const close=modal.querySelector('.modal-close');close.title=rpgWashPending?'儲存選中的詞條並返回詞條列表':'關閉';close.setAttribute('aria-label',close.title);const body=$('rpg-detail-body');body.replaceChildren();return body;}
-function rpgWashHeader(body,i){const row=rpgEl('div','wash-base-row'),base=rpgEl('p','wash-base-effect',(i.r==='UR'?'固定詞條（不可洗鍊）：':'基礎能力：')+rpgEffect(i));const warning=rpgEl('label','wash-warn-check'),check=rpgEl('input');check.type='checkbox';check.checked=rpgWashWarn;check.onchange=()=>{rpgWashWarn=check.checked;};warning.append(check,rpgEl('span','','提醒保留較高稀有度詞條'));row.append(base,warning);body.append(rpgEl('div','section-title',i.r+' · '+rpgTierLabel(i.lv)+' '+rpgItemName(i)),row);}
+function rpgWashHeader(body,i){const row=rpgEl('div','wash-base-row'),base=rpgEl('p','wash-base-effect',(i.r==='UR'?'固定詞條（不可洗鍊）：':'基礎能力：')+rpgEffect(i));const warning=rpgEl('label','wash-warn-check'),check=rpgEl('input');check.type='checkbox';check.checked=rpgWashWarn;check.onchange=()=>{rpgWashWarn=check.checked;if(rpgWashPending?.id===i.id)rpgRenderWashResult(i);};warning.append(check,rpgEl('span','','高稀有度／屬性溢出提醒'));row.append(base,warning);body.append(rpgEl('div','section-title',i.r+' · '+rpgTierLabel(i.lv)+' '+rpgItemName(i)),row);}
 function rpgWashShow(){openModal('modal-rpg-detail');$('modal-rpg-detail').querySelector('.modal-card').scrollTop=0;}
 function rpgOpenWash(id){const i=state.equipmentInventory.find(x=>x.id===id&&x.ownerId===state.adventure.heroId);if(!i){rpgWashPending=null;rpgWashPoolOpen=false;closeModal('modal-rpg-detail');showToast('裝備資料已變更','error');return;}if(rpgWashPending){if(rpgWashPending.id===id)rpgRenderWashResult(i);else showToast('請先處理上一次洗鍊結果','error');return;}rpgWashPoolOpen=false;const body=rpgWashScreen('水晶洗鍊');rpgWashHeader(body,i);const panel=rpgEl('div','jirai-card rpg-wash-panel');body.append(panel);rpgRenderWash(panel,i);rpgWashShow();}
-function rpgRenderWash(box,i){box.replaceChildren();if(rpgWashSelection.id!==i.id)rpgWashSelection={id:i.id,index:-1};const cap=rpgAffixCap(i.r),j=rpgWashSelection.index,opening=j===i.aff.length&&j<cap,selected=!!i.aff[j],price=opening?RPG_OPEN_PRICE:selected?rpgWashPrice(i,j):0n;box.append(rpgEl('p','cal-note',rpgAffixCapText(i)+'｜'+(i.aff.length>=cap?'已達上限，無法開孔':'開孔 '+advFormat(RPG_OPEN_PRICE)+' 水晶')));const options=rpgEl('div','rpg-wash-options');for(let n=0;n<rpgVisibleAffixSlots(i);n++){const f=i.aff[n],select=()=>{rpgWashSelection.index=n;rpgRenderWash(box,i);};if(f){const row=rpgAffLine(f,select,j===n,i,true),count=i.washCounts?.[n]||0,badge=rpgEl('span','rpg-wash-count','已洗 '+count+' 次');row.insertBefore(badge,row.lastElementChild);options.append(row);}else{const b=rpgButton('□ 第 '+(n+1)+' 孔 · 未開啟',select,'outline-btn rpg-aff-choice'+(j===n?' chosen':''));b.disabled=n!==i.aff.length||n>=cap;options.append(b);}}box.append(options);if(i.aff[j])box.append(rpgEl('p','cal-note','已洗鍊 '+(i.washCounts?.[j]||0)+' 次｜下次額外 +'+advFormat(rpgWashExtra(i,j))+' 水晶'));const enough=advInt(state.equipmentCrystals)>=price,action=rpgButton(!enough?'水晶不足':opening?'確認開孔 · 💎 '+advFormat(RPG_OPEN_PRICE):!selected?'請選擇詞條':'洗鍊選定詞條 · 💎 '+advFormat(price),()=>opening?rpgOpenSlot(i.id,j):rpgWash(i.id,j),'primary-sm-btn');action.disabled=!enough||(!opening&&!selected);box.append(action);const targets=rpgWashTargetNames(i);box.append(rpgEl('p','cal-note wash-target-summary',targets.length?'目標詞條：'+targets.join('、'):'目標詞條：未設定'));box.append(rpgButton('查看詞條品質與數值'+(targets.length?'（已選 '+targets.length+' 項）':''),()=>{rpgWashPoolPage=0;rpgShowAffPool(i.id);}));}
+function rpgRenderWash(box,i){box.replaceChildren();if(rpgWashSelection.id!==i.id)rpgWashSelection={id:i.id,index:-1};const cap=rpgAffixCap(i.r),j=rpgWashSelection.index,opening=j===i.aff.length&&j<cap,selected=!!i.aff[j],price=opening?RPG_OPEN_PRICE:selected?rpgWashPrice(i,j):0n;box.append(rpgEl('p','cal-note',rpgAffixCapText(i)+'｜'+(i.aff.length>=cap?'已達上限，無法開孔':'開孔 '+advFormat(RPG_OPEN_PRICE)+' 水晶')));const options=rpgEl('div','rpg-wash-options');for(let n=0;n<rpgVisibleAffixSlots(i);n++){const f=i.aff[n],select=()=>{rpgWashSelection.index=n;rpgRenderWash(box,i);};if(f){const row=rpgAffLine(f,select,j===n,i,true),count=i.washCounts?.[n]||0,badge=rpgEl('span','rpg-wash-count','已洗 '+count+' 次');row.insertBefore(badge,row.lastElementChild);options.append(row);}else{const b=rpgButton('□ 第 '+(n+1)+' 孔 · 未開啟',select,'outline-btn rpg-aff-choice'+(j===n?' chosen':''));b.disabled=n!==i.aff.length||n>=cap;options.append(b);}}box.append(options);if(i.aff[j])box.append(rpgEl('p','cal-note','已洗鍊 '+(i.washCounts?.[j]||0)+' 次｜每 20 次加 100，單次上限 1,000 水晶'));const enough=advInt(state.equipmentCrystals)>=price,action=rpgButton(!enough?'水晶不足':opening?'確認開孔 · 💎 '+advFormat(RPG_OPEN_PRICE):!selected?'請選擇詞條':'洗鍊選定詞條 · 💎 '+advFormat(price),()=>opening?rpgOpenSlot(i.id,j):rpgWash(i.id,j),'primary-sm-btn');action.disabled=!enough||(!opening&&!selected);box.append(action);const targets=rpgWashTargetNames(i);box.append(rpgEl('p','cal-note wash-target-summary',targets.length?'目標詞條：'+targets.join('、'):'目標詞條：未設定'));box.append(rpgButton('查看詞條品質與數值'+(targets.length?'（已選 '+targets.length+' 項）':''),()=>{rpgWashPoolPage=0;rpgShowAffPool(i.id);}));}
 function rpgOpenSlot(id,j){if(!rpgGuard()||rpgWashPending)return;const i=state.equipmentInventory.find(x=>x.id===id&&x.ownerId===state.adventure.heroId);if(!i||!Number.isInteger(j)||j!==i.aff.length)return;if(i.aff.length>=rpgAffixCap(i.r)){showToast('已達 '+i.r+' 裝備詞條上限（'+rpgAffixCap(i.r)+' 條）','error');return;}if(advInt(state.equipmentCrystals)<RPG_OPEN_PRICE)return;const a=state.adventure,before=advMaxHp(a),keys=RPG_AFFIX.map(q=>q[0]).filter(k=>!i.aff.some(f=>f.key===k));i.aff.push(rpgRollAff(keys[rpgRand(0,keys.length-1)],i.r,rpgTierLevel(i.lv)));state.equipmentCrystals=String(advInt(state.equipmentCrystals)-RPG_OPEN_PRICE);state.equipmentCrystalSpent=String(advInt(state.equipmentCrystalSpent)+RPG_OPEN_PRICE);i.washSpent=String(advInt(i.washSpent)+RPG_OPEN_PRICE);if(a.gear[i.k]?.id===i.id)a.gear[i.k]=i;rpgAdjustHP(a,before);rpgWashSelection.index=i.aff.length-1;rpgCommit();rpgOpenWash(id);}
 function rpgShowAffPool(id){const i=state.equipmentInventory.find(x=>x.id===id&&x.ownerId===state.adventure.heroId);if(!i)return;const body=rpgWashScreen('詞條品質與數值');rpgWashPoolOpen=true;body.append(rpgButton('‹ 返回洗鍊',()=>rpgOpenWash(id)));const box=rpgEl('div','jirai-card rpg-wash-panel'),rates=rpgEl('div','preview-rates');box.append(rpgEl('p','cal-note','詞條品質抽取機率獨立於裝備稀有度；戰鬥效果受裝備 T 階及稀有度影響。下列為本裝備實際生效數值。'));RPG_AFFIX_RANKS.forEach((r,j)=>rates.append(rpgEl('span','aff-'+r,r+' '+RPG_AFFIX_WEIGHTS[j]+'%')));box.append(rates,rpgEl('p','cal-note','T 階倍率 '+Math.round(RPG_AFFIX_TIER_SCALE[rpgTier(i.lv)-1]*100)+'%｜裝備稀有度倍率 '+Math.round(RPG_AFFIX_RARITY_SCALE[i.r]*100)+'%（以舊版戰鬥詞條為基準）'));const summary=rpgEl('p','cal-note wash-target-summary');const setSummary=target=>{const names=rpgWashTargetNames(target);summary.textContent=names.length?'已選目標（'+names.length+'）：'+names.join('、'):'尚未設定目標詞條';};setSummary(i);box.append(rpgEl('div','section-title','目標詞條提醒'),rpgEl('p','cal-note','所有角色與裝備共用，可複選。洗出目標且稀有度與同一孔的原詞條相同或更高時提醒。此設定與高稀有度提醒各自獨立。勾選不影響機率。'),summary);const table=rpgEl('table','wash-pool-table'),head=rpgEl('tr');['詞條',...RPG_AFFIX_RANKS].forEach((s,j)=>head.append(rpgEl('th',j?'aff-'+s:'',s)));table.append(head);for(const q of RPG_AFFIX.slice(rpgWashPoolPage*4,rpgWashPoolPage*4+4)){const tr=rpgEl('tr'),cell=rpgEl('td'),label=rpgEl('label','wash-target-check'),check=rpgEl('input');check.type='checkbox';check.checked=rpgWashTargetMatch(i,{key:q[0]});tr.classList.toggle('wash-target-row',check.checked);check.onchange=()=>{const target=rpgSetWashTarget(id,q[0],check.checked);if(!target){check.checked=!check.checked;return;}check.checked=rpgWashTargetMatch(target,{key:q[0]});tr.classList.toggle('wash-target-row',check.checked);setSummary(target);};label.append(check,rpgEl('span','',q[1]));cell.append(label);tr.append(cell);for(const r of RPG_AFFIX_RANKS){const [a,b]=rpgAffRange(q[0],r,rpgTierLevel(i.lv)).map(v=>rpgEffectiveAff({key:q[0],rank:r,v},i));tr.append(rpgEl('td','',a+'–'+b+(RPG_FIXED.has(q[0])?'':'%')));}table.append(tr);}box.append(table);const total=Math.ceil(RPG_AFFIX.length/4),nav=rpgEl('div','rpg-grid2'),prev=rpgButton('上一頁',()=>{rpgWashPoolPage--;rpgShowAffPool(id);}),next=rpgButton('下一頁',()=>{rpgWashPoolPage++;rpgShowAffPool(id);});prev.disabled=rpgWashPoolPage===0;next.disabled=rpgWashPoolPage===total-1;nav.append(prev,next);box.append(nav,rpgEl('p','cal-note',(rpgWashPoolPage+1)+' / '+total+' 頁'));body.append(box);rpgWashShow();}
-function rpgWashWarning(p,i){
- const higher=rpgWashWarn&&RPG_RANK[p.next.rank]>RPG_RANK[p.old.rank];
- if(!higher&&!p.targetHit)return '';
- const title=p.targetHit?(higher?'洗出目標詞條且稀有度提升':'洗出目標詞條'):'稀有度提升';
- const action=p.useNew?'繼續會先保留新詞條，再洗鍊同一孔。':'繼續會放棄這個新詞條。';
- return title+'（'+p.old.rank+' → '+p.next.rank+'）\n'+rpgWashTargetText(p.next,i)+'\n'+action+'確定重新洗鍊？';
+function rpgWashOverflow(p,i){
+ const key=p.next.key;
+ if(!['hit','evade','crit','critD','leech','boss','drop','rare','gold','reduce'].includes(key))return '';
+ const a=state.adventure, cfg=normalizeBattleRandom(state.battleRandom);
+ // Preview this piece in its own equipment slot, replacing the old affix.
+ const item={...i,aff:i.aff.map((f,j)=>j===p.j?p.next:f)};
+ const preview={...a,gear:{...a.gear,[i.k]:item}};
+ const total=Math.round(rpgEffectiveAff(p.next,item)*100);
+ const overflow=rpgStatOverflow(preview,cfg,rpgCombat(preview,cfg),rpgTotals(preview));
+ const wasted=Math.min(total,Math.round((overflow[key==='drop'?'repeat':key]||0)*100));
+ if(wasted<=0)return '';
+ const name=RPG_AFFIX.find(q=>q[0]===key)[1];
+ const prefix=a.gear[i.k]?.id===i.id?'':'試穿後';
+ return prefix+name+' +'+total/100+'%｜有效 +'+(total-wasted)/100+'%｜溢出 +'+wasted/100+'%';
 }
-function rpgRenderWashResult(i){const p=rpgWashPending;if(!p||p.id!==i.id)return;const body=rpgWashScreen('洗鍊結果');rpgWashHeader(body,i);const panel=rpgEl('div','jirai-card rpg-wash-panel'),result=rpgEl('div','rpg-wash-result');panel.append(rpgEl('p','cal-note','已消耗 '+advFormat(p.price)+' 水晶｜已洗鍊 '+(i.washCounts?.[p.j]||0)+' 次｜下次額外 +'+advFormat(rpgWashExtra(i,p.j))));if(p.targetHit){const alert=rpgEl('div','wash-target-hit');alert.setAttribute('role','alert');alert.append(rpgEl('strong','','洗出目標詞條！'),rpgEl('span','',rpgWashTargetText(p.next,i)));panel.append(alert);}const choose=use=>{p.useNew=use;rpgRenderWashResult(i);};for(const [label,f,use] of [['原詞條',p.old,false],['新詞條',p.next,true]]){const active=p.useNew===use,b=rpgButton('',()=>choose(use),'result-pick'+(active?' result-selected':''));b.setAttribute('aria-pressed',String(active));b.append(rpgAffLine(f,null,false,i,true),rpgEl('span','pick-check',active?'✓ 已選取':'點選保留'));result.append(rpgEl('span','wash-result-label',label),b);}const comparison=rpgEl('div','wash-comparison');comparison.append(rpgEl('strong','','套用新詞條後的能力變化'));const oldValue=rpgEffectiveAff(p.old,i),newValue=rpgEffectiveAff(p.next,i),rows=p.old.key===p.next.key?[[p.old.key,+(newValue-oldValue).toFixed(2)]]:[[p.old.key,-oldValue],[p.next.key,newValue]];for(const [key,v] of rows){const row=rpgEl('div','wash-delta '+(v>0?'up':v<0?'down':'same'));row.append(rpgEl('span','',RPG_AFFIX.find(q=>q[0]===key)[1]),rpgEl('strong','',(v>0?'↑ +':v<0?'↓ −':'— ')+Math.abs(v)+(RPG_FIXED.has(key)?'':'%')));comparison.append(row);}result.append(comparison);const price=rpgWashPrice(i,p.j,(p.useNew?p.next:p.old).rank),enough=advInt(state.equipmentCrystals)>=price,again=rpgButton(enough?'重新洗鍊 · 💎 '+advFormat(price):'水晶不足',()=>{if(advInt(state.equipmentCrystals)<price||!rpgGuard())return;const warning=rpgWashWarning(p,i);
+function rpgWashNotice(p,i){
+ const titles=[];
+ if(p.targetHit)titles.push('洗出目標詞條');
+ if(rpgWashWarn&&RPG_RANK[p.next.rank]>RPG_RANK[p.old.rank])titles.push('稀有度提升');
+ const overflow=rpgWashWarn?rpgWashOverflow(p,i):'';
+ if(overflow)titles.push('屬性溢出');
+ return {title:titles.join('、'),overflow};
+}
+function rpgWashWarning(p,i){
+ const {title,overflow}=rpgWashNotice(p,i);
+ if(!title)return '';
+ const action=p.useNew?'繼續會先保留新詞條，再洗鍊同一孔。':'繼續會放棄這個新詞條。';
+ return [title+'（'+p.old.rank+' → '+p.next.rank+'）',rpgWashTargetText(p.next,i),overflow,action+'確定重新洗鍊？'].filter(Boolean).join('\n');
+}
+function rpgRenderWashResult(i){const p=rpgWashPending;if(!p||p.id!==i.id)return;const body=rpgWashScreen('洗鍊結果');rpgWashHeader(body,i);const panel=rpgEl('div','jirai-card rpg-wash-panel'),result=rpgEl('div','rpg-wash-result');panel.append(rpgEl('p','cal-note','已消耗 '+advFormat(p.price)+' 水晶｜已洗鍊 '+(i.washCounts?.[p.j]||0)+' 次｜下次 '+advFormat(rpgWashPrice(i,p.j,(p.useNew?p.next:p.old).rank))+' 水晶'));const notice=rpgWashNotice(p,i);if(notice.title){const alert=rpgEl('div','wash-target-hit');alert.setAttribute('role','alert');alert.append(rpgEl('strong','',notice.title),rpgEl('span','',notice.overflow||rpgWashTargetText(p.next,i)));panel.append(alert);}const choose=use=>{p.useNew=use;rpgRenderWashResult(i);};for(const [label,f,use] of [['原詞條',p.old,false],['新詞條',p.next,true]]){const active=p.useNew===use,b=rpgButton('',()=>choose(use),'result-pick'+(active?' result-selected':''));b.setAttribute('aria-pressed',String(active));b.append(rpgAffLine(f,null,false,i,true),rpgEl('span','pick-check',active?'✓ 已選取':'點選保留'));result.append(rpgEl('span','wash-result-label',label),b);}const comparison=rpgEl('div','wash-comparison');comparison.append(rpgEl('strong','','套用新詞條後的能力變化'));const oldValue=rpgEffectiveAff(p.old,i),newValue=rpgEffectiveAff(p.next,i),rows=p.old.key===p.next.key?[[p.old.key,+(newValue-oldValue).toFixed(2)]]:[[p.old.key,-oldValue],[p.next.key,newValue]];for(const [key,v] of rows){const row=rpgEl('div','wash-delta '+(v>0?'up':v<0?'down':'same'));row.append(rpgEl('span','',RPG_AFFIX.find(q=>q[0]===key)[1]),rpgEl('strong','',(v>0?'↑ +':v<0?'↓ −':'— ')+Math.abs(v)+(RPG_FIXED.has(key)?'':'%')));comparison.append(row);}result.append(comparison);const price=rpgWashPrice(i,p.j,(p.useNew?p.next:p.old).rank),enough=advInt(state.equipmentCrystals)>=price,again=rpgButton(enough?'重新洗鍊 · 💎 '+advFormat(price):'水晶不足',()=>{if(advInt(state.equipmentCrystals)<price||!rpgGuard())return;const warning=rpgWashWarning(p,i);
  if(warning&&!confirm(warning))return;if(rpgSaveWashChoice())rpgWash(p.id,p.j);},'primary-sm-btn wash-reroll');again.disabled=!enough;result.append(again,rpgEl('p','cal-note','按 × 儲存選中的詞條，返回洗鍊詞條列表。'));panel.append(result);body.append(panel);rpgWashShow();}
 function rpgSaveWashChoice(){const p=rpgWashPending;if(!p)return false;if(!rpgGuard())return false;const a=state.adventure,i=state.equipmentInventory.find(x=>x.id===p.id&&x.ownerId===a.heroId);if(a.heroId!==p.hero||!Number.isInteger(p.j)||p.j<0||!i?.aff[p.j]||i.aff[p.j].key!==p.old.key||i.aff[p.j].v!==p.old.v||i.aff[p.j].rank!==p.old.rank||i.aff.some((f,n)=>n!==p.j&&f.key===p.next.key)){rpgWashPending=null;showToast('裝備資料已變更，保留目前詞條','error');rpgOpenWash(p.id);return false;}if(p.useNew){const before=advMaxHp(a);i.aff[p.j]={...p.next};if(a.gear[i.k]?.id===i.id)a.gear[i.k]=i;rpgAdjustHP(a,before);}rpgWashPending=null;if(p.useNew)rpgCommit();return true;}
 function rpgWash(id,j){if(!rpgGuard())return;const i=state.equipmentInventory.find(x=>x.id===id&&x.ownerId===state.adventure.heroId);if(!Number.isInteger(j)||j<0||!i?.aff[j]){showToast('請先選擇詞條','error');return;}if(rpgWashPending){showToast('請先處理上一次洗鍊結果','error');return;}const price=rpgWashPrice(i,j);if(advInt(state.equipmentCrystals)<price){showToast('水晶不足，需要 '+advFormat(price)+' 顆','error');return;}const keys=RPG_AFFIX.map(q=>q[0]).filter(k=>!i.aff.some((f,n)=>n!==j&&f.key===k)),next=rpgRollAff(keys[rpgRand(0,keys.length-1)],i.r,rpgTierLevel(i.lv));rpgWashPending={id,j,hero:i.ownerId,old:{...i.aff[j]},next,price,useNew:false,targetHit:rpgWashTargetMatch(i,next)&&RPG_RANK[next.rank]>=RPG_RANK[i.aff[j].rank]};state.equipmentCrystals=String(advInt(state.equipmentCrystals)-price);state.equipmentCrystalSpent=String(advInt(state.equipmentCrystalSpent)+price);i.washSpent=String(advInt(i.washSpent)+price);i.washCounts ||= Array(RPG_MAX_AFFIX).fill(0);i.washCounts[j]=(i.washCounts[j]||0)+1;if(state.adventure.gear[i.k]?.id===i.id)state.adventure.gear[i.k]=i;rpgCommit();rpgOpenWash(id);if(rpgWashPending?.id===id&&rpgWashPending.targetHit)showToast('洗出目標詞條：'+rpgWashTargetText(next,i),'success');}
@@ -3706,15 +3739,17 @@ function rpgRenderPickup(el){el.append(rpgButton('裝備管理',()=>rpgOpenManag
 
 // 直接使用現有實戰公式及戰鬥設定，避免顯示數值與實際傷害不一致。
 function rpgStatOverflow(a,cfg,c,t){
- // Compare at display precision. Only the equipment subtotal belongs in parentheses.
+ // Compare in hundredths of a percentage point.
  const result={};
  function check(key,before,effective,gear){
-  if(gear>0 && Math.round(before*100)>Math.round(effective*100))result[key]=gear;
+  const excess=Math.round(before*100)-Math.round(effective*100);
+  if(excess>0)result[key]=excess/100;
  }
- if(t.reduce>0){
+ {
   const d=advDefense(a);
   const before=d*10000n/(d+2n*advMonsterAttack(a))+rpgBp(t.reduce);
-  if(before>advDefenseRate(a))result.reduce=t.reduce;
+  const excess=before-advDefenseRate(a);
+  if(excess>0n)result.reduce=Number(excess)/100;
  }
  check('hit',100-cfg.playerMiss+t.hit+rpgSkill(a,3),c.hit,t.hit);
  check('evade',cfg.monsterMiss+t.evade+rpgSkill(a,4),c.evade,t.evade);
@@ -3738,9 +3773,9 @@ function rpgUpdateCharacterStats(){
  const panel=$('rpg-character-stats');if(!panel)return;const a=state.adventure,owned=rpgHasHero(),rows=owned?rpgCharacterStatRows(a,state.characters,state.battleRandom):[],title=owned?rpgName(a.heroId)+' LV.'+advFormat(advClearedFor(a.heroId))+'・角色數據':'角色數據',stage=owned?'第 '+advFormat(advPositive(a.stage))+' 關 · 含稀有度、裝備及技能加成':'尚未取得出戰角色',sig=JSON.stringify([title,stage,rows]);
  if(panel.dataset.stats===sig)return;panel.dataset.stats=sig;panel.replaceChildren(rpgEl('div','section-title',title),rpgEl('p','cal-note',stage));
  if(!owned)return;
- if(rows.some(row=>row[3]))panel.append(rpgEl('p','cal-note','超過上限時，括號內顯示裝備加成總值，不含角色基礎值與技能。'));
+ if(rows.some(row=>row[3]))panel.append(rpgEl('p','cal-note','括號內為超過上限、未生效的數值。'));
  const groups=[['戰鬥能力',0,10,3],['裝備與技能加成',10,19,3],['裝備掉落',19,23,2],['普通怪物・稀有度機率',23,27,4],['頭目・稀有度機率',27,31,4],['收益與進度',31,35,3]];for(const [label,start,end,cols] of groups){const card=rpgEl('div','jirai-card stat-block');card.append(rpgEl('div','section-title',label));const grid=rpgEl('div','rpg-grid'+cols);for(const [label,value,level,total] of rows.slice(start,end)){const cell=rpgEl('div','rpg-stat-cell');const amount=rpgEl('strong','',value);
- if(total)amount.append(rpgEl('span','stat-gear-total','（'+total+'）'));
+ if(total)amount.append(rpgEl('span','stat-gear-total','（+'+total+'）'));
  cell.append(rpgEl('small','',label),amount);if(level)cell.append(rpgEl('small','',level));grid.append(cell);}card.append(grid);if(start===19)card.append(rpgEl('p','cal-note','重刷基礎 75%，加成最高至 100%；成功掉落 1～3 件，每場最多 3 件。首勝維持必掉。'));if(start===27)card.append(rpgEl('p','cal-note','UR 需已登錄專武，否則轉為 SR。'));panel.append(card);}panel.append(rpgEl('p','cal-note','減傷與金幣依當前關卡計算；閃避率為怪物 MISS 機率。'));
 }
 const RPG_SKILL_COST=[1000n,3000n,6000n,10000n,15000n];
@@ -3755,8 +3790,12 @@ async function rpgSaveEditor(){if(RPG_READONLY||!rpgCanEdit()||cloudBusy||curren
 function rpgBind(){on('rpg-catalog-toggle','click',()=>{rpgCatalogOpen=!rpgCatalogOpen;rpgRenderCatalog();});on('rpg-editor-save','click',rpgSaveEditor);on('rpg-editor-preview','click',()=>{const w=state.specialWeapons.find(x=>x.id===rpgEditId);if(w?.imageUrl)showOriginalImage(w.imageUrl,rpgName(w.heroId)+'專武',true);});on('rpg-costume-toggle','click',()=>{if(!rpgGuard())return;const a=state.adventure,c=state.characters.find(x=>x.id===a.heroId);if(!c)return;const outfits=getUnlockedOutfits(c),special=rpgHasCostume(rpgSpecial(a));if(!outfits.length)return;const idx=outfits.findIndex(o=>o.id===c.activeOutfitId);if(a.battleCostume&&special){a.battleCostume=false;c.activeOutfitId=outfits[0].id;}else if(idx<outfits.length-1){a.battleCostume=false;c.activeOutfitId=outfits[idx+1].id;}else if(special){a.battleCostume=true;}else{a.battleCostume=false;c.activeOutfitId=outfits[0].id;}rpgCommit();showToast(a.battleCostume?'已切換專武外觀':'已切換 '+getOutfitLabel(c,getActiveOutfit(c)),'success');});}
 
 // T5 management and offline simulation. No network calls in settlement.
-function rpgWashExtra(i,j){return BigInt(Math.floor((i.washCounts?.[j]||0)/20))*100n;}
-function rpgWashPrice(i,j,rank=i.aff[j]?.rank){return (RPG_WASH[rank]||0n)+rpgWashExtra(i,j);}
+function rpgWashExtra(i,j,rank=i.aff?.[j]?.rank){
+ const extra=BigInt(Math.floor((i.washCounts?.[j]||0)/20))*100n;
+ const room=1000n-(RPG_WASH[rank]||0n);
+ return extra<room?extra:room;
+}
+function rpgWashPrice(i,j,rank=i.aff[j]?.rank){return (RPG_WASH[rank]||0n)+rpgWashExtra(i,j,rank);}
 function rpgBagCap(a){return Math.max(200,Math.min(1000,Math.floor(Number(a?.bagCapacity)||200)));}
 function rpgExpandBag(){if(!rpgGuard()||rpgOfflinePending())return;const a=state.adventure,max=1000-rpgBagCap(a);if(!max){showToast('背包已達 1,000 格');return;}const text=prompt('目前 '+rpgBagCap(a)+' 格，每格 1,000 水晶。輸入擴充格數（1～'+max+'）','1');if(text===null)return;const n=Number(text);if(!Number.isInteger(n)||n<1||n>max){showToast('格數不正確','error');return;}const price=BigInt(n)*1000n;if(advInt(state.equipmentCrystals)<price){showToast('水晶不足','error');return;}if(!confirm('擴充 '+n+' 格，消耗 '+advFormat(price)+' 水晶？'))return;state.equipmentCrystals=String(advInt(state.equipmentCrystals)-price);state.equipmentCrystalSpent=String(advInt(state.equipmentCrystalSpent)+price);a.bagCapacity=rpgBagCap(a)+n;rpgCommit();}
 function rpgFilterPrefs(raw,part){const n=x=>Math.max(0,Math.min(6,Math.floor(Number(x)||0)));return {ranks:Object.fromEntries(Object.keys(RPG_RANK).map(r=>[r,raw?.ranks?.[r]===true])),tierOn:raw?.tierOn===true,tier:rpgClampTier(raw?.tier),countOn:raw?.countOn===true,count:n(raw?.count),qualityOn:raw?.qualityOn===true,quality:Object.hasOwn(RPG_RANK,raw?.quality)?raw.quality:'UR',qualityCount:n(raw?.qualityCount),part:Number.isInteger(part)?part:Number.isInteger(raw?.part)&&raw.part>=0&&raw.part<=5?raw.part:-1};}
@@ -4660,11 +4699,39 @@ renderLootSettings();
 // ==========================================
 // 9. 抽獎機核心（道具抽到立刻生效：🎁 調整能量條，👟 增加抽獎步數）
 // ==========================================
-function rollOneReward() {
-const ssrPool = state.characters.filter((c) => c.rarity === 'SSR').map((char) => ({ kind: 'char', char }));
-const srPool = state.characters.filter((c) => c.rarity === 'SR').map((char) => ({ kind: 'char', char }));
+let checkingDrawPool=false;
+function eligibleDrawCharacters(player){
+ if(!Array.isArray(player.catalogDrawIds))return player.independentCatalogRevision?[]:player.characters;
+ const allowed=new Set(player.catalogDrawIds);
+ return player.characters.filter(c=>allowed.has(c.id));
+}
+async function performGacha(times){
+ if(checkingDrawPool||conflictGateActive())return;
+ checkingDrawPool=true;
+ try{
+  const url=independentCatalogEndpoint(),player=state;
+  if(url){
+   const stamp=(await readRemote(url.replace(/\.json$/,'/updatedAt.json'))).data;
+   if(player!==state||url!==independentCatalogEndpoint()||conflictGateActive())return;
+   if(!Array.isArray(player.catalogDrawIds)||!stamp||Number(stamp)!==Number(player.independentCatalogRevision)){
+    const source=await readIndependentCatalog();
+    if(player!==state||url!==independentCatalogEndpoint()||conflictGateActive())return;
+    if(source){
+     if(Number(source.updatedAt)<Number(player.independentCatalogRevision||0))throw Error('圖鑑版本較舊');
+     applyIndependentCatalog(player,source);
+     localPersist();
+    }
+   }
+  }
+ }catch(e){showToast('暫時無法核對抽卡名單，未扣步數，請稍後重試。','error');return;}
+ finally{checkingDrawPool=false;}
+ drawRewards(times,eligibleDrawCharacters(state));
+}
+function rollOneReward(roster) {
+const ssrPool = roster.filter((c) => c.rarity === 'SSR').map((char) => ({ kind: 'char', char }));
+const srPool = roster.filter((c) => c.rarity === 'SR').map((char) => ({ kind: 'char', char }));
 const rPool = [
-...state.characters.filter((c) => c.rarity === 'R').map((char) => ({ kind: 'char', char })),
+...roster.filter((c) => c.rarity === 'R').map((char) => ({ kind: 'char', char })),
 ...ITEM_DEFS.map((item) => ({ kind: 'item', item: configuredItem(item,state.itemValues) }))
 ];
 const r = Math.random();
@@ -4672,9 +4739,9 @@ const pool = r < RARITY_RATES.SSR ? ssrPool
 : r < RARITY_RATES.SSR + RARITY_RATES.SR ? srPool : rPool;
 return pool[Math.floor(Math.random() * pool.length)];
 }
-function performGacha(times) {
+function drawRewards(times,roster) {
 // 保證固定機率，不將缺少的稀有度機率轉移至其他卡池。
-if (!state.characters.some((c) => c.rarity === 'SSR') || !state.characters.some((c) => c.rarity === 'SR')) {
+if (!roster.some((c) => c.rarity === 'SSR') || !roster.some((c) => c.rarity === 'SR')) {
 showToast('請先在圖鑑至少設定一位 SSR 與一位 SR 角色，才能維持固定抽卡機率。', 'error');
 return;
 }
@@ -4693,7 +4760,7 @@ let duplicateCount = 0;
 let bonusStepsTotal = 0;
 const results = [];
 for (let i = 0; i < times; i++) {
-const picked = rollOneReward();
+const picked = rollOneReward(roster);
 if (picked.kind === 'char') {
 const c = picked.char;
 const isNew = !(c.count > 0);
