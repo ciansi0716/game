@@ -1732,6 +1732,21 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 #adv-gold,#coin-open{cursor:pointer}#adv-gold{border:none;background-color:transparent}
 </style><style>
 
+
+.rpg-character-stats .final-plan-card{display:flex;flex-direction:column;gap:8px;text-align:left;min-width:0}
+.rpg-character-stats .final-plan-note{margin:0;text-align:left;line-height:1.5;overflow-wrap:anywhere}
+.rpg-character-stats .final-plan-item{min-width:0;padding:10px;border:1px solid rgba(180,130,170,.30);border-radius:9px;background:rgba(145,100,150,.08)}
+.rpg-character-stats .final-plan-head{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.rpg-character-stats .final-plan-part{font-size:12px;color:var(--text-sub)}
+.rpg-character-stats .final-plan-name{font-size:15px;overflow-wrap:anywhere;flex:1;min-width:0}
+.rpg-character-stats .final-plan-rank{font-size:12px;font-weight:700;color:var(--pink);white-space:nowrap}
+.rpg-character-stats .final-plan-base{font-size:12px;color:var(--text-sub);margin:5px 0 8px}
+.rpg-character-stats .final-plan-affix-label{font-size:12px;font-weight:700;margin:2px 0 5px}
+.rpg-character-stats .final-plan-affixes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.rpg-character-stats .final-plan-affix{border:1px solid rgba(180,130,170,.30);border-radius:6px;padding:5px 6px;font-size:12px;overflow-wrap:anywhere}
+.rpg-character-stats .final-plan-caps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.rpg-character-stats .final-plan-warning,.rpg-character-stats .final-plan-capped{color:var(--yellow,#e2b758)}
+
 .rpg-character-stats .role-passive-card{display:flex;flex-direction:column;gap:8px;text-align:left}
 .rpg-character-stats .role-passive-summary{margin:0;color:var(--text-sub);font-size:13px;line-height:1.55}
 .rpg-character-stats .role-passive-row{min-width:0;border:1px solid rgba(180,130,170,.30);border-radius:9px;padding:9px;background:rgba(145,100,150,.08)}
@@ -2133,7 +2148,7 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 <input id="battle-clear-reward-input" class="field-input" type="number" inputmode="numeric" min="0" max="1000000000" step="1" value="50" style="width:88px;min-width:0;text-align:center" aria-label="每十關首次通關獎勵步數" />
 <span>步</span><button id="btn-save-battle-clear-reward" class="outline-btn" type="button">儲存</button>
 </div>
-<label class="settings-row"><span>離線掛機（24 小時累計）</span><input id="rpg-offline-toggle" type="checkbox" /></label><label class="settings-row"><span>顯示裝備更換建議</span><input id="rpg-recommend-toggle" type="checkbox" checked /></label><label class="settings-row" style="display:none"><span>顯示戰鬥裝備掉落動畫</span><input id="loot-show-toggle" type="checkbox" checked /></label>
+<label class="settings-row"><span>離線掛機（24 小時累計）</span><input id="rpg-offline-toggle" type="checkbox" /></label><label class="settings-row"><span>顯示裝備更換建議</span><input id="rpg-recommend-toggle" type="checkbox" checked /></label><label class="settings-row"><span>顯示流派最終配裝推薦</span><input id="rpg-final-plan-toggle" type="checkbox" checked /></label><label class="settings-row" style="display:none"><span>顯示戰鬥裝備掉落動畫</span><input id="loot-show-toggle" type="checkbox" checked /></label>
 <div class="settings-row" style="display:none"><label for="loot-duration-input" style="flex:1;min-width:0">裝備掉落動畫秒數</label><input id="loot-duration-input" class="field-input" type="number" inputmode="decimal" min="0.5" max="10" step="0.05" value="1.45" style="width:78px;min-width:0;text-align:center"/><span>秒</span><button id="btn-save-loot-duration" class="outline-btn" type="button">儲存</button></div>
 <div class="settings-row" style="display:block"><div class="section-head"><strong>戰鬥畫面設定</strong><button type="button" class="outline-btn" id="edit-visual">調整</button></div><div id="pixel-visual-summary" class="cal-note" style="text-align:left;margin-top:6px"></div></div><div class="settings-row"><div style="flex:1;min-width:0"><span>冒險角色重設</span><div id="reset-hero-name" style="font-size:12px;color:var(--text-sub);margin-top:4px;overflow-wrap:anywhere">尚未選擇出戰角色</div></div><button id="btn-reset-hero" class="outline-btn adv-pause-btn" type="button" style="color:var(--red);border-color:var(--red);">↺ 重設角色</button></div>
 <div class="settings-row"><div style="flex:1;min-width:0"><span>背包角色管理</span><div style="font-size:12px;color:var(--text-sub);margin-top:4px">勾選要移除的持有角色，保留圖鑑與戰鬥進度</div></div><button id="btn-open-owned-manage" class="outline-btn" type="button" style="color:var(--red);border-color:var(--red)">管理</button></div>
@@ -4064,15 +4079,88 @@ function rpgRoleDetailCard(detail){
  card.append(rpgEl('p','cal-note role-passive-note',detail.foot));return card;
 }
 
+const RPG_FINAL_PLANS={"attack":[[0,["atk","hit","boss","crit","hp","leech"]],[0,["atk","hit","boss","reduce","hp","hpP"]],[0,["atk","atkP","boss","reduce","hp","hpP"]],[0,["atk","atkP","boss","reduce","hp","hpP"]],[0,["atk","atkP","boss","reduce","hp","hpP"]],[3,["atk","atkP","boss","reduce","hp","hpP"]]],"crit":[[0,["atk","atkP","boss","evade","reduce","hp"]],[0,["critD","atk","atkP","boss","reduce","hp"]],[0,["critD","atk","atkP","boss","reduce","hp"]],[0,["crit","atk","evade","reduce","hp","leech"]],[2,["atk","atkP","hit","boss","evade","hp"]],[3,["crit","atk","atkP","hit","boss","hp"]]],"defense":[[0,["def","defP","reduce","boss","hp","hpP"]],[0,["def","defP","boss","hp","hpP","evade"]],[2,["def","defP","boss","hp","hpP","evade"]],[0,["def","defP","reduce","boss","hp","leech"]],[2,["def","defP","hit","boss","hp","hpP"]],[3,["def","defP","hit","boss","hp","evade"]]],"life":[[0,["hp","hpP","reduce","boss","evade","def"]],[0,["hp","hpP","reduce","boss","evade","def"]],[1,["hp","hpP","reduce","boss","evade","def"]],[0,["hp","hpP","reduce","boss","evade","def"]],[2,["hp","hpP","reduce","hit","boss","defP"]],[1,["hp","hpP","reduce","hit","boss","defP"]]],"agile":[[0,["atk","crit","boss","reduce","hp","leech"]],[0,["atk","atkP","boss","reduce","hp","hpP"]],[0,["atk","atkP","boss","reduce","hp","hpP"]],[2,["atk","atkP","boss","reduce","hp","hpP"]],[0,["atk","atkP","boss","reduce","hp","hpP"]],[3,["atk","atkP","critD","boss","hp","hpP"]]]};
+
+const RPG_FINAL_PRIORITY={"attack":"atk atkP hit boss crit critD evade reduce hp hpP leech def defP gold drop rare","crit":"crit critD atk atkP hit boss evade reduce hp hpP leech def defP gold drop rare","defense":"def defP reduce hit boss hp hpP evade leech atk atkP crit critD gold drop rare","life":"hp hpP leech reduce hit boss evade def defP atk atkP crit critD gold drop rare","agile":"hit evade atk atkP crit critD boss reduce hp hpP leech def defP gold drop rare"};
+const RPG_FINAL_CAPS=[['hit','命中率',95],['evade','閃避率',30],['crit','暴擊率',60],['leech','攻擊吸血',5],['reduce','傷害減免',45]];
+let rpgFinalPlanCache={key:'',data:null};
+function rpgFinalPlanStats(gearProfile,cfg){
+ const c=rpgCombat(gearProfile,cfg);return {...c,reduce:Number(advDefenseRate(gearProfile))/100};
+}
+function rpgFinalPlanData(a,characters,settings){
+ const role=heroRole(a),cfg=normalizeBattleRandom(settings),registered=state.specialWeapons.some(w=>w.heroId===a.heroId);
+ const key=JSON.stringify([role,a.heroId,registered,Number(advHeroBonus(a,characters)),cfg]);
+ if(rpgFinalPlanCache.key===key)return rpgFinalPlanCache.data;
+ // Calculate on a separate reference loadout. This does not alter the player's profile, gear or resources.
+ const sim=advProfile({stage:'800',maxStage:'801',atk:'800',hp:'800',goldLv:'800',balanceVersion:21,combatRole:role});
+ sim.heroId=a.heroId;sim.gear={};
+ const aff=k=>({key:k,rank:'UR',v:rpgAffRange(k,'UR',800)[1]});
+ RPG_FINAL_PLANS[role].forEach(([variant,keys],k)=>{
+  sim.gear[k]={id:'final_'+k,ownerId:a.heroId,k,variant,r:k===0?'UR':'SSR',lv:800,urBaseKey:ROLE_UR[role],aff:keys.map(aff)};
+ });
+ const capped=new Set(RPG_FINAL_CAPS.map(x=>x[0]));
+ const priority=RPG_FINAL_PRIORITY[role].split(' ');
+ const score=()=>{const c=rpgCombat(sim,cfg);return Math.log(rpgBattleScore(sim,characters,cfg))-.3*Math.log(1+c.boss/100);};
+ // A changed battle probability may make a recommended affix entirely redundant.
+ // Replace only completely ineffective capped affixes, using the same combat score.
+ for(const item of Object.values(sim.gear)){
+  for(let n=0;n<item.aff.length;n++){
+   const old=item.aff[n];if(!capped.has(old.key))continue;
+   const before=rpgFinalPlanStats(sim,cfg)[old.key];
+   item.aff.splice(n,1);
+   const without=rpgFinalPlanStats(sim,cfg)[old.key];
+   if(Math.abs(before-without)>.00001){item.aff.splice(n,0,old);continue;}
+   const base=score();let best=base,selected=null;
+   for(const k of priority){
+    if(k===old.key||item.aff.some(f=>f.key===k)||(!rpgCritAllowed(sim)&&['atk','atkP','crit','critD'].includes(k)))continue;
+    const f=aff(k);item.aff.splice(n,0,f);const s=score();item.aff.splice(n,1);
+    if(s>best+1e-9){best=s;selected=f;}
+   }
+   // If no combat gain is possible, an additional useful farming affix is preferable to overflow.
+   selected=selected||aff(['rare','drop','gold'].find(k=>!item.aff.some(f=>f.key===k))||old.key);
+   item.aff.splice(n,0,selected);
+  }
+ }
+ const c=rpgFinalPlanStats(sim,cfg),overflow=rpgStatOverflow(sim,cfg,c,rpgTotals(sim));
+ const pct=n=>Number(n.toFixed(2))+'%';
+ const label=k=>RPG_AFFIX.find(x=>x[0]===k)[1];
+ const data={role:RPG_ROLES[role],registered,gear:Object.values(sim.gear).map(i=>({
+  part:RPG_PARTS[i.k],name:rpgItemName(i),rarity:i.r,effect:label(rpgBaseKey(i))+' +'+rpgBase(i)+(RPG_FIXED.has(rpgBaseKey(i))?'':'%'),
+  aff:i.aff.slice().sort((x,y)=>priority.indexOf(x.key)-priority.indexOf(y.key)).map(f=>({label:label(f.key),key:f.key,capped:capped.has(f.key)}))
+ })),caps:RPG_FINAL_CAPS.filter(([k])=>k!=='crit'||rpgCritAllowed(sim)).map(([k,label,cap])=>({label,value:pct(c[k]),cap:pct(cap),excess:overflow[k]?pct(overflow[k]):null}))};
+ rpgFinalPlanCache={key,data};return data;
+}
+function rpgFinalPlanCard(plan){
+ const card=rpgEl('div','jirai-card stat-block final-plan-card');
+ card.append(rpgEl('div','section-title','T8 最終配裝推薦 · '+plan.role),rpgEl('p','cal-note final-plan-note','以第 800 關、強化 800 級、六條高值 UR 詞綴模擬；武器 UR，其餘 SSR。這是通關參考，不會自動換裝或鎖定詞綴。'));
+ if(!plan.registered)card.append(rpgEl('p','cal-note final-plan-note final-plan-warning','尚未登錄角色專武：UR 武器須先在圖鑑管理登錄，過渡期可先使用同類 SSR 武器。'));
+ for(const item of plan.gear){
+  const box=rpgEl('div','final-plan-item'),head=rpgEl('div','final-plan-head');
+  head.append(rpgEl('span','final-plan-part',item.part),rpgEl('strong','final-plan-name',item.name),rpgEl('span','final-plan-rank', 'T8 '+item.rarity));
+  box.append(head,rpgEl('div','final-plan-base','基礎詞綴：'+item.effect),rpgEl('div','final-plan-affix-label','洗練目標（6 條）'));
+  const list=rpgEl('div','final-plan-affixes');
+  for(const f of item.aff)list.append(rpgEl('span','final-plan-affix'+(f.capped?' final-plan-capped':''),f.label));
+  box.append(list);card.append(box);
+ }
+ card.append(rpgEl('div','final-plan-affix-label','整套有效能力預估（依目前戰鬥設定）'));
+ const grid=rpgEl('div','final-plan-caps');
+ for(const cap of plan.caps){
+  const cell=rpgEl('div','rpg-stat-cell');cell.append(rpgEl('small','',cap.label),rpgEl('strong','',cap.value),rpgEl('small','', '上限 '+cap.cap));
+  if(cap.excess)cell.append(rpgEl('small','final-plan-warning','溢出 '+cap.excess));grid.append(cell);
+ }
+ card.append(grid,rpgEl('p','cal-note final-plan-note','黃色詞綴有能力上限；實際數值已達上限就不必繼續洗高稀有度，可改洗其他未達上限的詞綴或本流派主屬性。推薦會依戰鬥機率設定避開完全無效的上限詞綴。'));
+ return card;
+}
+
 function rpgUpdateCharacterStats(){
- const panel=$('rpg-character-stats');if(!panel)return;const a=state.adventure,owned=rpgHasHero(),rows=owned?rpgCharacterStatRows(a,state.characters,state.battleRandom):[],title=owned?rpgName(a.heroId)+' LV.'+advFormat(advClearedFor(a.heroId))+'・角色數據':'角色數據',stage=owned?'第 '+advFormat(advPositive(a.stage))+' 關 · 含稀有度、裝備及流派加成':'尚未取得出戰角色',passive=owned?rpgRoleDetail(a,state.characters,state.battleRandom):null,sig=JSON.stringify([title,stage,rows,passive]);
+ const panel=$('rpg-character-stats');if(!panel)return;const a=state.adventure,owned=rpgHasHero(),rows=owned?rpgCharacterStatRows(a,state.characters,state.battleRandom):[],title=owned?rpgName(a.heroId)+' LV.'+advFormat(advClearedFor(a.heroId))+'・角色數據':'角色數據',stage=owned?'第 '+advFormat(advPositive(a.stage))+' 關 · 含稀有度、裝備及流派加成':'尚未取得出戰角色',passive=owned?rpgRoleDetail(a,state.characters,state.battleRandom):null,finalPlan=owned&&rpgLocalSetting('finalPlan',true)?rpgFinalPlanData(a,state.characters,state.battleRandom):null,sig=JSON.stringify([title,stage,rows,passive,finalPlan]);
  if(panel.dataset.stats===sig)return;panel.dataset.stats=sig;panel.replaceChildren(rpgEl('div','section-title',title),rpgEl('p','cal-note',stage));
  if(!owned)return;
  panel.append(rpgRoleDetailCard(passive));
  if(rows.some(row=>row[3]))panel.append(rpgEl('p','cal-note','括號內為超過上限、未生效的數值。'));
  const groups=[['戰鬥能力',0,10,3],['裝備與流派',10,20,3],['裝備掉落',20,23,2],['普通怪物・稀有度機率',23,27,4],['頭目・稀有度機率',27,31,4],['收益與進度',31,35,3]];for(const [label,start,end,cols] of groups){const card=rpgEl('div','jirai-card stat-block');card.append(rpgEl('div','section-title',label));const grid=rpgEl('div','rpg-grid'+cols);for(const [label,value,level,total] of rows.slice(start,end)){const cell=rpgEl('div','rpg-stat-cell');const amount=rpgEl('strong','',value);
  if(total)amount.append(rpgEl('span','stat-gear-total','（+'+total+'）'));
- cell.append(rpgEl('small','',label),amount);if(level)cell.append(rpgEl('small','',level));grid.append(cell);}card.append(grid);if(start===20)card.append(rpgEl('p','cal-note','重刷基礎 75%，線上首通至少 100%。每滿 100% 必掉 1 次，餘數有機會再掉 1 次。每次 1～3 件，離線按總掉落率的 60% 計算。'));if(start===27)card.append(rpgEl('p','cal-note','UR 需已登錄專武，否則轉為 SR。'));panel.append(card);}panel.append(rpgEl('p','cal-note','減傷與金幣依當前關卡計算；閃避率為怪物 MISS 機率。'));
+ cell.append(rpgEl('small','',label),amount);if(level)cell.append(rpgEl('small','',level));grid.append(cell);}card.append(grid);if(start===20)card.append(rpgEl('p','cal-note','重刷基礎 75%，線上首通至少 100%。每滿 100% 必掉 1 次，餘數有機會再掉 1 次。每次 1～3 件，離線按總掉落率的 60% 計算。'));if(start===27)card.append(rpgEl('p','cal-note','UR 需已登錄專武，否則轉為 SR。'));panel.append(card);if(start===10&&finalPlan)panel.append(rpgFinalPlanCard(finalPlan));}panel.append(rpgEl('p','cal-note','減傷與金幣依當前關卡計算；閃避率為怪物 MISS 機率。'));
 }
 const RPG_SKILL_COST=[1000n,3000n,6000n,10000n,15000n];
 function rpgRender(){rpgHeader();if(currentView==='rpg-equip')rpgRenderEquip();if(currentView==='rpg-stats')rpgRenderStats();}
@@ -4101,7 +4189,7 @@ function rpgFilterMayUR(f){return rpgFilterActive(f)&&(f.part<0||f.part===0)&&(!
 function rpgFilterSummary(f){const a=[],r=Object.keys(f.ranks).filter(k=>f.ranks[k]);if(r.length)a.push(r.join('／'));if(f.tierOn)a.push('T'+f.tier+' 以下');if(f.countOn)a.push('詞條 '+f.count+' 條以下');if(f.qualityOn)a.push(f.quality+' '+f.qualityCount+' 條以下');return a.join('・')||'全部裝備';}
 function rpgLocalSetting(key,def=false){return readJSON(STORAGE_KEY+'_t5_'+key)??def;}
 function rpgSetLocalSetting(key,value){storeJSON(STORAGE_KEY+'_t5_'+key,value);}
-function rpgRenderExtraSettings(){const a=$('rpg-offline-toggle'),b=$('rpg-recommend-toggle');if(a)a.checked=!!rpgLocalSetting('offline');if(b)b.checked=!!rpgLocalSetting('recommend',true);}
+function rpgRenderExtraSettings(){const a=$('rpg-offline-toggle'),b=$('rpg-recommend-toggle');if(a)a.checked=!!rpgLocalSetting('offline');if(b)b.checked=!!rpgLocalSetting('recommend',true);const c=$('rpg-final-plan-toggle');if(c)c.checked=!!rpgLocalSetting('finalPlan',true);}
 function rpgToggleOffline(){const b=$('rpg-offline-toggle');if(b.checked&&!confirm('單次離線最長 24 小時，金幣及戰鬥水晶收益 40%、掉裝機率為在線的 60%、自動分解收益 100%；最近 24 小時累計水晶達 50,000 後，超出部分按原離線收益的 40% 發放（戰鬥水晶為在線的 16%、自動分解為在線的 40%）；最近 24 小時累計金幣達 100,000 後，超出部分也按原離線收益的 40% 發放（金幣為在線的 16%）。累計不因重新登入而重置。背包滿或未拾取的 UR 也可能自動分解。確定開啟？')){b.checked=false;return;}rpgSetLocalSetting('offline',b.checked);if(!b.checked)rpgSetLocalSetting('ticket',null);}
 function rpgRecommendation(i){const a=state.adventure,b={...a,gear:{...a.gear,[i.k]:i}},cfg=normalizeBattleRandom(state.battleRandom);function score(p){return rpgBattleScore(p,state.characters,cfg);}
  const ratio=score(b)/score(a),v=ratio>1.025?'建議更換':ratio<.975?'不建議更換':'能力相近，自行選擇';return rpgEl('div','rpg-recommend '+(ratio>1.025?'cmp-up':ratio<.975?'cmp-down':''),v+'（戰鬥能力估算）');}
@@ -5391,7 +5479,7 @@ on('btn-save-battle-interval','click',saveBattleIntervalSetting);
 on('btn-save-battle-clear-reward','click',saveBattleClearRewardSetting);
 on('loot-show-toggle','change',setLootVisible);
 on('btn-save-loot-duration','click',saveLootDuration);
-on('rpg-offline-toggle','change',rpgToggleOffline);on('rpg-recommend-toggle','change',()=>rpgSetLocalSetting('recommend',$('rpg-recommend-toggle').checked));on('loot-duration-input','keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveLootDuration();}});
+on('rpg-offline-toggle','change',rpgToggleOffline);on('rpg-recommend-toggle','change',()=>rpgSetLocalSetting('recommend',$('rpg-recommend-toggle').checked));on('rpg-final-plan-toggle','change',()=>{rpgSetLocalSetting('finalPlan',$('rpg-final-plan-toggle').checked);rpgUpdateCharacterStats();});on('loot-duration-input','keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveLootDuration();}});
 on('battle-clear-reward-input','keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveBattleClearRewardSetting();}});
 on('battle-interval-input','keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveBattleIntervalSetting();}});
 on('btn-save-gacha-costs','click',saveGachaCosts);
