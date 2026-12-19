@@ -1731,6 +1731,14 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 #coin-shop #coin-preview{display:block;white-space:pre-line;min-height:5em;margin:14px 0;font-variant-numeric:tabular-nums}
 #adv-gold,#coin-open{cursor:pointer}#adv-gold{border:none;background-color:transparent}
 </style><style>
+
+.rpg-character-stats .role-passive-card{display:flex;flex-direction:column;gap:8px;text-align:left}
+.rpg-character-stats .role-passive-summary{margin:0;color:var(--text-sub);font-size:13px;line-height:1.55}
+.rpg-character-stats .role-passive-row{min-width:0;border:1px solid rgba(180,130,170,.30);border-radius:9px;padding:9px;background:rgba(145,100,150,.08)}
+.rpg-character-stats .role-passive-label{font-size:12px;font-weight:700;color:var(--text-main,var(--pink-soft));margin-bottom:4px}
+.rpg-character-stats .role-passive-formula{color:var(--red);font-weight:700;font-size:14px;line-height:1.5;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.rpg-character-stats .role-passive-note{margin:4px 0 0;line-height:1.5;overflow-wrap:anywhere;text-align:left}
+
 .rpg-character-stats .stat-gear-total{display:inline-block;white-space:nowrap;font-size:11px;font-weight:500;color:#bdb6c2}
 [data-theme="day"] .rpg-character-stats .stat-gear-total{color:#68636d}
 </style><style>[data-theme="day"] .wash-target-hit{background:#fff2bb;color:#684407;border-color:#e4ad26}</style><style>
@@ -4001,13 +4009,66 @@ function rpgStatOverflow(a,cfg,c,t){
 function rpgCharacterStatRows(a,characters,randomSettings,raw=false){const cfg=normalizeBattleRandom(randomSettings),c=rpgCombat(a,cfg),t=rpgTotals(a),fmt=v=>raw?advInt(v):advFormat(v),pct=n=>raw?Number(n.toFixed(2)):Number(n.toFixed(2))+'%',flat=n=>fmt(BigInt(Math.round(n))),normal=rpgOdds(a,1n,true),boss=rpgOdds(a,10n,true),hasWeapon=state.specialWeapons.some(w=>w.heroId===a.heroId);if(!hasWeapon){boss.SR+=boss.UR;boss.UR=0;}
  const overflow=raw?{}:rpgStatOverflow(a,cfg,c,t);
  const stat=(label,value,key)=>overflow[key]===undefined?[label,pct(value)]:[label,pct(value),null,pct(overflow[key])];
- return [['單次基礎傷害',fmt(advDamage(a,characters,cfg)),'LV.'+advFormat(advPositive(a.atk))],['最大生命',fmt(advMaxHp(a)),'LV.'+advFormat(advPositive(a.hp))],['防禦力',fmt(advDefense(a)),'LV.'+advFormat(advPositive(a.goldLv))],stat('本關減傷',Number(advDefenseRate(a))/100,'reduce'),stat('命中率',c.hit,'hit'),stat('閃避率',c.evade,'evade'),stat('暴擊率',c.crit,'crit'),stat('暴擊傷害',c.critD,'critD'),stat('攻擊吸血',c.leech,'leech'),stat('首領額外傷害',c.boss,'boss'),['固定攻擊力',flat(t.atk)],['固定生命值',flat(t.hp)],['固定防禦力',flat(t.def)],['百分比攻擊力（裝備）',pct(t.atkP)],['百分比生命值（裝備）',pct(t.hpP)],['百分比防禦力（裝備）',pct(t.defP)],['角色流派',RPG_ROLES[heroRole(a)]],['單次吸血上限',pct(3)],['傷害減免詞條',pct(t.reduce)],['吸血比例上限',pct(5)],stat('掉落機率加成（裝備）',c.drop,'drop'),stat('重刷實際掉落機率',rpgOdds(a,1n,false).drop,'repeat'),stat('裝備掉落稀有度加成',c.rare,'rare'),...['R','SR','SSR','UR'].map(r=>['普通・'+r,pct(normal[r])]),...['R','SR','SSR','UR'].map(r=>['頭目・'+r,pct(boss[r])]),stat('金幣收益加成',c.gold,'gold'),['戰勝金幣',fmt(advReward(a))],['戰敗金幣',fmt(advFailureReward(a))],['已通關',fmt(advClearedCount(a))]];}
+ return [['單次基礎傷害',fmt(advDamage(a,characters,cfg)),'LV.'+advFormat(advPositive(a[heroRole(a)==='defense'?'goldLv':heroRole(a)==='life'?'hp':'atk']))],['最大生命',fmt(advMaxHp(a)),'LV.'+advFormat(advPositive(a.hp))],['防禦力',fmt(advDefense(a)),'LV.'+advFormat(advPositive(a.goldLv))],stat('本關減傷',Number(advDefenseRate(a))/100,'reduce'),stat('命中率',c.hit,'hit'),stat('閃避率',c.evade,'evade'),stat('暴擊率',c.crit,'crit'),stat('暴擊傷害',c.critD,'critD'),stat('攻擊吸血',c.leech,'leech'),stat('首領額外傷害',c.boss,'boss'),['固定攻擊力',flat(t.atk)],['固定生命值',flat(t.hp)],['固定防禦力',flat(t.def)],['百分比攻擊力（裝備）',pct(t.atkP)],['百分比生命值（裝備）',pct(t.hpP)],['百分比防禦力（裝備）',pct(t.defP)],['角色流派',RPG_ROLES[heroRole(a)]],['單次吸血上限',pct(3)],['傷害減免詞條',pct(t.reduce)],['吸血比例上限',pct(5)],stat('掉落機率加成（裝備）',c.drop,'drop'),stat('重刷實際掉落機率',rpgOdds(a,1n,false).drop,'repeat'),stat('裝備掉落稀有度加成',c.rare,'rare'),...['R','SR','SSR','UR'].map(r=>['普通・'+r,pct(normal[r])]),...['R','SR','SSR','UR'].map(r=>['頭目・'+r,pct(boss[r])]),stat('金幣收益加成',c.gold,'gold'),['戰勝金幣',fmt(advReward(a))],['戰敗金幣',fmt(advFailureReward(a))],['已通關',fmt(advClearedCount(a))]];}
 function rpgRenderStats(){const el=$('rpg-stats-body');el.replaceChildren();const h=rpgEl('div','section-head');h.append(rpgEl('div','section-title','角色數據'),rpgButton('選角',rpgChooseHero));el.append(h);const panel=rpgEl('div','rpg-character-stats');panel.id='rpg-character-stats';el.append(panel);rpgUpdateCharacterStats();}
 
+
+// Display-only explanation: reuse the live combat totals and the real base damage.
+// No bonuses, caps, equipment values or combat state are changed here.
+function rpgRoleDetail(a,characters,randomSettings){
+ const cfg=normalizeBattleRandom(randomSettings),t=rpgTotals(a),c=rpgCombat(a,cfg),role=heroRole(a);
+ const number=v=>advInt(v).toLocaleString('en-US'),pct=v=>Number(v.toFixed(2))+'%';
+ const atk=rpgScaleBP(advAttack(a)+BigInt(Math.round(t.atk)),t.atkP),rarity=Number(advHeroBonus(a,characters));
+ const rows=[],add=(label,formula,note='')=>rows.push({label,formula,note});
+ let input=atk,inputName='有效攻擊力',mult=280,summary='';
+ if(role==='attack'){
+  summary='以強化與裝備計算後的攻擊力為傷害來源，擅長穩定輸出；暴擊仍有效，但裝備暴擊傷害的轉換較低。';
+ }else if(role==='crit'){
+  summary='暴擊率不只影響暴擊機率，也會直接提高每次命中的基礎傷害；暴擊傷害詞條的效果更高。';
+  mult=Math.round(95+225*c.crit/60);
+  add('暴擊率轉換傷害倍率','95% ＋ 225% ×（'+pct(c.crit)+' ÷ 60%）＝ '+pct(mult),'使用有效暴擊率，最高 60%；基礎倍率四捨五入，範圍為 95%～320%。');
+ }else if(role==='defense'){
+  summary='使用防禦力而非攻擊力計算基礎傷害，防禦力也能降低受到的傷害。';
+  inputName='有效防禦力';input=advDefense(a);mult=450;
+ }else if(role==='life'){
+  summary='使用最大生命值而非目前剩餘生命或攻擊力計算傷害；即使受傷，基礎傷害也不會因剩餘生命降低。吸血與減傷可提高生存能力。';
+  inputName='最大生命值';input=advMaxHp(a);mult=31;
+ }else if(role==='agile'){
+  summary='有效命中率及閃避率會提高攻擊倍率。成功閃避後獲得一次強化，下一次命中時消耗。';
+  const extraHit=Math.max(0,c.hit-60);
+  mult=Math.round(160+extraHit*5.5+c.evade*3.4);
+  add('敏捷傷害倍率','160% ＋（'+pct(c.hit)+' − 60%，最低為 0%）× 5.5 ＋ '+pct(c.evade)+' × 3.4 ＝ '+pct(mult),'使用有效命中率（上限 95%）及有效閃避率（上限 30%），倍率四捨五入。命中超過 60% 的部分才提供額外命中傷害。');
+ }
+ const statKey=role==='defense'?'def':role==='life'?'hp':'atk',strength=statKey==='def'?levelStat(a,'goldLv',0,1.5):statKey==='hp'?levelStat(a,'hp',84,10):advAttack(a);
+ const type=statKey==='def'?'防禦':statKey==='hp'?'生命':'攻擊';
+ add(inputName+'來源','（強化 '+number(strength)+' ＋ 裝備固定'+type+' '+number(BigInt(Math.round(t[statKey])))+'）×（100% ＋ 裝備百分比'+type+' '+pct(t[statKey+'P'])+'）＝ '+number(input),'裝備固定值包含裝備階級、基礎詞綴及隨機詞條。');
+ const roleDamage=input*BigInt(mult)/100n,base=advDamage(a,characters,cfg);
+ add('流派傷害計算',inputName+' '+number(input)+' × '+mult+'% ＝ '+number(roleDamage));
+ add('單次基礎傷害',number(roleDamage)+' × 角色稀有度 '+rarity+'% ＝ '+number(base),'已計入角色稀有度（R 100%、SR 110%、SSR 120%），每一步計算依遊戲規則取整數。');
+ if(role==='defense'||role==='life'){
+  add('暴擊效果','不觸發暴擊','暴擊率與暴擊傷害詞條不會提高此流派的傷害；首領額外傷害、命中與傷害浮動仍有效。');
+ }else{
+  const factor=role==='crit'?150:role==='attack'?40:70,bonus=role==='crit'?40:0;
+  add('實際暴擊傷害',pct(cfg.playerCritMult*100)+' ＋ （'+pct(t.critD)+' × '+factor+'%）'+(bonus?' ＋ 40%':'')+' ＝ '+pct(c.critD),'設定的基礎暴傷＋裝備暴傷轉換'+(bonus?'＋流派固定 40 個百分點':'')+'；只有觸發暴擊時才套用，暴擊傷害無上限。');
+ }
+ if(role==='agile'){
+  add('閃避後強化',number(base)+' × 155% ＝ '+number(base*155n/100n),'目前：'+(a.evadeReady?'已觸發，下一次命中使用強化。':'尚未觸發，成功閃避後生效。')+' 不疊加；攻擊 MISS 時保留，命中後消耗。');
+ }
+ return {title:'流派被動能力 · '+RPG_ROLES[role],summary,rows,foot:'以上為基礎傷害計算；實戰仍依命中、傷害浮動、首領額外傷害'+(rpgCritAllowed(a)?'及暴擊':'')+'結算。'};
+}
+function rpgRoleDetailCard(detail){
+ const card=rpgEl('div','jirai-card stat-block role-passive-card');card.append(rpgEl('div','section-title',detail.title),rpgEl('p','role-passive-summary',detail.summary));
+ for(const row of detail.rows){
+  const box=rpgEl('div','role-passive-row');box.append(rpgEl('div','role-passive-label',row.label),rpgEl('div','role-passive-formula',row.formula));if(row.note)box.append(rpgEl('p','cal-note role-passive-note',row.note));card.append(box);
+ }
+ card.append(rpgEl('p','cal-note role-passive-note',detail.foot));return card;
+}
+
 function rpgUpdateCharacterStats(){
- const panel=$('rpg-character-stats');if(!panel)return;const a=state.adventure,owned=rpgHasHero(),rows=owned?rpgCharacterStatRows(a,state.characters,state.battleRandom):[],title=owned?rpgName(a.heroId)+' LV.'+advFormat(advClearedFor(a.heroId))+'・角色數據':'角色數據',stage=owned?'第 '+advFormat(advPositive(a.stage))+' 關 · 含稀有度、裝備及流派加成':'尚未取得出戰角色',sig=JSON.stringify([title,stage,rows]);
+ const panel=$('rpg-character-stats');if(!panel)return;const a=state.adventure,owned=rpgHasHero(),rows=owned?rpgCharacterStatRows(a,state.characters,state.battleRandom):[],title=owned?rpgName(a.heroId)+' LV.'+advFormat(advClearedFor(a.heroId))+'・角色數據':'角色數據',stage=owned?'第 '+advFormat(advPositive(a.stage))+' 關 · 含稀有度、裝備及流派加成':'尚未取得出戰角色',passive=owned?rpgRoleDetail(a,state.characters,state.battleRandom):null,sig=JSON.stringify([title,stage,rows,passive]);
  if(panel.dataset.stats===sig)return;panel.dataset.stats=sig;panel.replaceChildren(rpgEl('div','section-title',title),rpgEl('p','cal-note',stage));
  if(!owned)return;
+ panel.append(rpgRoleDetailCard(passive));
  if(rows.some(row=>row[3]))panel.append(rpgEl('p','cal-note','括號內為超過上限、未生效的數值。'));
  const groups=[['戰鬥能力',0,10,3],['裝備與流派',10,20,3],['裝備掉落',20,23,2],['普通怪物・稀有度機率',23,27,4],['頭目・稀有度機率',27,31,4],['收益與進度',31,35,3]];for(const [label,start,end,cols] of groups){const card=rpgEl('div','jirai-card stat-block');card.append(rpgEl('div','section-title',label));const grid=rpgEl('div','rpg-grid'+cols);for(const [label,value,level,total] of rows.slice(start,end)){const cell=rpgEl('div','rpg-stat-cell');const amount=rpgEl('strong','',value);
  if(total)amount.append(rpgEl('span','stat-gear-total','（+'+total+'）'));
