@@ -2906,7 +2906,7 @@ function cloudVersionConflict(message){showCloudConflict(message);return Error(m
 function reconcilePendingWrite(remote){if(metaMatches()&&cloudMeta.pendingWriteId&&remote?.cloudWriteId===cloudMeta.pendingWriteId){setMeta({remoteStamp:Number(remote.updatedAt||0),pendingWriteId:null,dirty:true});return true;}return false;}
 function cloudFailed(e){cloudLastError=networkMessage(e);cloudRetryDelay=Math.min(60000,Math.max(5000,cloudRetryDelay*2));}
 function cloudSucceeded(){cloudConflict=false;cloudLastError='';cloudRetryDelay=0;if(metaMatches()&&cloudMeta.conflict)setMeta({conflict:false,conflictReason:''});}
-function cloudWorkPending(){return !cloudReady||!!(metaMatches()&&cloudMeta.dirty);}
+function cloudWorkPending(){return !cloudReady||!!(metaMatches()&&(cloudMeta.dirty||cloudMeta.catalogDirty));}
 function kickCloud(delay=0){if(cloudTimer){clearTimeout(cloudTimer);cloudTimer=null;}scheduleCloudPush(delay);}
 
 function trimObsoletePixels(player){const clean=o=>{if(o?.pixel&&typeof o.pixel==='object'){delete o.pixel.hurt;delete o.pixel.skill;}};for(const c of catalogRows(player?.characters)){clean(c);for(const o of catalogRows(c.outfits))clean(o);}for(const o of [...catalogRows(player?.monsterCatalog),...catalogRows(player?.specialWeapons),...Object.values(player?.equipmentArt||{})])clean(o);return player;}
@@ -2935,9 +2935,9 @@ function independentCatalogEndpoint(){const u=endpoint();return u?u.replace(/(?:
 function catalogRows(v){return Array.isArray(v)?v.filter(Boolean):v&&typeof v==='object'?Object.values(v).filter(Boolean):[];}
 function validIndependentCatalog(c){return c?.schema===2&&Array.isArray(c.characters)&&c.characters.length>0&&c.characters.every(x=>x.id&&catalogRows(x.outfits).length>0)&&validMonsterCatalog(c.monsterCatalog)&&catalogRows(c.monsterCatalog).some(m=>m.boss===true)&&catalogRows(c.monsterCatalog).some(m=>m.boss===false);}
 async function readIndependentCatalog(){const url=independentCatalogEndpoint();if(!url)return null;const {data}=await readRemote(url);if(data==null){if(Number(state?.independentCatalogRevision||0)>0)throw Error('獨立圖鑑暫時不存在，已保留本機資料；請檢查管理頁');return null;}if(!validIndependentCatalog(data))throw Error('獨立圖鑑格式異常，保留現有圖鑑');if(url===independentCatalogEndpoint())pxApplyVisual(data,url);return data;}
-function applyIndependentCatalog(player,source){if(!source)return false;if(Number(source.updatedAt||0)<Number(player.independentCatalogRevision||0))return false;if(!validIndependentCatalog(source))throw Error('獨立圖鑑格式異常');const catalog=source.characters, own=new Map(player.characters.map(c=>[c.id,c]));const seen=new Set();const next=catalog.map(c=>{seen.add(c.id);const old=own.get(c.id);const outfits=catalogRows(c.outfits).map(o=>({...imageRecord(o),unlocked:!!o.isDefault||!!old?.outfits?.find(x=>x.id===o.id)?.unlocked}));const ids=new Set(outfits.map(o=>o.id)),removed=new Set(catalogRows(c.deletedOutfitIds).filter(id=>typeof id==='string'));for(const o of old?.outfits||[])if(!ids.has(o.id)&&!removed.has(o.id))outfits.push(o);const active=outfits.find(o=>o.id===old?.activeOutfitId&&(o.isDefault||o.unlocked))||outfits.find(o=>o.isDefault)||outfits[0];return {...c,count:old?.count||0,activeOutfitId:active.id,outfits};});const removedHeroes=player.characters.filter(c=>!seen.has(c.id)).map(c=>c.id);const weapons=rpgCatalog(source.specialWeapons);const ids=new Set(weapons.map(w=>w.id));player.catalogDrawIds=[...seen];player.characters=next;player.specialWeapons=weapons;player.equipmentArt=rpgEquipmentArt(source.equipmentArt);player.monsterCatalog=normalizeMonsters(source.monsterCatalog);player.monsterCatalogRevision=Number(source.updatedAt)||0;player.independentCatalogRevision=Number(source.updatedAt)||0;pruneDeleted(player,[...removedHeroes,...(source.deletedCharacterIds||[])]);syncRoles(player);return true;}
+function applyIndependentCatalog(player,source){if(!source)return false;if(Number(source.updatedAt||0)<Number(player.independentCatalogRevision||0))return false;if(!validIndependentCatalog(source))throw Error('獨立圖鑑格式異常');const catalog=source.characters, own=new Map(player.characters.map(c=>[c.id,c]));const seen=new Set();const next=catalog.map(c=>{seen.add(c.id);const old=own.get(c.id);const outfits=catalogRows(c.outfits).map(o=>({...imageRecord(o),unlocked:!!o.isDefault||!!old?.outfits?.find(x=>x.id===o.id)?.unlocked}));const ids=new Set(outfits.map(o=>o.id)),removed=new Set(catalogRows(c.deletedOutfitIds).filter(id=>typeof id==='string'));for(const o of old?.outfits||[])if(!ids.has(o.id)&&!removed.has(o.id))outfits.push(o);const active=outfits.find(o=>o.id===old?.activeOutfitId&&(o.isDefault||o.unlocked))||outfits.find(o=>o.isDefault)||outfits[0];return {...c,count:old?.count||0,activeOutfitId:active.id,outfits};});const removedHeroes=player.characters.filter(c=>!seen.has(c.id)).map(c=>c.id);const weapons=rpgCatalog(source.specialWeapons);const ids=new Set(weapons.map(w=>w.id));player.catalogDrawIds=[...seen];player.characters=next;player.specialWeapons=weapons;player.equipmentArt=rpgEquipmentArt(source.equipmentArt);player.monsterCatalog=normalizeMonsters(source.monsterCatalog);player.monsterCatalogRevision=Number(source.updatedAt)||0;player.independentCatalogRevision=Number(source.updatedAt)||0;pruneDeleted(player,[...removedHeroes,...rpgRows(source.deletedCharacterIds)]);syncRoles(player);return true;}
 let independentReading=false;
-async function refreshIndependentCatalog(){if(independentReading||cloudBusy||imageBusy||conflictGateActive()||!safeEndpoint())return;independentReading=true;const url=independentCatalogEndpoint();try{const c=await readIndependentCatalog();if(url!==independentCatalogEndpoint()||!c||cloudBusy||imageBusy||conflictGateActive()||(Array.isArray(state.catalogDrawIds)&&Number(state.independentCatalogRevision||0)===Number(c.updatedAt)))return;applyIndependentCatalog(state,c);saveState();renderAll();}catch(e){console.warn('圖鑑讀取失敗，保留本機圖鑑',e);}finally{independentReading=false;}}
+async function refreshIndependentCatalog(){if(independentReading||cloudBusy||imageBusy||conflictGateActive()||!safeEndpoint())return;independentReading=true;const url=independentCatalogEndpoint();try{const c=await readIndependentCatalog();if(url!==independentCatalogEndpoint()||!c||cloudBusy||imageBusy||conflictGateActive()||(Array.isArray(state.catalogDrawIds)&&Number(state.independentCatalogRevision||0)===Number(c.updatedAt)))return;if(applyIndependentCatalog(state,c)){localPersist();setMeta({catalogDirty:true});renderAll();scheduleCloudPush();}}catch(e){console.warn('圖鑑讀取失敗，保留本機圖鑑',e);}finally{independentReading=false;}}
 function defeatImage(rec){const id=driveId(rec?.defeatDriveFileId);return id?driveURL(id):safeImage(rec?.defeatImageUrl);}
 
 const RPG_READONLY=true;
@@ -3139,16 +3139,26 @@ function normalizeAdventure(raw){
 
 const WALLET_FIELDS=['equipmentCrystals','equipmentCrystalEarned','equipmentCrystalSpent','equipmentCrystalRefunded'];
 function walletSnap(p){const w=Object.fromEntries(WALLET_FIELDS.map(k=>[k,String(advInt(p?.[k],k==='equipmentCrystalEarned'?advInt(p?.equipmentCrystals):0n))]));w.equipmentWashTargets=rpgValidTargets(p?.equipmentWashTargets);return w}
-function walletSave(p){if(!p?.adventure||p.walletVersion!==1)return;if(p.equipmentWalletOwner&&(p.deletedCharacterIds||[]).includes(p.equipmentWalletOwner))return;if(p.equipmentWalletOwner)p.equipmentWallets[p.equipmentWalletOwner]=walletSnap(p);else p.unassignedWallet=walletSnap(p)}
+function walletSave(p){if(!p?.adventure||p.walletVersion!==1)return;if(p.equipmentWalletOwner&&rpgRows(p.deletedCharacterIds).includes(p.equipmentWalletOwner))return;if(p.equipmentWalletOwner)p.equipmentWallets[p.equipmentWalletOwner]=walletSnap(p);else p.unassignedWallet=walletSnap(p)}
 function walletChange(p,id){if(p.walletVersion!==1)return;walletSave(p);let w=Object.hasOwn(p.equipmentWallets,id)?p.equipmentWallets[id]:null;if(!p.equipmentWalletOwner&&id&&p.unassignedWallet){const pending=p.unassignedWallet;if(!w)w=pending;else if(WALLET_FIELDS.some(k=>advInt(pending[k])>0n)){w={...w};for(const k of WALLET_FIELDS)w[k]=String(advInt(w[k])+advInt(pending[k]));}delete p.unassignedWallet;}Object.assign(p,walletSnap(w));p.equipmentWalletOwner=id||'';if(id&&!w)p.equipmentWashTargets=roleTargets(p.characters.find(c=>c.id===id)?.combatRole);walletSave(p)}
 function normalizeWallet(p,raw){const m=Object.create(null);for(const [id,w] of Object.entries(raw.equipmentWallets||{}))if(rpgId(id))m[id]=walletSnap(w);p.equipmentWallets=m;p.walletVersion=1;
  const hero=p.adventure.heroId||p.characters.find(c=>c.count>0)?.id||'';
  if(raw.walletVersion===1){p.equipmentWalletOwner=typeof raw.equipmentWalletOwner==='string'?raw.equipmentWalletOwner:hero;if(raw.unassignedWallet)p.unassignedWallet=walletSnap(raw.unassignedWallet);else delete p.unassignedWallet;walletSave(p);if(p.equipmentWalletOwner!==hero)walletChange(p,hero)}
  else {p.equipmentWalletOwner=hero;delete p.unassignedWallet;walletSave(p)}
 }
-function walletMap(p){if(p?.walletVersion!==1){const id=p?.adventure?.heroId||p?.characters?.find(c=>c.count>0)?.id||'';return {[id]:walletSnap(p)}}
- return {...p.equipmentWallets,[p.equipmentWalletOwner||'']:walletSnap(p)}}
-function walletWouldRegress(local,remote){const a=walletMap(local),b=walletMap(remote),deleted=new Set(remote?.deletedCharacterIds||[]);return Object.entries(a).some(([id,w])=>!deleted.has(id)&&['equipmentCrystalEarned','equipmentCrystalSpent','equipmentCrystalRefunded'].some(k=>advInt(w[k])>advInt(b[id]?.[k])))}
+function walletMap(p){
+ if(p?.walletVersion!==1){const id=p?.adventure?.heroId||p?.characters?.find(c=>c.count>0)?.id||'',w=walletSnap(p),converted=advInt(p?.equipmentTickets)*500n;w.equipmentCrystals=String(advInt(w.equipmentCrystals)+converted);w.equipmentCrystalEarned=String(advInt(w.equipmentCrystalEarned)+converted);return {[id]:w}}
+ const out={...p.equipmentWallets,[p.equipmentWalletOwner||'']:walletSnap(p)};
+ if(p.equipmentWalletOwner&&p.unassignedWallet)out['']=walletSnap(p.unassignedWallet);
+ for(const id of rpgRows(p.deletedCharacterIds))delete out[id];return out;
+}
+function walletWouldRegress(local,remote,legacy=false){
+ const a=walletMap(local),b=walletMap(remote),deleted=new Set(rpgRows(remote?.deletedCharacterIds)),keys=['equipmentCrystalEarned','equipmentCrystalSpent','equipmentCrystalRefunded'];
+ // A legacy shared ledger had no owner. During a known-base upload only,
+ // compare its total with the migrated independent wallets, not hero IDs.
+ if(legacy){const total=(m,k)=>Object.entries(m).reduce((n,[id,w])=>n+(deleted.has(id)?0n:advInt(w[k])),0n);return keys.some(k=>total(a,k)>total(b,k));}
+ return Object.entries(a).some(([id,w])=>!deleted.has(id)&&keys.some(k=>advInt(w[k])>advInt(b[id]?.[k])));
+}
 function syncRoles(p){const map=new Map(p.characters.map(c=>[c.id,roleKey(c.combatRole)]));for(const [id,a] of advProfileMap(p.adventure))a.combatRole=map.get(id)||'attack';advStoreProfile(p.adventure)}
 function pruneDeleted(p,ids){const gone=new Set([...rpgRows(p.deletedCharacterIds),...rpgRows(ids)].filter(id=>typeof id==='string'&&id));if(!gone.size)return;p.deletedCharacterIds=[...gone];
  const a=p.adventure,old=a.heroId;p.characters=p.characters.filter(c=>!gone.has(c.id));p.specialWeapons=p.specialWeapons.filter(w=>!gone.has(w.heroId));
@@ -3162,7 +3172,7 @@ function pruneDeleted(p,ids){const gone=new Set([...rpgRows(p.deletedCharacterId
 function advProfileMap(a){const m=new Map(rpgRows(a?.profiles).filter(Boolean).map(p=>[p.id,p]));if(a?.heroId)m.set(a.heroId,a);return m;}
 function advHasProgress(p){return !!p&&(['maxStage','atk','hp','goldLv'].some(k=>advPositive(p[k])>1n)||['kills','deaths','gold'].some(k=>advInt(p[k])>0n));}
 // 每位角色的手動重設世代獨立，不會放行其他角色的進度倒退。
-function advHasNewerHeroReset(newer,older){const a=advProfileMap(newer),b=advProfileMap(older);for(const [id,p] of a)if(advResetStamp(p)>advResetStamp(b.get(id)))return true;return false;}
+function advHasNewerHeroReset(newer,older,deleted=[]){const a=advProfileMap(newer),b=advProfileMap(older);for(const [id,p] of a)if(!deleted.includes(id)&&advResetStamp(p)>advResetStamp(b.get(id)))return true;return false;}
 function advWouldRegress(local,remote,deleted=[]){
  const a=advProfileMap(local),b=advProfileMap(remote);
  for(const [id,p] of a){if(deleted.includes(id))continue;const q=b.get(id);if(advResetStamp(q)>advResetStamp(p))continue;if(advResetStamp(p)>advResetStamp(q))return true;if(advInt(p.heroPlayTimeMs)>advInt(q?.heroPlayTimeMs))return true;if(p.skillLevels?.some((v,i)=>v>(q?.skillLevels?.[i]||0))||advInt(p.rpgMilestone)>advInt(q?.rpgMilestone))return true;if(!advHasProgress(p))continue;
@@ -3600,10 +3610,43 @@ function normalizeSave(raw){
   const next={...c,id,name:cleanCharacterName(c.name??c.charName??c.characterName),rarity:['SSR','SR','R'].includes(c.rarity)?c.rarity:'R',count:Math.max(0,Math.floor(Number(c.count)||0)),outfits,activeOutfitId:outfits.some(o=>o.id===c.activeOutfitId&&(o.unlocked||o.isDefault))?c.activeOutfitId:first.id};
   delete next.imageUrl;delete next.driveFileId;delete next.fileId;delete next.url;return next;
  });
- normalizeWallet(out,p);pruneDeleted(out,[]);syncRoles(out);const validated=rpgValidate(out);migrateSharedPixelTransforms(validated);return validated;
+ out.deletedCharacterIds=rpgRows(p.deletedCharacterIds).filter(id=>typeof id==='string'&&id);normalizeWallet(out,p);pruneDeleted(out,[]);syncRoles(out);const validated=rpgValidate(out);migrateSharedPixelTransforms(validated);return validated;
 }
 function rpgCrystalCounter(p,k){return k==='equipmentCrystalEarned'?advInt(p?.[k],advInt(p?.equipmentCrystals))+advInt(p?.equipmentTickets)*500n:advInt(p?.[k]);}
-function rpgWouldLoseInventory(local,remote){if([...advProfileMap(local?.adventure)].some(([id,p])=>!(remote?.deletedCharacterIds||[]).includes(id)&&rpgBagCap(p)>rpgBagCap(advProfileMap(remote?.adventure).get(id))))return true;if(walletWouldRegress(local,remote))return true;const removed=rpgSalvageRecords(remote?.equipmentSalvaged),prior=rpgSalvageRecords(local?.equipmentSalvaged);if(Object.keys(prior).some(id=>!Object.prototype.hasOwnProperty.call(removed,id)))return true;const ids=new Map(rpgInventory(remote?.equipmentInventory).map(x=>[x.id,x]));const wp=new Set(rpgCatalog(remote?.specialWeapons).map(x=>x.id));return rpgInventory(local?.equipmentInventory).some(x=>!(remote?.deletedCharacterIds||[]).includes(x.ownerId)&&!Object.prototype.hasOwnProperty.call(removed,x.id)&&(!ids.has(x.id)||(x.ownerId&&ids.get(x.id)?.ownerId&&x.ownerId!==ids.get(x.id).ownerId)||x.washCounts?.some((n,j)=>n>(ids.get(x.id)?.washCounts?.[j]||0))||x.refineCounts?.some((n,j)=>n>(ids.get(x.id)?.refineCounts?.[j]||0))))||(!RPG_READONLY&&rpgCatalog(local?.specialWeapons).some(x=>!(remote?.deletedCharacterIds||[]).includes(x.heroId)&&!wp.has(x.id)));}
+function rpgWouldLoseInventory(local,remote,legacyWallet=false){if([...advProfileMap(local?.adventure)].some(([id,p])=>!(remote?.deletedCharacterIds||[]).includes(id)&&rpgBagCap(p)>rpgBagCap(advProfileMap(remote?.adventure).get(id))))return true;if(walletWouldRegress(local,remote,legacyWallet))return true;const removed=rpgSalvageRecords(remote?.equipmentSalvaged),prior=rpgSalvageRecords(local?.equipmentSalvaged);if(Object.keys(prior).some(id=>!Object.prototype.hasOwnProperty.call(removed,id)))return true;const ids=new Map(rpgInventory(remote?.equipmentInventory).map(x=>[x.id,x]));const wp=new Set(rpgCatalog(remote?.specialWeapons).map(x=>x.id));return rpgInventory(local?.equipmentInventory).some(x=>!(remote?.deletedCharacterIds||[]).includes(x.ownerId)&&!Object.prototype.hasOwnProperty.call(removed,x.id)&&(!ids.has(x.id)||(x.ownerId&&ids.get(x.id)?.ownerId&&x.ownerId!==ids.get(x.id).ownerId)||x.washCounts?.some((n,j)=>n>(ids.get(x.id)?.washCounts?.[j]||0))||x.refineCounts?.some((n,j)=>n>(ids.get(x.id)?.refineCounts?.[j]||0))))||(!RPG_READONLY&&rpgCatalog(local?.specialWeapons).some(x=>!(remote?.deletedCharacterIds||[]).includes(x.heroId)&&!wp.has(x.id)));}
+
+// Compare migrated, catalog-consistent snapshots. Never compare a legacy shared
+// wallet or deleted catalog entry directly to the new save's raw fields.
+function syncApplyCatalog(p,catalog){if(catalog)applyIndependentCatalog(p,catalog);}
+function syncPair(raw,catalog,normalized=null){
+ const local=normalizeSave(syncPayload()),remote=normalized||normalizeSave(raw);
+ syncApplyCatalog(local,catalog);if(!normalized)syncApplyCatalog(remote,catalog);
+ const gone=[...new Set([...rpgRows(local.deletedCharacterIds),...rpgRows(remote.deletedCharacterIds)])];
+ pruneDeleted(local,gone);pruneDeleted(remote,gone);
+ return {local,remote,legacy:raw?.walletVersion!==1};
+}
+function syncStable(value,root=true){
+ if(value===null||value===undefined)return undefined;
+ if(Array.isArray(value)){if(!value.length)return undefined;return value.map(v=>syncStable(v,false)??null)}
+ if(typeof value==='object'){
+  const out=Object.create(null);
+  for(const k of Object.keys(value).sort()){
+   if(root&&['updatedAt','cloudWriteId'].includes(k))continue;
+   const v=syncStable(value[k],false);if(v!==undefined)out[k]=v;
+  }
+  return Object.keys(out).length?out:undefined;
+ }
+ return value;
+}
+function syncEquivalent(pair){return JSON.stringify(syncStable(pair.local))===JSON.stringify(syncStable(pair.remote))}
+function syncLoss(from,to,legacy=false){
+ const gone=rpgRows(to.deletedCharacterIds);
+ return advWouldRegress(from.adventure,to.adventure,gone)||rpgWouldLoseInventory(from,to,legacy);
+}
+function syncCatalogNeedsWrite(raw,next){
+ return Number(next.independentCatalogRevision||0)>Number(raw?.independentCatalogRevision||0)||rpgRows(next.deletedCharacterIds).some(id=>!rpgRows(raw?.deletedCharacterIds).includes(id));
+}
+
 function syncPayload(player=state){advStoreProfile(player.adventure);walletSave(player);const p=trimObsoletePixels(JSON.parse(JSON.stringify(player)));p.characters.forEach(c=>{const b=c.outfits.find(o=>o.isDefault)||c.outfits[0];c.imageUrl=b?.imageUrl||'';c.driveFileId=b?.driveFileId||'';});return p;}
 async function timedFetch(url,opts={},ms=18000){const c=new AbortController(), t=setTimeout(()=>c.abort(),ms);try{return await fetch(url,{...opts,signal:c.signal});}finally{clearTimeout(t);}}
 // Firebase SDK 的交易寫入，不依賴瀏覽器讀取跨網域 ETag。
@@ -3673,12 +3716,19 @@ async function pushCloud(force=false,silent=false){
  try{
   cloudStatus('正在儲存雲端…');const remote=await readRemote(url);
   if(isNewerGameReset(remote.data))throw cloudVersionConflict('其他裝置已全部重設，請選擇保留雲端進度；舊進度不可覆蓋重設後存檔');
-  if(remote.data&&advHasNewerHeroReset(normalizeAdventure(remote.data.adventure),state.adventure))throw cloudVersionConflict('其他裝置已重設角色冒險，請保留雲端存檔；舊角色進度不可覆蓋重設後資料');
   reconcilePendingWrite(remote.data);
-  if(!force&&remote.data&&(!metaMatches()||cloudMeta.remoteStamp!==Number(remote.data.updatedAt||0)))throw cloudVersionConflict('雲端已有其他版本，請先同步或確認覆蓋');
   if(!force&&!remote.data&&metaMatches()&&Number(cloudMeta.remoteStamp||0)>0)throw cloudVersionConflict('雲端存檔不存在，請先確認資料，未自動覆蓋');
-  if(!force&&remote.data&&(advWouldRegress(normalizeAdventure(remote.data.adventure),state.adventure,state.deletedCharacterIds||[])||rpgWouldLoseInventory(remote.data,state)))throw cloudVersionConflict('本機戰鬥資料較少或缺失，已保留雲端。請確認要保留哪份存檔');
-  const independent=await readIndependentCatalog();if(independent)applyIndependentCatalog(state,independent);else preserveMonsterCatalog(state,remote.data,false);if(!validMonsterCatalog(state.monsterCatalog))throw Error('怪物圖鑑格式不完整，已停止雲端覆蓋');
+  phase='共用圖鑑讀取';
+  const independent=await readIndependentCatalog();
+  let knownDeleted=[];
+  if(remote.data){
+   const pair=syncPair(remote.data,independent),sameBase=metaMatches()&&cloudMeta.remoteStamp===Number(remote.data.updatedAt||0);
+   knownDeleted=rpgRows(pair.remote.deletedCharacterIds);
+   if(advHasNewerHeroReset(pair.remote.adventure,pair.local.adventure,rpgRows(pair.local.deletedCharacterIds)))throw cloudVersionConflict('其他裝置已重設角色冒險，請保留雲端存檔；舊角色進度不可覆蓋重設後資料');
+   if(!force&&!sameBase&&!syncEquivalent(pair))throw cloudVersionConflict('雲端已有其他版本，請先同步或確認覆蓋');
+   if(!force&&syncLoss(pair.remote,pair.local,pair.legacy&&sameBase))throw cloudVersionConflict('本機確實缺少雲端角色進度、資源或裝備，已保留雲端。請確認要保留哪份存檔');
+  }
+  if(independent)applyIndependentCatalog(state,independent);else preserveMonsterCatalog(state,remote.data,false);pruneDeleted(state,knownDeleted);if(!validMonsterCatalog(state.monsterCatalog))throw Error('怪物圖鑑格式不完整，已停止雲端覆蓋');
   phase='Google Drive 舊圖片補傳';
   for(const c of state.characters)for(const o of c.outfits){if(o.imageUrl?.startsWith('data:image/')){const old=o.imageUrl;const result=await uploadDataURL(old,c.id+'_'+o.id);if(o.imageUrl===old)Object.assign(o,result);localPersist();}}
   for(const m of state.monsterCatalog){if(m.imageUrl?.startsWith('data:image/')){Object.assign(m,await uploadDataURL(m.imageUrl,'monster_'+m.id));localPersist();}}
@@ -3689,7 +3739,7 @@ async function pushCloud(force=false,silent=false){
   payload.cloudWriteId=Date.now().toString(36)+'_'+Math.random().toString(36).slice(2)+'_'+Math.random().toString(36).slice(2);
   setMeta({pendingWriteId:payload.cloudWriteId,dirty:true});localPersist();
   phase='Firebase 寫入';cloudStatus('正在寫入 Firebase…');await writeRemote(url,remote.data,payload);
-  changedDuring=revision!==sentRevision||advDirty;setMeta({remoteStamp:payload.updatedAt,pendingWriteId:null,dirty:changedDuring});cloudReady=true;cloudSucceeded();if(advDirty)advStoreProfile(state.adventure);localPersist();acknowledgeHealthSample(payload);renderAll();
+  changedDuring=revision!==sentRevision||advDirty;setMeta({remoteStamp:payload.updatedAt,pendingWriteId:null,dirty:changedDuring,catalogDirty:false});cloudReady=true;cloudSucceeded();if(advDirty)advStoreProfile(state.adventure);localPersist();acknowledgeHealthSample(payload);renderAll();
   cloudStatus('已儲存 Firebase · '+new Date().toLocaleTimeString());
   if(!silent){const v=await verifyImages();showToast(v.failed?`資料已儲存，${v.failed} 張圖片無法載入，請檢查 Drive 權限`:`☁️ 雲端已儲存（${v.total} 張圖片）`,v.failed?'error':'success');}return true;
  }catch(e){if(phase==='Firebase 寫入')cloudReady=false;cloudFailed(e);setMeta({dirty:true});const msg=phase+'失敗：'+networkMessage(e);cloudStatus('未同步：'+msg);if(!silent)showToast(msg,'error');return false;}
@@ -3712,11 +3762,12 @@ async function pullCloud(force=false,silent=false){
    if(!validMonsterCatalog(next.monsterCatalog))throw Error('怪物圖鑑格式不完整，已停止覆蓋');
   }
   if(independent)applyIndependentCatalog(next,independent);if(!newerReset)pruneDeleted(next,state.deletedCharacterIds||[]);
-  const catalogNeedsSync=!independent&&!newerReset&&(!validMonsterCatalog(data.monsterCatalog)||monsterCatalogRevision(next)>monsterCatalogRevision(data)||monsterCatalogLoses(next,data));
-  if(!force&&!newerReset&&(advWouldRegress(state.adventure,next.adventure,next.deletedCharacterIds||[])||rpgWouldLoseInventory(state,next))&&!(metaMatches()&&cloudMeta.dirty&&cloudMeta.remoteStamp===Number(data.updatedAt||0))){throw cloudVersionConflict('雲端戰鬥資料較少或缺失，已保留本機。請確認要保留哪份存檔');}
-  if(!force&&!newerReset&&((metaMatches()&&cloudMeta.dirty)||(!metaMatches()&&(hasUniqueLocalImages(next)||Number(state.updatedAt||0)>Number(data.updatedAt||0))))){
+  const catalogNeedsSync=syncCatalogNeedsWrite(data,next)||(!independent&&!newerReset&&(!validMonsterCatalog(data.monsterCatalog)||monsterCatalogRevision(next)>monsterCatalogRevision(data)||monsterCatalogLoses(next,data)));
+  const pair=syncPair(data,independent,next),sameBase=metaMatches()&&cloudMeta.remoteStamp===Number(data.updatedAt||0),equal=syncEquivalent(pair);
+  if(!force&&!newerReset&&!equal&&syncLoss(pair.local,pair.remote)&&!(sameBase&&cloudMeta.dirty)){throw cloudVersionConflict('雲端戰鬥資料較少或缺失，已保留本機。請確認要保留哪份存檔');}
+  if(!force&&!newerReset&&!equal&&((metaMatches()&&cloudMeta.dirty)||(!metaMatches()&&(hasUniqueLocalImages(next)||Number(state.updatedAt||0)>Number(data.updatedAt||0))))){
     cloudReady=metaMatches()&&cloudMeta.remoteStamp===Number(data.updatedAt||0);
-    if(cloudReady){if(independent){applyIndependentCatalog(state,independent);localPersist();renderAll();}cloudSucceeded();cloudStatus('雲端版本一致，保留本機並繼續上傳');return true;}
+    if(cloudReady){if(syncLoss(pair.remote,pair.local,pair.legacy))throw cloudVersionConflict('本機確實缺少雲端角色進度、資源或裝備，已保留雲端。請確認要保留哪份存檔');if(independent)applyIndependentCatalog(state,independent);pruneDeleted(state,rpgRows(pair.remote.deletedCharacterIds));localPersist();renderAll();cloudSucceeded();cloudStatus('雲端版本一致，保留本機並繼續上傳');return true;}
     showCloudConflict('本機與雲端版本不同，已保護雙方進度，請確認要保留哪一份');cloudStatus('本機與雲端版本不同，已保護雙方進度，請確認要保留哪一份');if(!silent)showToast('雲端版本衝突，尚未覆蓋任何資料','error');return false;
   }
   if(!storeJSON(STORAGE_KEY+'_backup',state))throw Error('本機備份失敗，未覆蓋');
@@ -3724,7 +3775,7 @@ async function pullCloud(force=false,silent=false){
   const healthChanged=state.healthStepsByDay?.[healthDay]!==next.healthStepsByDay?.[healthDay] ||
    (next.lastHealthSync?.day===healthDay && Number(next.lastHealthSync.capturedAt||0)>Number(state.lastHealthSync?.day===healthDay?state.lastHealthSync.capturedAt||0:0));
   if(healthChanged)resetLiveSensorSteps();
-  const previousState=state;state=next;if(!localPersist()){state=previousState;throw Error('本機儲存失敗，未取代原存檔');}cloudReady=true;cloudSucceeded();setMeta({remoteStamp:Number(data.updatedAt||0),pendingWriteId:null,dirty:catalogNeedsSync||adventureNeedsMigration(data.adventure)||rpgEquipmentNeedsMigration(data)});rewardCheck=true;applyPendingHealth();renderAll();
+  const previousState=state;state=next;if(!localPersist()){state=previousState;throw Error('本機儲存失敗，未取代原存檔');}cloudReady=true;cloudSucceeded();setMeta({remoteStamp:Number(data.updatedAt||0),pendingWriteId:null,dirty:catalogNeedsSync||adventureNeedsMigration(data.adventure)||rpgEquipmentNeedsMigration(data),catalogDirty:false});rewardCheck=true;applyPendingHealth();renderAll();
   const v=await verifyImages();const msg=v.failed?`資料已下載，${v.failed}/${v.total} 張圖片載入失敗`:`雲端已同步 · ${v.total} 張圖片已載入`;cloudStatus(msg);if(!silent)showToast(msg,v.failed?'error':'success');return true;
  }catch(e){cloudFailed(e);cloudStatus('讀取失敗：'+e.message);if(!silent)showToast(e.message,'error');return false;}finally{cloudBusy=false;const applied=applyPendingHealth();if(rewardCheck||applied)checkTodayGoalReward();else checkUnmetSteps();updateCloudBadge();if(cloudWorkPending())scheduleCloudPush();}
 }
@@ -3800,7 +3851,7 @@ function bindCloud(){
  on('btn-cloud-push','click',()=>{if(config())openConfirm('上傳本機','將以此手機的完整存檔覆蓋雲端，請確定這台資料正確。',()=>pushCloud(true,false));});
  on('btn-copy-health','click',async()=>{try{await navigator.clipboard.writeText('https://ciansi0716.github.io/game/?health_steps=');showToast('已複製健康捷徑網址前綴','success');}catch{showToast('請手動複製設定中的網址');}});
 }
-async function startCloud(){try{if(metaMatches()&&cloudMeta.conflict){showCloudConflict(cloudMeta.conflictReason);return;}await recoverLegacyImages();if(safeEndpoint())await pullCloud(false,true);}finally{applyPendingHealth();checkTodayGoalReward();cloudStartupDone=true;bindAutoCloud();if(cloudWorkPending())scheduleCloudPush();}}
+async function startCloud(){const previous=metaMatches()&&cloudMeta.conflict?cloudMeta.conflictReason:'';try{await recoverLegacyImages();if(safeEndpoint()){await pullCloud(false,true);if(previous&&cloudMeta.conflict&&!cloudConflict)showCloudConflict(previous);}}finally{applyPendingHealth();checkTodayGoalReward();cloudStartupDone=true;bindAutoCloud();if(cloudWorkPending())scheduleCloudPush();}}
 
 const RPG_ADV_VIEWS=['adventure','rpg-equip','rpg-tree','rpg-stats'];
 const RPG_EQUIP_SORT_OPTIONS=[['rank-desc','稀有度：高 → 低'],['level-desc','階級：高 → 低']];
@@ -5204,7 +5255,7 @@ async function resetCurrentHero(heroId){
    reconcilePendingWrite(remote);
    if(remote&&(!metaMatches()||cloudMeta.remoteStamp!==Number(remote.updatedAt||0)))throw cloudVersionConflict('重設前發現雲端版本不同，請先確認存檔再重設');
    if(!remote&&metaMatches()&&Number(cloudMeta.remoteStamp||0)>0)throw cloudVersionConflict('原雲端存檔不存在，請先確認資料');
-   if(remote&&(isNewerGameReset(remote)||advHasNewerHeroReset(normalizeAdventure(remote.adventure),state.adventure)||advWouldRegress(normalizeAdventure(remote.adventure),state.adventure,state.deletedCharacterIds||[])))throw cloudVersionConflict('雲端有較新或較完整的進度，請先確認存檔再重設');
+   if(remote&&(isNewerGameReset(remote)||advHasNewerHeroReset(normalizeAdventure(remote.adventure),state.adventure,rpgRows(state.deletedCharacterIds))||advWouldRegress(normalizeAdventure(remote.adventure),state.adventure,state.deletedCharacterIds||[])))throw cloudVersionConflict('雲端有較新或較完整的進度，請先確認存檔再重設');
   }
   if(!storeJSON(STORAGE_KEY+'_before_hero_reset',state))throw Error('本機備份失敗，未執行重設');
   const stamp=Math.max(Date.now(),Number(remote?.updatedAt||0)+1,Number(state.updatedAt||0)+1,advResetStamp(state.adventure)+1);
