@@ -82,7 +82,7 @@ if(tab==='characters'){
  if(!fresh){const tabs=el('div','','characterTabs');tabs.append(btn('服飾',()=>{outfit=c.outfits.find(o=>o.isDefault)?.id||c.outfits[0].id;render()},!weaponMode?'active':''),btn('專武',()=>{outfit='weapon:'+(existingWeapon?.id||'new');render()},weaponMode?'active':''));detail.append(tabs)}
  if(weaponMode){
   const existing=existingWeapon,w=existing||{id:uid('wp'),heroId:c.id};
-  detail.append(el('p',c.name+'・UR 專屬武器・流派固定詞綴或金幣收益（各 50%，僅一條，共用圖片）（不可洗鍊）・最多 6 條隨機詞條','characterSummary'));
+  detail.append(el('p',c.name+'・UR 專屬武器・七種 UR 固定詞綴等機率（各 1/7，含四葉秘寶・稀有裝備掉落率，僅一條，共用圖片）（不可洗鍊）・最多 6 條隨機詞條','characterSummary'));
   if(weapons.length>1){const [legacy,choice]=field('既有專武（保留舊資料）',w.id,weapons.map((x,i)=>[x.id,'舊專武 '+(i+1)]));choice.onchange=()=>{outfit='weapon:'+choice.value;render()};detail.append(legacy,el('p','此角色已有多把舊專武，保留其 ID 與持有紀錄；不再新增第二把。','muted'))}
   const [pw,fw]=picture({imageUrl:w.weaponImageUrl,driveFileId:w.weaponDriveFileId},false,'專屬武器（單獨武器圖，無人物）');pw.classList.add('weaponOnly');const px=pixelEditor(w,'weapon');detail.append(showPixelStatus(w),pw,el('p','武器圖選填，可先儲存再補圖。武器圖用於裝備卡與抽獎結果。','muted'));
   const [pdrop,fdrop]=picture(w.pixel?.drop||{},false,'專武裝備像素圖（戰鬥掉落）');pdrop.classList.add('weaponOnly');detail.append(pdrop,el('p','上傳單張直立、透明背景的專武像素圖（頭朝上、尾朝下）。遊戲自動旋轉 45° 並顯示紅色掉落光柱；不要預先旋轉。與裝備卡使用的單獨武器圖分開儲存。','muted'));
