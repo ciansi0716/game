@@ -1808,6 +1808,32 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 #adv-arena:has(.adv-loot-float){min-height:max(190px,var(--loot-needed,0px))}
 @media(prefers-reduced-motion:reduce){#adv-arena .adv-loot-float,#adv-arena.pixel-mode .px-drops.adv-loot-float{animation:none}}
 </style>
+
+<style id="compact-battle-layout">
+/* 縮成一列的同步與快捷開關；戰鬥區取得省下的高度。 */
+#adventure-board{gap:4px;padding-top:5px;padding-bottom:6px}
+#adventure-board>.adv-head{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:3px;flex-shrink:0;min-width:0}
+#adventure-board>.adv-head .adv-stage{font-size:clamp(12px,3.5vw,17px);white-space:nowrap;flex:none;line-height:1.2}
+#adventure-board>.adv-head .outline-btn{flex:0 0 auto;font-size:clamp(10px,2.7vw,12px);padding:4px 3px;white-space:nowrap;min-width:0;min-height:26px;line-height:1.1}
+#adventure-board>.adv-head .outline-btn[aria-pressed="true"]{border-color:var(--pink);color:var(--pink);background:rgba(220,100,170,.15)}
+#adventure-board>.adv-head .adv-coins{flex:1 1 auto;min-width:0;max-width:100%;padding:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(11px,3.3vw,16px)}
+#adventure-board .adv-normal-controls{gap:4px}
+#adventure-board .adv-status-row{gap:4px;align-items:center;min-width:0}
+#adventure-board .adv-status-stack{display:flex;flex-direction:column;gap:2px;min-width:0;font-size:11px;line-height:1.15;overflow:hidden;white-space:nowrap}
+#adventure-board .adv-status-stack>.adv-status-line{display:flex;gap:4px;align-items:center;min-width:0;white-space:nowrap;overflow:hidden;line-height:1.15}
+#adventure-board .adv-status-line>span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
+#adventure-board .adv-status-line>span[hidden]{display:none!important}
+#adventure-board #adv-idle-badge,#adventure-board #adv-cps{flex-shrink:0}
+#adventure-board #adv-cps{font-size:11px;max-width:56%;overflow:hidden;text-overflow:ellipsis}
+#adventure-board #adv-picture-toggle,#adventure-board #adv-toggle-pause{font-size:11px;padding:5px 6px;white-space:nowrap;flex-shrink:0}
+@media(max-width:360px){
+ #adventure-board{padding-left:6px;padding-right:6px}
+ #adventure-board>.adv-head{gap:2px}
+ #adventure-board>.adv-head .outline-btn{font-size:10px;padding:4px 2px}
+ #adventure-board .adv-status-stack,#adventure-board #adv-cps{font-size:10px}
+ #adventure-board #adv-picture-toggle,#adventure-board #adv-toggle-pause{font-size:10px;padding:5px 4px}
+}
+</style>
 </head>
 <body>
 <div class="app-shell">
@@ -2146,17 +2172,13 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 <div style="min-width:0;flex:1"><span>抽卡及服飾消耗</span><div id="gacha-cost-summary" style="font-size:12px;line-height:1.6;color:var(--text-sub);margin-top:4px"></div></div>
 <button id="btn-open-gacha-costs" class="outline-btn" type="button">修改</button>
 </div>
-<div class="settings-row">
-<label for="battle-interval-input" style="flex:1;min-width:0">離線結算攻擊間隔</label>
-<input id="battle-interval-input" class="field-input" type="number" inputmode="decimal" min="0.1" max="10" step="0.1" value="0.8" style="width:78px;min-width:0;text-align:center" aria-label="攻擊間隔秒數" />
-<span>秒</span><button id="btn-save-battle-interval" class="outline-btn" type="button">儲存</button>
-</div>
+
 <div class="settings-row">
 <label for="battle-clear-reward-input" style="flex:1;min-width:0">每十關首通獎勵</label>
 <input id="battle-clear-reward-input" class="field-input" type="number" inputmode="numeric" min="0" max="1000000000" step="1" value="50" style="width:88px;min-width:0;text-align:center" aria-label="每十關首次通關獎勵步數" />
 <span>步</span><button id="btn-save-battle-clear-reward" class="outline-btn" type="button">儲存</button>
 </div>
-<div class="settings-row"><span>圖鑑管理</span><a id="open-catalog-management" class="outline-btn" href="./catalog.html" target="_blank" rel="noopener noreferrer" style="text-decoration:none">開啟圖鑑管理</a></div><label class="settings-row"><span>離線掛機（24 小時累計）</span><input id="rpg-offline-toggle" type="checkbox" /></label><p class="cal-note" style="text-align:left">全頁面 3 分鐘無操作自動掛機；掛機／離線每 5 秒攻擊，金幣與水晶（含自動分解）40%，掉落率 60%。重新操作立即恢復正常收益。</p><label class="settings-row"><span>顯示裝備更換建議</span><input id="rpg-recommend-toggle" type="checkbox" checked /></label><label class="settings-row"><span>顯示流派最終配裝推薦</span><input id="rpg-final-plan-toggle" type="checkbox" checked /></label><label class="settings-row" style="display:none"><span>顯示戰鬥裝備掉落動畫</span><input id="loot-show-toggle" type="checkbox" checked /></label>
+<div class="settings-row"><span>圖鑑管理</span><a id="open-catalog-management" class="outline-btn" href="./catalog.html" target="_blank" rel="noopener noreferrer" style="text-decoration:none">開啟圖鑑管理</a></div><label class="settings-row"><span>離線掛機（24 小時累計）</span><input id="rpg-offline-toggle" type="checkbox" /></label><p class="cal-note" style="text-align:left">全頁面 3 分鐘無操作自動掛機；掛機至少 3 秒／次，離線固定 3 秒／次，金幣與水晶（含自動分解）40%，掉落率 60%。重新操作立即恢復正常收益。</p><label class="settings-row"><span>顯示裝備更換建議</span><input id="rpg-recommend-toggle" type="checkbox" checked /></label><label class="settings-row"><span>顯示流派最終配裝推薦</span><input id="rpg-final-plan-toggle" type="checkbox" checked /></label><label class="settings-row" style="display:none"><span>顯示戰鬥裝備掉落動畫</span><input id="loot-show-toggle" type="checkbox" checked /></label>
 <div class="settings-row" style="display:none"><label for="loot-duration-input" style="flex:1;min-width:0">裝備掉落動畫秒數</label><input id="loot-duration-input" class="field-input" type="number" inputmode="decimal" min="0.5" max="10" step="0.05" value="1.45" style="width:78px;min-width:0;text-align:center"/><span>秒</span><button id="btn-save-loot-duration" class="outline-btn" type="button">儲存</button></div>
 <div class="settings-row" style="display:block"><div class="section-head"><strong>戰鬥畫面設定</strong><button type="button" class="outline-btn" id="edit-visual">調整</button></div><div id="pixel-visual-summary" class="cal-note" style="text-align:left;margin-top:6px"></div></div><div class="settings-row"><div style="flex:1;min-width:0"><span>冒險角色重設</span><div id="reset-hero-name" style="font-size:12px;color:var(--text-sub);margin-top:4px;overflow-wrap:anywhere">尚未選擇出戰角色</div></div><button id="btn-reset-hero" class="outline-btn adv-pause-btn" type="button" style="color:var(--red);border-color:var(--red);">↺ 重設角色</button></div>
 <div class="settings-row"><div style="flex:1;min-width:0"><span>背包角色管理</span><div style="font-size:12px;color:var(--text-sub);margin-top:4px">勾選要移除的持有角色，保留圖鑑與戰鬥進度</div></div><button id="btn-open-owned-manage" class="outline-btn" type="button" style="color:var(--red);border-color:var(--red)">管理</button></div>
@@ -2183,8 +2205,8 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 
 <section id="view-adventure" class="view">
 <div id="adventure-board" class="view-inner">
-<div class="adv-head"><div id="adv-stage" class="adv-stage">第 1 關</div><button id="adv-save-state" type="button" class="outline-btn" style="font-size:10px;padding:3px 6px;white-space:nowrap" aria-label="查看雲端存檔狀態">等待連線</button><button type="button" title="金幣兌換水晶" id="adv-gold" class="adv-coins adv-gold-icon">100</button></div>
-<div class="adv-control"><button id="adv-open-bag" class="outline-btn adv-open-bag" type="button">🎒 選角</button><button id="rpg-costume-toggle" class="outline-btn" type="button" hidden>戰鬥服飾</button><label for="adv-stage-input">關卡</label><input id="adv-stage-input" class="field-input adv-stage-input" type="text" inputmode="numeric" pattern="[0-9]+" placeholder="關數" aria-label="輸入關卡"/><button id="adv-go-stage" class="outline-btn" type="button">前往</button></div><div class="adv-repeat-row"><button id="adv-repeat-stage" title="開啟後通關不跳下一關" class="outline-btn" type="button" aria-pressed="false">🔁 重複挑戰：關</button><button id="adv-continuous-upgrade" class="outline-btn" type="button" aria-pressed="false" title="開啟後自動輪流強化攻擊、生命、防禦力，金幣不足時等待收益">自動升級：關</button></div>
+<div class="adv-head"><div id="adv-stage" class="adv-stage">第 1 關</div><button id="adv-save-state" type="button" class="outline-btn" aria-label="查看雲端存檔狀態">等待連線</button><button id="adv-repeat-stage" title="重複挑戰：開啟後通關不跳下一關" aria-label="重複挑戰" class="outline-btn" type="button" aria-pressed="false">重複：關</button><button id="adv-continuous-upgrade" class="outline-btn" type="button" aria-pressed="false" title="開啟後自動輪流強化攻擊、生命、防禦力，金幣不足時等待收益">自動升級：關</button><button type="button" title="金幣兌換水晶" id="adv-gold" class="adv-coins adv-gold-icon">100</button></div>
+<div class="adv-control"><button id="adv-open-bag" class="outline-btn adv-open-bag" type="button">🎒 選角</button><button id="rpg-costume-toggle" class="outline-btn" type="button" hidden>戰鬥服飾</button><label for="adv-stage-input">關卡</label><input id="adv-stage-input" class="field-input adv-stage-input" type="text" inputmode="numeric" pattern="[0-9]+" placeholder="關數" aria-label="輸入關卡"/><button id="adv-go-stage" class="outline-btn" type="button">前往</button></div>
 <div id="adv-arena" class="adv-arena pixel-mode"><canvas id="px-world" aria-label="橫向像素冒險戰場"></canvas><div id="px-world-status">像素冒險 · 待機</div>
 <div class="adv-fighter"><div id="adv-player-portrait" class="adv-portrait"><div id="adv-picture-player-window" class="adv-picture-window"><img id="adv-player-img" alt="出戰角色" hidden/><span id="adv-player-fallback" class="adv-fallback" style="display:block">🔒</span></div><div id="adv-player-fx" class="adv-fx"></div></div><div id="adv-player-name" class="adv-name">尚未獲得角色</div><div class="adv-hp"><i id="adv-player-hp"></i></div><div id="adv-player-hp-num" class="adv-hp-num"></div></div>
 <div class="adv-fighter enemy"><div id="adv-enemy-portrait" class="adv-portrait"><div id="adv-picture-monster-window" class="adv-picture-window"><img id="adv-monster-img" alt="怪物" hidden/><span id="adv-monster" class="adv-monster">🟢</span></div><div id="adv-fx" class="adv-fx"></div></div><div id="adv-monster-name" class="adv-name">史萊姆</div><div class="adv-hp"><i id="adv-monster-hp"></i></div><div id="adv-monster-hp-num" class="adv-hp-num"></div></div>
@@ -2196,7 +2218,10 @@ box-shadow: 0 8px 24px rgba(180, 40, 110, 0.18);
 <div class="adv-upgrade"><div><strong>❤️ 生命</strong><small>等級 <span id="adv-lv-hp">1</span></small></div><button id="adv-buy-hp" class="primary-sm-btn" type="button">升級<span id="adv-cost-hp" class="adv-gold-icon"></span></button></div>
 <div class="adv-upgrade"><div><strong>🛡️ 防禦力</strong><small>等級 <span id="adv-lv-gold">1</span></small></div><button id="adv-buy-gold" class="primary-sm-btn" type="button">升級<span id="adv-cost-gold" class="adv-gold-icon"></span></button></div>
 </div>
-<div class="adv-status-row"><div class="adv-status adv-status-stack"><div id="adv-status" aria-live="polite">本關戰敗 0 次</div><div id="adv-idle-badge" hidden style="color:var(--yellow,#e2b758);font-weight:700">掛機中 · 5 秒／次</div><div id="adv-playtime">角色總時間 0 日 0 小時</div><div id="adv-cps" title="近 60 秒戰鬥與自動分解收益，含離線平均">💎 0／秒</div></div><button id="adv-picture-toggle" class="outline-btn" type="button" aria-expanded="false" aria-controls="adv-picture-controls">🔍 圖片調整</button><button id="adv-toggle-pause" class="outline-btn adv-pause-btn" type="button" aria-pressed="true" disabled>▶ 開始遊戲</button></div>
+<div class="adv-status-row"><div class="adv-status adv-status-stack">
+ <div class="adv-status-line"><span id="adv-status" aria-live="polite">戰敗 0次</span><span id="adv-idle-badge" hidden title="掛機中：至少 3 秒／次" style="color:var(--yellow,#e2b758);font-weight:700">｜掛機中</span></div>
+ <div class="adv-status-line"><span id="adv-playtime">總時間 0日0時</span><span id="adv-cps" title="近 60 秒戰鬥與自動分解收益，含離線平均">💎 0／秒</span></div>
+ </div><button id="adv-picture-toggle" class="outline-btn" type="button" aria-expanded="false" aria-controls="adv-picture-controls" title="立繪／像素圖片調整">🔍 調圖</button><button id="adv-toggle-pause" class="outline-btn adv-pause-btn" type="button" aria-pressed="true" disabled>▶ 開始</button></div>
 
 </div>
 <div id="adv-picture-controls" class="adv-picture-controls jirai-card" hidden inert>
@@ -2541,13 +2566,6 @@ const MAX_GACHA_COST = 1000000000;
 const DEFAULT_BATTLE_INTERVAL_MS=800;
 function validBattleIntervalMs(n){return Number.isSafeInteger(n)&&n>=100&&n<=10000&&n%100===0;}
 function normalizeBattleIntervalMs(n){return validBattleIntervalMs(n)?n:DEFAULT_BATTLE_INTERVAL_MS;}
-function renderBattleIntervalSetting(){const input=$('battle-interval-input');if(input&&document.activeElement!==input)input.value=String(state.battleAttackIntervalMs/1000);}
-function saveBattleIntervalSetting(){
- if(conflictGateActive()||(cloudBusy&&!advBackgroundPush)||imageBusy){showToast('正在同步，請稍後儲存','error');return;}
- const input=$('battle-interval-input'), seconds=Number(input.value),ms=Math.round(seconds*1000);
- if(!input.value.trim()||!Number.isFinite(seconds)||Math.abs(seconds*1000-ms)>0.00001||!validBattleIntervalMs(ms)){showToast('請輸入 0.1～10 秒，以 0.1 秒為單位','error');input.focus();return;}
- state.battleAttackIntervalMs=ms;advResetClock();saveState();input.value=String(ms/1000);renderAdventure();showToast('攻擊間隔已設定為 '+ms/1000+' 秒','success');
-}
 const DEFAULT_BATTLE_CLEAR_REWARD=50;
 const MAX_BATTLE_CLEAR_REWARD=1000000000;
 function validBattleClearReward(n){return Number.isSafeInteger(n)&&n>=0&&n<=MAX_BATTLE_CLEAR_REWARD;}
@@ -2931,7 +2949,7 @@ function bindConflictGate(){
  });
 }
 
-function updateCloudBadge(){if(currentView==='settings')renderHeroResetSetting();if(conflictGateActive()&&$('modal-save-conflict').classList.contains('open'))conflictButtons();const el=$('adv-save-state');if(!el)return;const dirty=!!(metaMatches()&&cloudMeta.dirty);const pending=dirty||advDirty;let text,color;if(cloudConflict){text='⚠ 存檔衝突';color='var(--red)';}else if(!safeEndpoint()){text='僅本機保存';color='var(--gold)';}else if(cloudLastError){text='待重試';color='var(--gold)';}else if(cloudBusy){text='同步中';color='var(--text-sub)';}else if(!cloudReady){text='等待連線';color='var(--gold)';}else if(pending){text='待同步';color='var(--gold)';}else{text='☁ 已保存';color='var(--green)';}el.textContent=text;el.style.color=color;el.title=cloudLastError||'點此查看雲端同步設定';}
+function updateCloudBadge(){if(currentView==='settings')renderHeroResetSetting();if(conflictGateActive()&&$('modal-save-conflict').classList.contains('open'))conflictButtons();const el=$('adv-save-state');if(!el)return;const dirty=!!(metaMatches()&&cloudMeta.dirty);const pending=dirty||advDirty;let text,color;if(cloudConflict){text='⚠ 衝突';color='var(--red)';}else if(!safeEndpoint()){text='本機保存';color='var(--gold)';}else if(cloudLastError){text='待重試';color='var(--gold)';}else if(cloudBusy){text='同步中';color='var(--text-sub)';}else if(!cloudReady){text='等待連線';color='var(--gold)';}else if(pending){text='待同步';color='var(--gold)';}else{text='☁ 已保存';color='var(--green)';}el.textContent=text;el.style.color=color;el.title=cloudLastError||'點此查看雲端同步設定';}
 function cloudStatus(msg){setText('settings-cloud-status',msg);setText('cloud-sync-info',msg);updateCloudBadge();}
 function cloudVersionConflict(message){showCloudConflict(message);return Error(message);}
 function reconcilePendingWrite(remote){if(metaMatches()&&cloudMeta.pendingWriteId&&remote?.cloudWriteId===cloudMeta.pendingWriteId){setMeta({remoteStamp:Number(remote.updatedAt||0),pendingWriteId:null,dirty:true});return true;}return false;}
@@ -3158,7 +3176,7 @@ function normalizeStageDeaths(raw){const out={};if(raw&&typeof raw==='object'){f
 function advCurrentDeaths(a){return advInt(a.stageDeaths?.['s'+a.stage]);}
 // Per-hero executed battle time. Legacy global playTimeMs is retained but no longer incremented.
 function advAddPlayTime(a,ms){const n=advInt(ms);if(a.heroId&&n>0n)a.heroPlayTimeMs=String(advInt(a.heroPlayTimeMs)+n);}
-function advPlayTimeText(a){const h=advInt(a?.heroPlayTimeMs)/3600000n;return advFormat(h/24n)+' 日 '+String(h%24n)+' 小時';}
+function advPlayTimeText(a){const h=advInt(a?.heroPlayTimeMs)/3600000n;return advFormat(h/24n)+'日'+String(h%24n)+'時';}
 function advResetStamp(p){const n=Number(p?.heroResetAt||0);return Number.isSafeInteger(n)&&n>0?n:0;}
 function advProfile(raw){const p=raw&&typeof raw==='object'?raw:{};const a={stage:String(advPositive(p.stage)),atk:String(advPositive(p.atk)),hp:String(advPositive(p.hp)),goldLv:String(advPositive(p.goldLv)),gold:String(advInt(p.gold)),kills:String(advInt(p.kills)),deaths:String(advInt(p.deaths)),stageDeaths:normalizeStageDeaths(p.stageDeaths),playerHp:String(advInt(p.playerHp,0n)),monsterHp:String(advInt(p.monsterHp,0n)),turn:Math.max(0,Math.min(3,Math.floor(Number(p.turn)||0))),retry:Math.max(0,Math.min(2,Math.floor(Number(p.retry)||0))),maxStage:String(advPositive(p.maxStage||p.stage)),balanceVersion:21,heroResetAt:advResetStamp(p),heroPlayTimeMs:String(advInt(p.heroPlayTimeMs)),combatRole:roleKey(p.combatRole),evadeReady:p.evadeReady===true,...rpgProfile(p)};if(advPositive(a.maxStage)<advPositive(a.stage))a.maxStage=a.stage;for(const k of ["atk","hp","goldLv"])if(advPositive(a[k])>rpgUpgradeCap(a))a[k]=String(rpgUpgradeCap(a));const oldBalance=Number(p.balanceVersion);if(oldBalance!==21&&p.stage){a.playerHp=String(advMaxHp(a));a.monsterHp=String(advMonsterHp(a));a.evadeReady=false;}const fresh=!p.stage||(![4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21].includes(oldBalance));if(oldBalance===15){a.turn=0;a.healTurn=0;a.leechCarry=0;}if(fresh){a.turn=0;a.healTurn=0;a.leechCarry=0;a.retry=0;}else if(oldBalance===4&&advInt(a.playerHp)>0n){/* 保留已受傷量，僅補上新舊最大生命差。 */a.playerHp=String(advInt(a.playerHp)+6n*(advPositive(a.hp)-1n));}if(fresh||(oldBalance<16&&advInt(a.playerHp)>0n)||advInt(a.playerHp)>advMaxHp(a))a.playerHp=String(advMaxHp(a));if(!fresh&&oldBalance<6&&advInt(a.monsterHp)>0n){const oldMax=85n+15n*advPositive(a.stage),remaining=advInt(a.monsterHp);a.monsterHp=String(((remaining>oldMax?oldMax:remaining)*advMonsterHp(a)+oldMax-1n)/oldMax);}if(!fresh&&oldBalance===6&&advInt(a.monsterHp)>0n){const oldMax=260n+38n*(advPositive(a.stage)-1n);a.monsterHp=String(rpgCeil(advInt(a.monsterHp)*advMonsterHp(a),oldMax));}if(!fresh&&oldBalance===7&&advInt(a.monsterHp)>0n){const oldMax=advMonsterHpV7(a),remaining=advInt(a.monsterHp);a.monsterHp=String(rpgCeil((remaining>oldMax?oldMax:remaining)*advMonsterHp(a),oldMax));}if(!fresh&&oldBalance===8&&advInt(a.monsterHp)>0n){const oldMax=advMonsterHpV8(a),remaining=advInt(a.monsterHp);a.monsterHp=String(rpgCeil((remaining>oldMax?oldMax:remaining)*advMonsterHp(a),oldMax));}if(!fresh&&oldBalance===9&&advInt(a.monsterHp)>0n){const oldMax=advMonsterHpV9(a),remaining=advInt(a.monsterHp);a.monsterHp=String(rpgCeil((remaining>oldMax?oldMax:remaining)*advMonsterHp(a),oldMax));}if(!fresh&&oldBalance===10&&advInt(a.monsterHp)>0n){const oldMax=advMonsterHpV10(a),remaining=advInt(a.monsterHp);a.monsterHp=String(rpgCeil((remaining>oldMax?oldMax:remaining)*advMonsterHp(a),oldMax));}if(!fresh&&oldBalance===11&&advInt(a.monsterHp)>0n){const oldMax=advMonsterHpV11(a),remaining=advInt(a.monsterHp);a.monsterHp=String(rpgCeil((remaining>oldMax?oldMax:remaining)*advMonsterHp(a),oldMax));}if(!fresh&&oldBalance>=18&&oldBalance<20){if(a.retry===0)a.playerHp=String(advMaxHp(a));a.turn=0;a.healTurn=0;a.leechCarry=0;}if(fresh||oldBalance<20||advInt(a.monsterHp)<=0n||advInt(a.monsterHp)>advMonsterHp(a))a.monsterHp=String(advMonsterHp(a));if(advPositive(a.stage)>ADV_STAGE_LIMIT){a.stage=String(ADV_STAGE_LIMIT);a.monsterHp=String(advMonsterHp(a));a.turn=0;a.healTurn=0;a.leechCarry=0;}return a;}
 // 舊重置版本號只作為相容標記。任何讀檔、部署更新都不得清空戰鬥資料。
@@ -3345,7 +3363,7 @@ function advAnimate(r){if(!r||currentView!=='adventure')return;const fx=$('adv-f
 }
 // 戰鬥只使用本次可見網頁的即時計時，不使用存檔時間補算。
 let advClockAt=null,advClockState=null,advClockHero='',advClockStage='',advPageSuspended=false,advLastPollAt=null,advPaceDelay=0;
-const RPG_IDLE_AFTER_MS=180000,RPG_IDLE_ATTACK_MS=5000;
+const RPG_IDLE_AFTER_MS=180000,RPG_IDLE_ATTACK_MS=3000;
 let rpgLastUserAction=Date.now();
 function rpgIsIdle(now=Date.now()){if(now<rpgLastUserAction)rpgLastUserAction=now;return now-rpgLastUserAction>=RPG_IDLE_AFTER_MS;}
 function rpgUpdateIdleBadge(now=Date.now()){const el=$('adv-idle-badge');if(el)el.hidden=!(advReady&&!advPaused&&!advPageSuspended&&rpgIsIdle(now));}
@@ -3498,13 +3516,13 @@ function bindBattlePictures(){on('adv-picture-toggle','click',()=>setBattlePictu
 }
 function renderHeroResetSetting(){const btn=$('btn-reset-hero');if(!btn)return;const hero=state.characters.find(c=>c.id===state.adventure.heroId&&c.count>0);setText('reset-hero-name',hero?'目前出戰：'+getCharacterName(hero):'尚未選擇出戰角色');btn.disabled=!canResetHero();}
 
-function renderAdventure(){const a=state.adventure;if(!a)return;if(crystalMeter(a).last<0)renderCrystalMeter(crystalWindow);updateCloudBadge();const heroes=state.characters.filter(c=>c.count>0);if(!conflictGateActive()&&!cloudBusy&&advReady&&advEnsureHero(a,state.characters)){advDirty=true;}const hero=heroes.find(c=>c.id===a.heroId);const stage=advPositive(a.stage),boss=stage%10n===0n;setText('adv-stage','第 '+advFormat(stage)+' 關'+(boss?' · 首領':''));setText('adv-gold',advFormat(advInt(a.gold)));$('adv-arena').classList.toggle('boss',boss);
+function renderAdventure(){const a=state.adventure;if(!a)return;if(crystalMeter(a).last<0)renderCrystalMeter(crystalWindow);updateCloudBadge();const heroes=state.characters.filter(c=>c.count>0);if(!conflictGateActive()&&!cloudBusy&&advReady&&advEnsureHero(a,state.characters)){advDirty=true;}const hero=heroes.find(c=>c.id===a.heroId);const stage=advPositive(a.stage),boss=stage%10n===0n;setText('adv-stage','第'+advFormat(stage)+'關'+(boss?'♛':''));$('adv-stage').title='第 '+advFormat(stage)+' 關'+(boss?' · 首領':'');setText('adv-gold',advFormat(advInt(a.gold)));$('adv-gold').title='金幣 '+advInt(a.gold).toLocaleString('en-US')+'（點擊兌換水晶）';$('adv-arena').classList.toggle('boss',boss);
  const m=monsterForStage(state.monsterCatalog,stage);setText('adv-monster',m.emoji);setText('adv-monster-name',m.name);advShowPortrait($('adv-monster-img'),$('adv-monster'),m.imageUrl);
  advShowPortrait($('adv-player-img'),$('adv-player-fallback'),hero?rpgPortrait(a,hero):'');setText('adv-player-name',hero?getCharacterName(hero):'尚未獲得角色');
  const costumeBtn=$('rpg-costume-toggle'),costumeHero=state.characters.find(c=>c.id===a.heroId),hasSpecialLook=rpgHasCostume(rpgSpecial(a));costumeBtn.hidden=!costumeHero||(getUnlockedOutfits(costumeHero).length<2&&!hasSpecialLook);costumeBtn.textContent='切換服飾';costumeBtn.title=a.battleCostume&&hasSpecialLook?'目前：專武外觀':'目前：'+getOutfitLabel(costumeHero,getActiveOutfit(costumeHero));rpgHeader();
  const max=advMaxHp(a),emax=advMonsterHp(a);$('adv-player-hp').style.width=(hero?advPercent(a.playerHp,max):0)+'%';$('adv-monster-hp').style.width=advPercent(a.monsterHp,emax)+'%';setText('adv-player-hp-num',hero?advFormat(advInt(a.playerHp))+' / '+advFormat(max):'—');setText('adv-monster-hp-num',advFormat(advInt(a.monsterHp))+' / '+advFormat(emax));
  const locked=!advReady||cloudBusy||!hero;for(const [key,suffix] of [['atk','atk'],['hp','hp'],['goldLv','gold']]){setText('adv-lv-'+suffix,hero?advFormat(advPositive(a[key])):'—');const cost=advCost(a,key);setText('adv-cost-'+suffix,advFormat(cost));$('adv-buy-'+suffix).disabled=!advCanUpgrade()||advInt(a.gold)<cost||advPositive(a[key])>=rpgUpgradeCap(a);if(advPositive(a[key])>=rpgUpgradeCap(a))setText('adv-cost-'+suffix,'上限 LV.'+rpgUpgradeCap(a));}
- $('adv-stage-input').disabled=locked||battlePictureAdjusting;$('adv-go-stage').disabled=locked||battlePictureAdjusting;const input=$('adv-stage-input');input.placeholder=advFormat(stage);input.title='已解鎖至第 '+advUnlockedStage(a)+' 關（上限800）';const repeatBtn=$('adv-repeat-stage');repeatBtn.disabled=!rpgCanEdit()||!hero||battlePictureAdjusting||stage===ADV_STAGE_LIMIT;repeatBtn.setAttribute('aria-pressed',String(a.repeatStage||stage===ADV_STAGE_LIMIT));setText('adv-repeat-stage',stage===ADV_STAGE_LIMIT?(rpgBattleDone(a)?'🏆 800關・已通關':'🏆 800關・最終挑戰'):'🔁 重複挑戰：'+(a.repeatStage?'開':'關'));const pauseBtn=$('adv-toggle-pause');renderBattlePictures();pauseBtn.disabled=!advReady||conflictGateActive()||battlePictureAdjusting||(advPaused&&!advCanStart());pauseBtn.setAttribute('aria-pressed',String(advPaused));setText('adv-toggle-pause',advPaused?'▶ 開始遊戲':'⏸ 暫停遊戲');setText('adv-status','本關戰敗 '+advFormat(advCurrentDeaths(a))+' 次');setText('adv-playtime','角色總時間 '+advPlayTimeText(a));$('adv-playtime').title=(hero?getCharacterName(hero)+'・':'')+'累計戰鬥 '+advFormat(advInt(a.heroPlayTimeMs)/60000n)+' 分鐘（含已結算離線戰鬥）';}
+ $('adv-stage-input').disabled=locked||battlePictureAdjusting;$('adv-go-stage').disabled=locked||battlePictureAdjusting;const input=$('adv-stage-input');input.placeholder=advFormat(stage);input.title='已解鎖至第 '+advUnlockedStage(a)+' 關（上限800）';const repeatBtn=$('adv-repeat-stage');repeatBtn.disabled=!rpgCanEdit()||!hero||battlePictureAdjusting||stage===ADV_STAGE_LIMIT;repeatBtn.setAttribute('aria-pressed',String(a.repeatStage||stage===ADV_STAGE_LIMIT));setText('adv-repeat-stage',stage===ADV_STAGE_LIMIT?(rpgBattleDone(a)?'🏆 已通關':'最終挑戰'):'重複：'+(a.repeatStage?'開':'關'));const pauseBtn=$('adv-toggle-pause');renderBattlePictures();pauseBtn.disabled=!advReady||conflictGateActive()||battlePictureAdjusting||(advPaused&&!advCanStart());pauseBtn.setAttribute('aria-pressed',String(advPaused));setText('adv-toggle-pause',advPaused?'▶ 開始':'⏸ 暫停');setText('adv-status','戰敗 '+advFormat(advCurrentDeaths(a))+'次');$('adv-status').title='本關戰敗 '+advFormat(advCurrentDeaths(a))+' 次';setText('adv-playtime','總時間 '+advPlayTimeText(a));$('adv-playtime').title=(hero?getCharacterName(hero)+'・':'')+'累計戰鬥 '+advFormat(advInt(a.heroPlayTimeMs)/60000n)+' 分鐘（含已結算離線戰鬥）';}
 function advShowPortrait(img,fallback,src){if(!src){img.hidden=true;fallback.style.display='block';return;}if(img.getAttribute('src')!==src){img.dataset.failed='';img.src=src;}img.hidden=img.dataset.failed==='1';fallback.style.display=img.hidden?'block':'none';}
 // 自動升級：開啟後不必按住；輪流強化三項能力，金幣不足時等待下一次收益。
 let advContinuousUpgrade=false,advAutoUpgradeCursor=0,advAutoUpgradeHero='';
@@ -4256,7 +4274,7 @@ function rpgFilterSummary(f){const a=[],r=Object.keys(f.ranks).filter(k=>f.ranks
 function rpgLocalSetting(key,def=false){return readJSON(STORAGE_KEY+'_t5_'+key)??def;}
 function rpgSetLocalSetting(key,value){storeJSON(STORAGE_KEY+'_t5_'+key,value);}
 function rpgRenderExtraSettings(){const a=$('rpg-offline-toggle'),b=$('rpg-recommend-toggle');if(a)a.checked=!!rpgLocalSetting('offline');if(b)b.checked=!!rpgLocalSetting('recommend',true);const c=$('rpg-final-plan-toggle');if(c)c.checked=!!rpgLocalSetting('finalPlan',true);}
-function rpgToggleOffline(){const b=$('rpg-offline-toggle');if(b.checked&&!confirm('單次離線最長 24 小時。任何遊戲頁面連續 3 分鐘無操作也自動進入掛機。掛機及離線攻擊間隔 5 秒，金幣、戰鬥水晶及裝備自動分解水晶均為正常收益 40%，掉裝機率為 60%。掛機與離線共用 24 小時累計門檻：水晶 50,000、金幣 100,000，超出部分再乘 40%（正常收益的 16%）。累計不因重新登入重置。背包滿或符合任一不拾取條件的 UR 也可能自動分解。確定開啟離線掛機？')){b.checked=false;return;}rpgSetLocalSetting('offline',b.checked);if(!b.checked)rpgSetLocalSetting('ticket',null);}
+function rpgToggleOffline(){const b=$('rpg-offline-toggle');if(b.checked&&!confirm('單次離線最長 24 小時。任何遊戲頁面連續 3 分鐘無操作也自動進入掛機。掛機攻擊間隔至少 3 秒，離線固定 3 秒，金幣、戰鬥水晶及裝備自動分解水晶均為正常收益 40%，掉裝機率為 60%。掛機與離線共用 24 小時累計門檻：水晶 50,000、金幣 100,000，超出部分再乘 40%（正常收益的 16%）。累計不因重新登入重置。背包滿或符合任一不拾取條件的 UR 也可能自動分解。確定開啟離線掛機？')){b.checked=false;return;}rpgSetLocalSetting('offline',b.checked);if(!b.checked)rpgSetLocalSetting('ticket',null);}
 function rpgRecommendation(i){const a=state.adventure,b={...a,gear:{...a.gear,[i.k]:i}},cfg=normalizeBattleRandom(state.battleRandom);function score(p){return rpgBattleScore(p,state.characters,cfg);}
  const ratio=score(b)/score(a),v=ratio>1.025?'建議更換':ratio<.975?'不建議更換':'能力相近，自行選擇';return rpgEl('div','rpg-recommend '+(ratio>1.025?'cmp-up':ratio<.975?'cmp-down':''),v+'（戰鬥能力估算）');}
 let rpgManageMode='pickup',rpgManageFilter=null,rpgManagePart=-1,rpgManageSelected=new Set();
@@ -5149,7 +5167,7 @@ setText('btn-open-goal-from-roster', `${state.dailyGoal.toLocaleString()} 步 ·
 setText('btn-open-body-settings', `步幅 ${state.strideCm}cm / ${state.weightKg}kg`);
 renderItemSettingsSummary();
 renderGachaCostSummary();
-renderBattleIntervalSetting();
+
 renderBattleClearRewardSetting();
 renderLootSettings();
 }
@@ -5548,13 +5566,13 @@ bindManualReset();
 bindOwnedManager();
 on('btn-top-settings','click',()=>switchView('settings'));
 on('btn-open-gacha-costs','click',openGachaCosts);
-on('btn-save-battle-interval','click',saveBattleIntervalSetting);
+
 on('btn-save-battle-clear-reward','click',saveBattleClearRewardSetting);
 on('loot-show-toggle','change',setLootVisible);
 on('btn-save-loot-duration','click',saveLootDuration);
 on('rpg-offline-toggle','change',rpgToggleOffline);on('rpg-recommend-toggle','change',()=>rpgSetLocalSetting('recommend',$('rpg-recommend-toggle').checked));on('rpg-final-plan-toggle','change',()=>{rpgSetLocalSetting('finalPlan',$('rpg-final-plan-toggle').checked);rpgUpdateCharacterStats();});on('loot-duration-input','keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveLootDuration();}});
 on('battle-clear-reward-input','keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveBattleClearRewardSetting();}});
-on('battle-interval-input','keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveBattleIntervalSetting();}});
+
 on('btn-save-gacha-costs','click',saveGachaCosts);
 on('btn-open-item-settings','click',openItemSettings);
 on('btn-save-item-settings','click',saveItemSettings);
