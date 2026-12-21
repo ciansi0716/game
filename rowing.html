@@ -2895,18 +2895,19 @@ function independentCatalogEndpoint(){const u=endpoint();return u?u.replace(/(?:
 function catalogRows(v){return Array.isArray(v)?v.filter(Boolean):v&&typeof v==='object'?Object.values(v).filter(Boolean):[];}
 function validIndependentCatalog(c){return c?.schema===2&&Array.isArray(c.characters)&&c.characters.length>0&&c.characters.every(x=>x.id&&catalogRows(x.outfits).length>0)&&validMonsterCatalog(c.monsterCatalog)&&catalogRows(c.monsterCatalog).some(m=>m.boss===true)&&catalogRows(c.monsterCatalog).some(m=>m.boss===false);}
 let independentVisualStamp=0,independentVisualURL='';
-async function readIndependentCatalog(){
+async function readIndependentCatalog(fresh=false){
  const url=independentCatalogEndpoint();if(!url)return null;
- const {data}=await readRemote(url);if(url!==independentCatalogEndpoint())throw Error('圖鑑連線已變更');
+ const {data}=await readRemote(url,fresh);if(url!==independentCatalogEndpoint())throw Error('圖鑑連線已變更');
  cloudCatalogCheckedAt=Date.now();
  if(data==null){if(Number(state?.independentCatalogRevision||0)>0)throw Error('獨立圖鑑暫時不存在，已保留本機資料；請檢查管理頁');return null;}
  if(!validIndependentCatalog(data))throw Error('獨立圖鑑格式異常，保留現有圖鑑');
- if(independentVisualURL!==url||independentVisualStamp!==Number(data.updatedAt||0)){pxApplyVisual(data,url);independentVisualStamp=Number(data.updatedAt||0);independentVisualURL=url;}
+ if(independentVisualURL===url&&independentVisualStamp>Number(data.updatedAt||0))throw Error('圖鑑回應版本較舊，保留已更新的素材');
+ if(independentVisualURL!==url||independentVisualStamp!==Number(data.updatedAt||0)||!pxSource()){pxApplyVisual(data,url);independentVisualStamp=Number(data.updatedAt||0);independentVisualURL=url;}
  return data;
 }
 function applyIndependentCatalog(player,source){if(!source)return false;if(Number(source.updatedAt||0)<Number(player.independentCatalogRevision||0))return false;if(!validIndependentCatalog(source))throw Error('獨立圖鑑格式異常');const catalog=source.characters, own=new Map(player.characters.map(c=>[c.id,c]));const seen=new Set();const next=catalog.map(c=>{seen.add(c.id);const old=own.get(c.id);const outfits=catalogRows(c.outfits).map(o=>({...imageRecord(o),unlocked:!!o.isDefault||!!old?.outfits?.find(x=>x.id===o.id)?.unlocked}));const ids=new Set(outfits.map(o=>o.id)),removed=new Set(catalogRows(c.deletedOutfitIds).filter(id=>typeof id==='string'));for(const o of old?.outfits||[])if(!ids.has(o.id)&&!removed.has(o.id))outfits.push(o);const active=outfits.find(o=>o.id===old?.activeOutfitId&&(o.isDefault||o.unlocked))||outfits.find(o=>o.isDefault)||outfits[0];return {...c,count:old?.count||0,activeOutfitId:active.id,outfits};});const removedHeroes=player.characters.filter(c=>!seen.has(c.id)).map(c=>c.id);const weapons=rpgCatalog(source.specialWeapons);const ids=new Set(weapons.map(w=>w.id));player.catalogDrawIds=[...seen];player.characters=next;player.specialWeapons=weapons;player.equipmentArt=rpgEquipmentArt(source.equipmentArt);player.monsterCatalog=normalizeMonsters(source.monsterCatalog);player.monsterCatalogRevision=Number(source.updatedAt)||0;player.independentCatalogRevision=Number(source.updatedAt)||0;pruneDeleted(player,[...removedHeroes,...rpgRows(source.deletedCharacterIds)]);syncRoles(player);return true;}
 let independentReading=false;
-async function refreshIndependentCatalog(){if(independentReading||cloudBusy||imageBusy||conflictGateActive()||!safeEndpoint()||rpgOfflinePending()||cloudAutoBlocked()||navigator.onLine===false||document.visibilityState!=='visible')return;independentReading=true;const url=independentCatalogEndpoint();try{const c=await readIndependentCatalog();if(url!==independentCatalogEndpoint()||!c||cloudBusy||imageBusy||conflictGateActive()||(Array.isArray(state.catalogDrawIds)&&Number(state.independentCatalogRevision||0)===Number(c.updatedAt)))return;if(applyIndependentCatalog(state,c)){localPersist();setMeta({catalogDirty:true});renderAll();scheduleCloudPush();}}catch(e){cloudFailed(e);cloudStatus('圖鑑待同步：'+networkMessage(e));console.warn('圖鑑讀取失敗，保留本機圖鑑',e);}finally{independentReading=false;}}
+async function refreshIndependentCatalog(fresh=false){if(independentReading||cloudBusy||imageBusy||conflictGateActive()||!safeEndpoint()||rpgOfflinePending()||cloudAutoBlocked()||navigator.onLine===false||document.visibilityState!=='visible')return;independentReading=true;const url=independentCatalogEndpoint();try{const c=await readIndependentCatalog(fresh);if(url!==independentCatalogEndpoint()||!c||cloudBusy||imageBusy||conflictGateActive()||(Array.isArray(state.catalogDrawIds)&&Number(state.independentCatalogRevision||0)===Number(c.updatedAt)))return;if(applyIndependentCatalog(state,c)){localPersist();setMeta({catalogDirty:true});renderAll();scheduleCloudPush();}}catch(e){cloudFailed(e);cloudStatus('圖鑑待同步：'+networkMessage(e));console.warn('圖鑑讀取失敗，保留本機圖鑑',e);}finally{independentReading=false;}}
 function defeatImage(rec){const id=driveId(rec?.defeatDriveFileId);return id?driveURL(id):safeImage(rec?.defeatImageUrl);}
 
 const RPG_READONLY=true;
@@ -3674,7 +3675,42 @@ function scheduleCloudPush(delay=0){
  },Math.max(0,due-now));
  updateCloudBadge();
 }
+// The notice carries no player progress or image data. Always read the verified catalog.
+let catalogNoticeBus=null,noticeTimer=0,noticeKey='',noticeRevision=0,noticeAttempts=0;
+function catalogSignalKey(){return safeEndpoint()?'stepgacha:catalog:revision:'+independentCatalogEndpoint():''}
+function scheduleNotice(delay=80){
+ clearTimeout(noticeTimer);
+ if(noticeRevision&&document.visibilityState==='visible'&&navigator.onLine!==false)
+   noticeTimer=setTimeout(consumeNotice,delay);
+}
+function receiveNotice(key,stamp){
+ if(!key||key!==catalogSignalKey()||!Number.isSafeInteger(stamp)||stamp<=0)return;
+ if(key!==noticeKey){noticeKey=key;noticeRevision=0}
+ if(stamp<=noticeRevision)return;
+ noticeRevision=stamp;noticeAttempts=0;scheduleNotice();
+}
+function resumeNotice(){
+ const key=catalogSignalKey();if(!key)return;
+ try{receiveNotice(key,Number(localStorage.getItem(key)))}catch{}
+ if(noticeRevision)scheduleNotice();
+}
+async function consumeNotice(){
+ const key=noticeKey,stamp=noticeRevision;
+ if(!stamp||key!==catalogSignalKey()||document.visibilityState!=='visible'||navigator.onLine===false)return;
+ const done=()=>independentVisualURL===independentCatalogEndpoint()&&independentVisualStamp>=stamp&&Number(state.independentCatalogRevision||0)>=stamp;
+ if(done()){noticeRevision=0;return}
+ if(independentReading||cloudBusy||imageBusy||conflictGateActive()||rpgOfflinePending()||cloudAutoBlocked()){scheduleNotice(2500);return}
+ await refreshIndependentCatalog(true);
+ if(key!==noticeKey||stamp!==noticeRevision)return;
+ if(done()||++noticeAttempts>=3){noticeRevision=0;return}
+ scheduleNotice(1500*noticeAttempts);
+}
 function bindAutoCloud(){
+ window.addEventListener('storage',e=>receiveNotice(e.key,Number(e.newValue)));
+ try{catalogNoticeBus=new BroadcastChannel('stepgacha:catalog');catalogNoticeBus.onmessage=e=>receiveNotice(e.data?.key,e.data?.stamp)}catch{}
+ for(const event of ['online','pageshow','focus'])window.addEventListener(event,resumeNotice);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')resumeNotice()});
+ resumeNotice();
  window.addEventListener('online',()=>{if(cloudWorkPending())scheduleCloudPush();});
  setInterval(()=>{
   if(document.visibilityState!=='visible')return;
@@ -5691,8 +5727,8 @@ function pxPaceSeconds(n,d,min,max){return typeof n==='number'&&Number.isFinite(
 function pxSeconds(n,d){return typeof n==='number'&&Number.isFinite(n)&&n>=.5&&n<=8?n:d;}
 function pxApplyVisual(raw,endpoint){
  if(!raw||!validIndependentCatalog(raw)||endpoint!==independentCatalogEndpoint())return;
- const next={characters:raw.characters.map(c=>({id:c.id,name:c.name,outfits:catalogRows(c.outfits).map(o=>({id:o.id,name:o.name,pixel:pixelAssets(o.pixel),deletedPixelKeys:catalogRows(o.deletedPixelKeys)}))})),specialWeapons:catalogRows(raw.specialWeapons).map(w=>({id:w.id,name:w.name,heroId:w.heroId,pixel:pixelAssets(w.pixel),deletedPixelKeys:catalogRows(w.deletedPixelKeys)})),monsterCatalog:catalogRows(raw.monsterCatalog).map(m=>({id:m.id,pixel:pixelAssets(m.pixel),deletedPixelKeys:catalogRows(m.deletedPixelKeys)})),equipmentArt:Object.fromEntries(Object.entries(raw.equipmentArt||{}).map(([k,a])=>[k,{pixel:pixelAssets(a?.pixel)}])),backgroundSchema:1,backgrounds:bgRows(raw),battleSettings:raw.battleSettings||null};
- pxVisualSource=next;pxVisualEndpoint=endpoint;pxApplyVisualSettings(next.battleSettings);for(const w of next.specialWeapons)if(w.heroId===state.adventure.heroId&&w.pixel?.drop?.imageUrl)pxImg(w.pixel.drop.imageUrl);
+ const next={updatedAt:Number(raw.updatedAt||0),characters:raw.characters.map(c=>({id:c.id,name:c.name,outfits:catalogRows(c.outfits).map(o=>({id:o.id,name:o.name,pixel:pixelAssets(o.pixel),deletedPixelKeys:catalogRows(o.deletedPixelKeys)}))})),specialWeapons:catalogRows(raw.specialWeapons).map(w=>({id:w.id,name:w.name,heroId:w.heroId,pixel:pixelAssets(w.pixel),deletedPixelKeys:catalogRows(w.deletedPixelKeys)})),monsterCatalog:catalogRows(raw.monsterCatalog).map(m=>({id:m.id,pixel:pixelAssets(m.pixel),deletedPixelKeys:catalogRows(m.deletedPixelKeys)})),equipmentArt:Object.fromEntries(Object.entries(raw.equipmentArt||{}).map(([k,a])=>[k,{pixel:pixelAssets(a?.pixel)}])),backgroundSchema:1,backgrounds:bgRows(raw),battleSettings:raw.battleSettings||null};
+ if(pxVisualEndpoint!==endpoint||pxVisualSource?.updatedAt!==next.updatedAt)pixelScene.images.clear();pxVisualSource=next;pxVisualEndpoint=endpoint;pxApplyVisualSettings(next.battleSettings);for(const w of next.specialWeapons)if(w.heroId===state.adventure.heroId&&w.pixel?.drop?.imageUrl)pxImg(w.pixel.drop.imageUrl);
  try{localStorage.setItem(pxLocalKey,JSON.stringify({endpoint,source:next}));}catch{}
 }
 function normalizePetX(x){return Number.isFinite(x)?Math.max(4,Math.min(96,Math.round(x*10)/10)):null;}
@@ -5758,7 +5794,7 @@ const box=el('div','','battle-settings-grid');const makeNumber=(labelText,value,
 };
 
 function pxSummary(){const p=pixelScene.settings,e=$('pixel-visual-summary');if(e)e.textContent='掉落 '+(lootVisible?'開':'關')+' · '+lootDuration+' 秒 · '+lootSize+' px｜特效 '+p.effectSize+'%｜立繪 '+p.hero+'/'+p.enemy+'/'+p.entry+' 秒｜戰敗 '+p.defeat+' 秒、坐姿 '+p.sit+' 秒｜走路 '+p.walk+' 秒｜攻擊 '+p.heroAttack+'/'+p.mobAttack+' 秒｜首次等待 '+p.firstWait+' 秒｜回合待機 '+p.wait+' 秒';$('adv-arena')?.style.setProperty('--loot-size',lootSize+'px');}
-function pxReadSettings(){try{const x=JSON.parse(localStorage.getItem(pxLocalKey)||'null');if(x?.endpoint===independentCatalogEndpoint()&&x.source){pxVisualSource=trimObsoletePixels(x.source);pxVisualEndpoint=x.endpoint;pxApplyVisualSettings(x.source.battleSettings);try{localStorage.setItem(pxLocalKey,JSON.stringify({endpoint:x.endpoint,source:pxVisualSource}));}catch{}}}catch{}pxSummary();}
+function pxReadSettings(){try{const x=JSON.parse(localStorage.getItem(pxLocalKey)||'null');if(x?.endpoint===independentCatalogEndpoint()&&x.source&&(!x.source.updatedAt||Number(x.source.updatedAt)>=Number(state.independentCatalogRevision||0))){pxVisualSource=trimObsoletePixels(x.source);pxVisualEndpoint=x.endpoint;pxApplyVisualSettings(x.source.battleSettings);try{localStorage.setItem(pxLocalKey,JSON.stringify({endpoint:x.endpoint,source:pxVisualSource}));}catch{}}}catch{}pxSummary();}
 function pxSource(){return pxVisualEndpoint===independentCatalogEndpoint()?pxVisualSource:null;}
 function pxImg(url){if(!url)return null;let im=pixelScene.images.get(url);if(!im){im=new Image();im.src=url;pixelScene.images.set(url,im);if(pixelScene.images.size>60)pixelScene.images.delete(pixelScene.images.keys().next().value)}return im.complete&&im.naturalWidth?im:null;}
 function pxClip(target,action,side){const p=target?.pixel||{};return p[action]||(action==='walk'||side==='enemy'&&action==='attack'?p.idle:null)||null;}
